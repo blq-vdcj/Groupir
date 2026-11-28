@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReGroupIni — Gemini QoL</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-shell">
+    <header class="popup-header">
+      <img class="brand-icon" src="../../icons/icon-48.png" alt="ReGroupIni" width="32" height="32">
+      <div class="brand-text">
+        <h1>ReGroupIni</h1>
+        <p class="subtitle">Quality of Life · Gemini</p>
+      </div>
+      <span class="version-badge" id="version-badge">v0.1.5</span>
+    </header>
+
+    <section class="status-card" id="status-card">
+      <div class="status-line">
+        <span class="status-dot" id="status-dot"></span>
+        <span class="status-text" id="status-text">Checking active tab…</span>
+      </div>
+      <p class="status-meta" id="status-meta"></p>
+      <div class="status-actions" id="status-actions">
+        <button type="button" class="btn btn-primary" id="btn-toggle-select" disabled>
+          Enable multi-select
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-secondary-action" hidden>
+          Load more conversations
+        </button>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <h2>Bulk Delete (Recent)</h2>
+
+      <label class="setting-row">
+        <span class="setting-copy">
+          <span class="setting-title">Exclude pinned conversations</span>
+          <span class="setting-hint">Protects pinned chats from selection</span>
+        </span>
+        <input type="checkbox" id="opt-exclude-pinned" class="switch">
+      </label>
+
+      <label class="setting-row">
+        <span class="setting-copy">
+          <span class="setting-title">Sidebar button</span>
+          <span class="setting-hint">Show "Select" button next to Recent</span>
+        </span>
+        <input type="checkbox" id="opt-sidebar-trigger" class="switch">
+      </label>
+
+      <label class="setting-row setting-row-select">
+        <span class="setting-copy">
+          <span class="setting-title">Deletion pace</span>
+          <span class="setting-hint">Delay between deletions</span>
+        </span>
+        <select id="opt-delay" class="select-input">
+          <option value="300">Fast (300 ms)</option>
+          <option value="450">Standard (450 ms)</option>
+          <option value="800">Safe (800 ms)</option>
+        </select>
+      </label>
+
+      <label class="setting-row">
+        <span class="setting-copy">
+          <span class="setting-title">Debug logs</span>
+          <span class="setting-hint">Detailed logging in DevTools console (F12)</span>
+        </span>
+        <input type="checkbox" id="opt-debug" class="switch">
+      </label>
+    </section>
+
+    <footer class="popup-footer">
+      <span>Shortcut: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></span>
+      <span><kbd>Esc</kbd> to exit</span>
+    </footer>
+  </div>
+
+  <script src="../shared/settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

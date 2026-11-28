@@ -1,0 +1,192 @@
+(() => {
+  'use strict';
+
+  const api = typeof browser !== 'undefined' ? browser : chrome;
+  const settingsApi = globalThis.ReGroupIni.settings;
+
+  const statusDot = document.getElementById('status-dot');
+  const statusText = document.getElementById('status-text');
+  const statusMeta = document.getElementById('status-meta');
+  const btnToggleSelect = document.getElementById('btn-toggle-select');
+  const btnSecondary = document.getElementById('btn-secondary-action');
+  const versionBadge = document.getElementById('version-badge');
+
+  const optExcludePinned = document.getElementById('opt-exclude-pinned');
+  const optSidebarTrigger = document.getElementById('opt-sidebar-trigger');
+  const optDelay = document.getElementById('opt-delay');
+  const optDebug = document.getElementById('opt-debug');
+
+  let activeTab = null;
+  let currentStatus = null;
+  let secondaryMode = null;
+
+  function setStatus(state, text, meta = '') {
+    statusDot.className = `status-dot${state ? ` ${state}` : ''}`;
+    statusText.textContent = text;
+    statusMeta.textContent = meta;
+  }
+
+  function renderConnectedState(status) {
+    currentStatus = status;
+    const diag = status.diagnostics || {};
+    const recent = diag.recentConversations ?? 0;
+    const pinned = diag.pinnedConversations ?? 0;
+
+    setStatus(
+      'ok',
+      status.selectionMode ? 'Selection mode active' : 'Connected to Gemini',
+      `${recent} recent detected${pinned > 0 ? ` · ${pinned} pinned` : ''}`
+    );
+
+    btnToggleSelect.disabled = Boolean(status.isDeleting);
+    btnToggleSelect.textContent = status.isDeleting
+      ? 'Deleting…'
+      : status.selectionMode
+        ? 'Exit selection mode'
+        : 'Enable multi-select';
+
+    secondaryMode = 'load-more';
+    btnSecondary.hidden = false;
+    btnSecondary.disabled = Boolean(status.isDeleting);
+    btnSecondary.textContent = 'Load more conversations';
+  }
+
+  async function queryActiveTab() {
+    const tabs = await api.tabs.query({ active: true, currentWindow: true });
+    return tabs && tabs.length > 0 ? tabs[0] : null;
+  }
+
+  async function refreshTabStatus() {
+    activeTab = await queryActiveTab();
+    const url = activeTab?.url || '';
+    const isGemini = /^https:\/\/gemini\.google\.com\//i.test(url);
+
+    if (!isGemini) {
+      setStatus(
+        'warn',
+        'Gemini tab not detected',
+        'Open gemini.google.com/app to select and bulk delete your Recent conversations.'
+      );
+      btnToggleSelect.disabled = false;
+      btnToggleSelect.textContent = 'Open gemini.google.com/app';
+      secondaryMode = null;
+      btnSecondary.hidden = true;
+      currentStatus = null;
+      return;
+    }
+
+    try {
+      const response = await api.tabs.sendMessage(activeTab.id, { type: 'RGI_GET_STATUS' });
+      if (response && response.ok) {
+        renderConnectedState(response);
+        return;
+      }
+    } catch {
+      // Content script not yet injected (e.g. tab was already open before install)
+    }
+
+    setStatus(
+      'warn',
+      'Reload required on this tab',
+      'This Gemini tab was open before the extension loaded.'
+    );
+    btnToggleSelect.disabled = false;
+    btnToggleSelect.textContent = 'Reload Gemini tab';
+    secondaryMode = null;
+    btnSecondary.hidden = true;
+    currentStatus = { needsReload: true };
+  }
+
+  async function syncSettingsToTab(nextSettings) {
+    if (!activeTab || !currentStatus || currentStatus.needsReload) return;
+    try {
+      const resp = await api.tabs.sendMessage(activeTab.id, {
+        type: 'RGI_UPDATE_SETTINGS',
+        settings: nextSettings,
+      });
+      if (resp && resp.ok) {
+        renderConnectedState(resp);
+      }
+    } catch {
+      // Ignore if tab navigated away
+    }
+  }
+
+  async function loadSettingsUI() {
+    const manifest = api.runtime.getManifest ? api.runtime.getManifest() : null;
+    if (manifest?.version && versionBadge) {
+      versionBadge.textContent = `v${manifest.version}`;
+    }
+
+    const s = await settingsApi.load();
+    optExcludePinned.checked = s.excludePinned;
+    optSidebarTrigger.checked = s.showSidebarTrigger;
+    optDelay.value = String(
+      [300, 450, 800].includes(s.deleteDelayMs) ? s.deleteDelayMs : 450
+    );
+    optDebug.checked = s.debugLogs;
+  }
+
+  async function handleSettingChange() {
+    const next = await settingsApi.save({
+      excludePinned: optExcludePinned.checked,
+      showSidebarTrigger: optSidebarTrigger.checked,
+      deleteDelayMs: Number(optDelay.value),
+      debugLogs: optDebug.checked,
+    });
+    await syncSettingsToTab(next);
+  }
+
+  btnToggleSelect.addEventListener('click', async () => {
+    if (!currentStatus) {
+      await api.tabs.create({ url: 'https://gemini.google.com/app' });
+      window.close();
+      return;
+    }
+
+    if (currentStatus.needsReload && activeTab) {
+      await api.tabs.reload(activeTab.id);
+      window.close();
+      return;
+    }
+
+    if (!activeTab) return;
+    try {
+      const resp = await api.tabs.sendMessage(activeTab.id, {
+        type: 'RGI_TOGGLE_SELECTION',
+      });
+      if (resp && resp.ok) {
+        renderConnectedState(resp);
+        if (resp.selectionMode) {
+          window.close();
+        }
+      }
+    } catch {
+      await refreshTabStatus();
+    }
+  });
+
+  btnSecondary.addEventListener('click', async () => {
+    if (secondaryMode !== 'load-more' || !activeTab) return;
+    btnSecondary.disabled = true;
+    btnSecondary.textContent = 'Loading…';
+    try {
+      const resp = await api.tabs.sendMessage(activeTab.id, { type: 'RGI_LOAD_MORE' });
+      if (resp && resp.ok) {
+        renderConnectedState(resp);
+      }
+    } catch {
+      await refreshTabStatus();
+    }
+  });
+
+  optExcludePinned.addEventListener('change', handleSettingChange);
+  optSidebarTrigger.addEventListener('change', handleSettingChange);
+  optDelay.addEventListener('change', handleSettingChange);
+  optDebug.addEventListener('change', handleSettingChange);
+
+  (async () => {
+    await loadSettingsUI();
+    await refreshTabStatus();
+  })();
+})();

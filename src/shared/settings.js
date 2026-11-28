@@ -1,0 +1,93 @@
+(() => {
+  'use strict';
+
+  const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
+
+  const DEFAULTS = Object.freeze({
+    excludePinned: true,
+    deleteDelayMs: 450,
+    showSidebarTrigger: true,
+    debugLogs: false,
+  });
+
+  const STORAGE_KEY = 'regroupini_settings_v1';
+
+  function getExtApi() {
+    if (typeof browser !== 'undefined' && browser && browser.storage) {
+      return browser;
+    }
+    if (typeof chrome !== 'undefined' && chrome && chrome.storage) {
+      return chrome;
+    }
+    return null;
+  }
+
+  function sanitize(raw) {
+    const merged = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
+    merged.excludePinned = Boolean(merged.excludePinned);
+    merged.showSidebarTrigger = Boolean(merged.showSidebarTrigger);
+    merged.debugLogs = Boolean(merged.debugLogs);
+    const delay = Number(merged.deleteDelayMs);
+    merged.deleteDelayMs = Number.isFinite(delay)
+      ? Math.min(3000, Math.max(150, Math.round(delay)))
+      : DEFAULTS.deleteDelayMs;
+    return merged;
+  }
+
+  async function load() {
+    const api = getExtApi();
+    if (!api || !api.storage || !api.storage.local) {
+      return { ...DEFAULTS };
+    }
+    try {
+      const result = await api.storage.local.get(STORAGE_KEY);
+      return sanitize(result ? result[STORAGE_KEY] : null);
+    } catch {
+      return { ...DEFAULTS };
+    }
+  }
+
+  async function save(partial) {
+    const current = await load();
+    const next = sanitize({ ...current, ...partial });
+    const api = getExtApi();
+    if (api && api.storage && api.storage.local) {
+      try {
+        await api.storage.local.set({ [STORAGE_KEY]: next });
+      } catch {
+        // Ignore storage write errors in restricted contexts
+      }
+    }
+    return next;
+  }
+
+  function onChange(listener) {
+    const api = getExtApi();
+    if (!api || !api.storage || !api.storage.onChanged) {
+      return () => {};
+    }
+    const handler = (changes, areaName) => {
+      if (areaName !== 'local') return;
+      if (!Object.prototype.hasOwnProperty.call(changes, STORAGE_KEY)) return;
+      listener(sanitize(changes[STORAGE_KEY].newValue));
+    };
+    api.storage.onChanged.addListener(handler);
+    return () => {
+      try {
+        api.storage.onChanged.removeListener(handler);
+      } catch {
+        // Ignore
+      }
+    };
+  }
+
+  root.extApi = getExtApi();
+  root.settings = {
+    DEFAULTS,
+    STORAGE_KEY,
+    sanitize,
+    load,
+    save,
+    onChange,
+  };
+})();
