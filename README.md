@@ -29,10 +29,10 @@ Firefox Manifest V3 extension adding **Quality of Life** tools directly to [gemi
 ## Package for Firefox / AMO
 
 ```bash
-./scripts/package.sh
+mkdir -p dist && zip -r dist/regroupini.zip manifest.json icons src
 ```
 
-Clean packages (containing only `manifest.json`, `icons/`, and `src/`) are written to `dist/regroupini-v<version>.zip` and `dist/regroupini-v<version>.xpi`.
+Upload `dist/regroupini.zip` (containing only `manifest.json`, `icons/`, and `src/`) to Mozilla AMO.
 > **Firefox note**: permanent installation outside temporary mode requires signing via Mozilla AMO (listed or unlisted) or Firefox Developer Edition / Nightly with `xpinstall.signatures.required = false`.
 
 ## Project Architecture
@@ -43,24 +43,22 @@ Structured modularly so additional Gemini QoL modules can be added cleanly under
 ReGroupIni/
 ├── manifest.json                 # Firefox Manifest V3 (gecko >= 140, gecko_android >= 142)
 ├── icons/                        # PNG icons (48, 96, 128)
-├── src/
-│   ├── shared/
-│   │   ├── settings.js           # Persistent preferences (browser.storage.local)
-│   │   └── dom-helpers.js        # Safe DOM builders, waitFor, hover, theme detection
-│   ├── gemini/
-│   │   ├── selectors.js          # Resilient DOM selectors (data-test-id + fallbacks)
-│   │   └── deleter.js            # Stealth sequential deletion engine with abort support
-│   ├── features/
-│   │   └── bulk-delete.js        # QoL module: multi-select & bulk delete UI
-│   ├── content/
-│   │   ├── main.js               # SPA bootstrap, route watcher & popup bridge
-│   │   └── styles.css            # Material 3 styles (light/dark + stealth rules)
-│   └── popup/
-│       ├── popup.html            # Firefox toolbar popup
-│       ├── popup.css
-│       └── popup.js
-└── scripts/
-    └── package.sh                # AMO / Firefox packaging script (.zip & .xpi)
+└── src/
+    ├── shared/
+    │   ├── settings.js           # Persistent preferences (browser.storage.local)
+    │   └── dom-helpers.js        # Safe DOM builders, waitFor, hover, theme detection
+    ├── gemini/
+    │   ├── selectors.js          # Resilient DOM selectors (data-test-id + fallbacks)
+    │   └── deleter.js            # Stealth sequential deletion engine with abort support
+    ├── features/
+    │   └── bulk-delete.js        # QoL module: multi-select & bulk delete UI
+    ├── content/
+    │   ├── main.js               # SPA bootstrap, route watcher & popup bridge
+    │   └── styles.css            # Material 3 styles (light/dark + stealth rules)
+    └── popup/
+        ├── popup.html            # Firefox toolbar popup
+        ├── popup.css
+        └── popup.js
 ```
 
 ### Maintenance if Google Changes Gemini's DOM
