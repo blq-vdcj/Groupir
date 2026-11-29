@@ -114,13 +114,12 @@
       await folders.init(currentSettings);
     }
     bulkDelete.init(currentSettings);
-    if (syncEngine) {
-      await syncEngine.init();
-    }
-
     root.settings.onChange((next) => {
       applySettings(next);
     });
+    if (syncEngine) {
+      await syncEngine.init();
+    }
 
     setupMessageBridge();
 
