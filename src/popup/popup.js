@@ -43,11 +43,11 @@
     const recent = diag.recentConversations ?? 0;
     const pinned = diag.pinnedConversations ?? 0;
     const foldersOn = Boolean(status.foldersEnabled);
-    const folderCount = status.folderCount ?? 0;
+    const wsCount = status.workspaceCount ?? status.folderCount ?? 0;
 
     const metaParts = [`${recent} recent`];
     if (pinned > 0) metaParts.push(`${pinned} pinned`);
-    if (foldersOn) metaParts.push(`${folderCount} folder${folderCount === 1 ? '' : 's'}`);
+    if (foldersOn) metaParts.push(`${wsCount} workspace${wsCount === 1 ? '' : 's'}`);
 
     setStatus(
       'ok',

@@ -4,15 +4,15 @@ Lightweight Firefox Manifest V3 extension adding **Quality of Life** features di
 
 ## Features
 
-### Conversation Folders (ChatGPT Projects style — toggleable in popup)
-- **Native sidebar section**: collapsible **Folders** list right above **Recent**, matching Gemini's Light and Dark Material 3 themes.
-- **Simple 1-level organization**: create, rename, color-code, and delete folders (deleting a folder never deletes Gemini chats — they return safely to *Recent*).
+### Notion-Style Workspaces & Subfolders (toggleable in popup)
+- **Workspaces sidebar tree**: collapsible **Workspaces** section right above **Recent** with Notion-inspired rounded-square initial/emoji badges, vertical indent guide lines, and clean hover action icons (`+` new chat, new subfolder, `⋯` edit).
+- **Full hierarchical CRUD (up to 3 levels)**: create, rename, customize icon/emoji & color, nest/promote via parent selector or Drag & Drop, and safely delete any workspace or subfolder (chats return to *Recent* and child subfolders move up cleanly — nothing is ever lost).
 - **Effortless filing**:
-  - **Drag & Drop** conversations from *Recent* into a folder, between folders, or back to *Recent*.
-  - **Bulk Move** directly from multi-select mode (`Select` → **Move**).
-  - **Hide filed chats from Recent** enabled by default to keep *Recent* uncluttered (switchable to subtle colored badges in the popup).
-- **New chat in folder (`+`) & local default instructions**: start a new `/app` conversation directly inside a folder — optionally pre-filling the Gemini prompt with your local per-folder instructions — and auto-file the chat once created (zero reliance on Gems).
-- **Instant access to older chats**: folders store local references (`browser.storage.local`, scoped per Google account) so older chats remain 1 click away even when not loaded in *Recent*.
+  - **Drag & Drop** conversations from *Recent* into any workspace/subfolder, between folders, back to *Recent*, or drag folders to nest/promote them.
+  - **Bulk Move** directly from multi-select mode (`Select` → **Move**) with a full indented workspace/subfolder picker.
+  - **Hide filed chats from Recent** enabled by default (switchable to compact colored badges in the popup).
+- **New chat in workspace/subfolder (`+`) & local default instructions**: opens a fresh `/app` chat, pre-fills local folder instructions (with automatic parent workspace inheritance), and auto-files the new conversation upon creation (zero reliance on Gems).
+- **Instant access to older chats**: stored locally per Google account in `browser.storage.local`.
 
 ### Multi-Select & Silent Bulk Delete for "Recent" Conversations
 - **Native sidebar trigger**: clean **Select** button next to **Recent** (also accessible from the toolbar popup or via `Alt + Shift + S`).
