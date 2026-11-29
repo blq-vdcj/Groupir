@@ -141,6 +141,24 @@ body {
   margin-top: 2px;
 }
 
+.status-actions-row {
+  display: flex;
+  gap: 6px;
+}
+
+.status-actions-row[hidden] {
+  display: none;
+}
+
+.status-actions-row .btn {
+  flex: 1 1 0;
+}
+
+.setting-row.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 .btn {
   width: 100%;
   padding: 8px 12px;

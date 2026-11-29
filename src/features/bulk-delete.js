@@ -24,10 +24,8 @@
       'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
     minus:
       'M5 11h14v2H5z',
-    info:
-      'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
-    error:
-      'M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z',
+    folderMove:
+      'M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 12v-3h-4v-2h4v-3l4 4-4 4z',
   };
 
   class BulkDeleteFeature {
@@ -190,6 +188,7 @@
 
       document.documentElement.classList.toggle('rgi-selection-active', this.selectionMode);
       this.syncUI();
+      root.features?.folders?.scheduleSync?.();
 
       if (this.selectionMode) {
         const eligible = this.getEligibleConversations();
@@ -636,6 +635,8 @@
         el('div', { className: 'rgi-tb-top-right' }, [counterPill, invertBtn, loadMoreBtn, closeBtn]),
       ]);
 
+      const foldersEnabled = Boolean(root.features?.folders?.isEnabled());
+
       const deleteBtn = el(
         'button',
         {
@@ -649,10 +650,44 @@
         [
           svgIcon(ICONS.trash, 15),
           el('span', {
-            text: selectedCount === 0 ? 'Delete selected' : `Delete (${selectedCount})`,
+            text:
+              selectedCount === 0
+                ? foldersEnabled
+                  ? 'Delete'
+                  : 'Delete selected'
+                : `Delete (${selectedCount})`,
           }),
         ]
       );
+
+      let actionsBlock = deleteBtn;
+      if (foldersEnabled) {
+        const moveBtn = el(
+          'button',
+          {
+            className: 'rgi-btn rgi-btn-secondary rgi-btn-move',
+            attrs: {
+              type: 'button',
+              disabled: selectedCount === 0,
+              title: 'Move selected conversations to a folder',
+            },
+            events: {
+              click: () => {
+                const chosen = this.getEligibleConversations().filter((c) => this.selectedIds.has(c.id));
+                if (chosen.length === 0) return;
+                root.features.folders.openMoveModal(chosen, () => {
+                  this.toggleSelectionMode(false);
+                });
+              },
+            },
+          },
+          [
+            svgIcon(ICONS.folderMove, 15),
+            el('span', { text: 'Move' }),
+          ]
+        );
+        actionsBlock = el('div', { className: 'rgi-tb-actions-row' }, [moveBtn, deleteBtn]);
+      }
 
       const hintParts = [];
       if (pinnedSkipped > 0) {
@@ -666,7 +701,7 @@
       });
 
       this.toolbarEl.appendChild(topRow);
-      this.toolbarEl.appendChild(deleteBtn);
+      this.toolbarEl.appendChild(actionsBlock);
       this.toolbarEl.appendChild(metaRow);
     }
 
@@ -737,7 +772,7 @@
 
       const target = event.target;
       if (!(target instanceof Element)) return;
-      if (target.closest('.rgi-toolbar, .rgi-trigger-btn, .rgi-modal-backdrop, .rgi-toast')) {
+      if (target.closest('.rgi-toolbar, .rgi-trigger-btn, .rgi-modal-backdrop, .rgi-toast, .rgi-folders-section, .rgi-pending-pill')) {
         return;
       }
 
@@ -998,6 +1033,10 @@
         this.selectedIds.delete(deletedId);
       }
 
+      if (summary.deletedIds.length > 0) {
+        root.features?.folders?.onConversationsDeleted?.(summary.deletedIds);
+      }
+
       this.syncUI();
 
       if (summary.errors.length > 0) {
@@ -1032,62 +1071,7 @@
     }
 
     showToast(message, variant = 'info', durationMs = 4000) {
-      if (this.toastTimer) {
-        clearTimeout(this.toastTimer);
-        this.toastTimer = null;
-      }
-      if (this.toastEl && this.toastEl.isConnected) {
-        this.toastEl.remove();
-      }
-
-      const badgeIconPath =
-        variant === 'success' ? ICONS.check : variant === 'error' ? ICONS.error : ICONS.info;
-
-      const badge = el(
-        'span',
-        {
-          className: `rgi-toast-badge rgi-toast-badge-${variant}`,
-          attrs: { 'aria-hidden': 'true' },
-        },
-        [svgIcon(badgeIconPath, 14)]
-      );
-
-      this.toastEl = el(
-        'div',
-        {
-          className: `rgi-toast rgi-toast-${variant}`,
-          attrs: { role: 'status', 'aria-live': 'polite' },
-          dataset: { rgiOwned: 'true' },
-        },
-        [
-          badge,
-          el('span', { className: 'rgi-toast-text', text: message }),
-          el(
-            'button',
-            {
-              className: 'rgi-icon-btn rgi-toast-close',
-              attrs: {
-                type: 'button',
-                title: 'Dismiss',
-                'aria-label': 'Dismiss notification',
-              },
-              events: {
-                click: () => {
-                  if (this.toastEl) this.toastEl.remove();
-                },
-              },
-            },
-            [svgIcon(ICONS.close, 15)]
-          ),
-        ]
-      );
-
-      document.body.appendChild(this.toastEl);
-      this.toastTimer = setTimeout(() => {
-        if (this.toastEl && this.toastEl.isConnected) {
-          this.toastEl.remove();
-        }
-      }, durationMs);
+      root.dom.showToast(message, variant, durationMs);
     }
   }
 

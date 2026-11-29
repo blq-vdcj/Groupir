@@ -1,43 +1,42 @@
 # ReGroupIni — Firefox Quality of Life Extension for Gemini
 
-Firefox Manifest V3 extension adding **Quality of Life** tools directly to [gemini.google.com/app](https://gemini.google.com/app).
+Lightweight Firefox Manifest V3 extension adding **Quality of Life** features directly to [gemini.google.com/app](https://gemini.google.com/app).
 
-## Current Features
+## Features
+
+### Conversation Folders (ChatGPT Projects style — toggleable in popup)
+- **Native sidebar section**: collapsible **Folders** list right above **Recent**, matching Gemini's Light and Dark Material 3 themes.
+- **Simple 1-level organization**: create, rename, color-code, and delete folders (deleting a folder never deletes Gemini chats — they return safely to *Recent*).
+- **Effortless filing**:
+  - **Drag & Drop** conversations from *Recent* into a folder, between folders, or back to *Recent*.
+  - **Bulk Move** directly from multi-select mode (`Select` → **Move**).
+  - **Hide filed chats from Recent** enabled by default to keep *Recent* uncluttered (switchable to subtle colored badges in the popup).
+- **New chat in folder (`+`) & local default instructions**: start a new `/app` conversation directly inside a folder — optionally pre-filling the Gemini prompt with your local per-folder instructions — and auto-file the chat once created (zero reliance on Gems).
+- **Instant access to older chats**: folders store local references (`browser.storage.local`, scoped per Google account) so older chats remain 1 click away even when not loaded in *Recent*.
 
 ### Multi-Select & Silent Bulk Delete for "Recent" Conversations
-- **Native sidebar trigger**: adds a clean **Select** button next to the **Recent** section (also accessible from the toolbar popup or via `Alt + Shift + S`).
-- **Pinned protection**: pinned conversations are automatically excluded by default (configurable in the popup).
-- **Fast selection**:
-  - Click anywhere on a row (or its checkbox) to toggle selection without navigating away from your current chat.
-  - **`Shift + Click`** to select or deselect a range at once.
-  - **All / None**, **Invert selection**, and **Load more** (`↓`) to pull in older recent chats.
-- **Imperceptible background deletion**:
-  - Single confirmation dialog listing the selected conversations before starting.
-  - Selected rows collapse cleanly in one motion while Gemini's intermediate menus, confirmation popups, backdrops, scroll jumps, and "Chat deleted" snackbars stay completely hidden in stealth mode.
-  - Calm progress bar with an instant **Stop** button and configurable pacing (`300 ms` / `450 ms` / `800 ms`).
-- **Adaptive theme**: matches Gemini's Light and Dark modes automatically.
-- **Multi-locale Gemini compatibility**: the extension UI is in English while its DOM selectors work across English, French (`Récentes`), German, Spanish, Italian, Portuguese, and other Gemini UI languages.
-- **Zero data collection**: 100% local (`data_collection_permissions: ["none"]`).
+- **Native sidebar trigger**: clean **Select** button next to **Recent** (also accessible from the toolbar popup or via `Alt + Shift + S`).
+- **Pinned protection**: pinned conversations are excluded by default (configurable in the popup).
+- **Fast selection**: click anywhere on a row, **`Shift + Click`** for range selection, **All / None**, **Invert**, and **Load more** (`↓`).
+- **Imperceptible background deletion**: scrollable confirmation list of all selected chats, calm progress bar with instant **Stop**, and stealth suppression of Gemini's intermediate menus, dialogs, and snackbars.
+- **Zero data collection**: 100% local (`data_collection_permissions: ["none"]`), minimal permissions (`storage`, `activeTab`).
 
 ## Quick Install in Firefox (Development / Testing)
 
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.
 2. Click **Load Temporary Add-on…**.
 3. Select `manifest.json` at the root of this project (`/home/blq/ReGroupIni/manifest.json`).
-4. Open (or reload with `F5`) `https://gemini.google.com/app`.
+4. Open (or reload with `Ctrl + Shift + R`) `https://gemini.google.com/app`.
 
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/regroupini.zip manifest.json icons src
+mkdir -p dist && zip -r dist/regroupini-v0.2.0.zip manifest.json icons src
 ```
 
-Upload `dist/regroupini.zip` (containing only `manifest.json`, `icons/`, and `src/`) to Mozilla AMO.
-> **Firefox note**: permanent installation outside temporary mode requires signing via Mozilla AMO (listed or unlisted) or Firefox Developer Edition / Nightly with `xpinstall.signatures.required = false`.
+Upload `dist/regroupini-v0.2.0.zip` (containing only `manifest.json`, `icons/`, and `src/`) to Mozilla AMO.
 
 ## Project Architecture
-
-Structured modularly so additional Gemini QoL modules can be added cleanly under `src/features/`:
 
 ```text
 ReGroupIni/
@@ -46,12 +45,13 @@ ReGroupIni/
 └── src/
     ├── shared/
     │   ├── settings.js           # Persistent preferences (browser.storage.local)
-    │   └── dom-helpers.js        # Safe DOM builders, waitFor, hover, theme detection
+    │   └── dom-helpers.js        # Safe DOM builders, waitFor, hover, theme, toast
     ├── gemini/
-    │   ├── selectors.js          # Resilient DOM selectors (data-test-id + fallbacks)
+    │   ├── selectors.js          # Resilient DOM selectors & prompt editor helpers
     │   └── deleter.js            # Stealth sequential deletion engine with abort support
     ├── features/
-    │   └── bulk-delete.js        # QoL module: multi-select & bulk delete UI
+    │   ├── folders.js            # QoL module: folders, drag & drop, new chat + local instructions
+    │   └── bulk-delete.js        # QoL module: multi-select, bulk move & silent bulk delete
     ├── content/
     │   ├── main.js               # SPA bootstrap, route watcher & popup bridge
     │   └── styles.css            # Material 3 styles (light/dark + stealth rules)
@@ -60,7 +60,3 @@ ReGroupIni/
         ├── popup.css
         └── popup.js
 ```
-
-### Maintenance if Google Changes Gemini's DOM
-
-All Gemini-specific selectors live in `src/gemini/selectors.js` (prioritizing stable `data-test-id` attributes, then Material icons, then localized labels). Enable **Debug logs** in the popup to inspect DOM diagnostics in the DevTools console (`F12`).

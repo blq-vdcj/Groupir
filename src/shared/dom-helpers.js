@@ -291,6 +291,79 @@
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   }
 
+  const TOAST_ICONS = {
+    check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+    close: 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+    info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
+    error: 'M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z',
+  };
+
+  let activeToastEl = null;
+  let activeToastTimer = null;
+
+  function showToast(message, variant = 'info', durationMs = 4000) {
+    if (activeToastTimer) {
+      clearTimeout(activeToastTimer);
+      activeToastTimer = null;
+    }
+    if (activeToastEl && activeToastEl.isConnected) {
+      activeToastEl.remove();
+    }
+
+    const iconPath =
+      variant === 'success'
+        ? TOAST_ICONS.check
+        : variant === 'error'
+          ? TOAST_ICONS.error
+          : TOAST_ICONS.info;
+
+    const badge = el(
+      'span',
+      {
+        className: `rgi-toast-badge rgi-toast-badge-${variant}`,
+        attrs: { 'aria-hidden': 'true' },
+      },
+      [svgIcon(iconPath, 14)]
+    );
+
+    activeToastEl = el(
+      'div',
+      {
+        className: `rgi-toast rgi-toast-${variant}`,
+        attrs: { role: 'status', 'aria-live': 'polite' },
+        dataset: { rgiOwned: 'true' },
+      },
+      [
+        badge,
+        el('span', { className: 'rgi-toast-text', text: message }),
+        el(
+          'button',
+          {
+            className: 'rgi-icon-btn rgi-toast-close',
+            attrs: {
+              type: 'button',
+              title: 'Dismiss',
+              'aria-label': 'Dismiss notification',
+            },
+            events: {
+              click: () => {
+                if (activeToastEl) activeToastEl.remove();
+              },
+            },
+          },
+          [svgIcon(TOAST_ICONS.close, 15)]
+        ),
+      ]
+    );
+
+    document.body.appendChild(activeToastEl);
+    activeToastTimer = setTimeout(() => {
+      if (activeToastEl && activeToastEl.isConnected) {
+        activeToastEl.remove();
+      }
+    }, durationMs);
+  }
+
   root.dom = {
     setDebug,
     log,
@@ -304,5 +377,6 @@
     simulateHover,
     robustClick,
     detectDarkTheme,
+    showToast,
   };
 })();

@@ -4,6 +4,8 @@
   const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
 
   const DEFAULTS = Object.freeze({
+    enableFolders: true,
+    hideFolderedFromRecent: true,
     excludePinned: true,
     deleteDelayMs: 450,
     showSidebarTrigger: true,
@@ -24,6 +26,8 @@
 
   function sanitize(raw) {
     const merged = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
+    merged.enableFolders = Boolean(merged.enableFolders);
+    merged.hideFolderedFromRecent = Boolean(merged.hideFolderedFromRecent);
     merged.excludePinned = Boolean(merged.excludePinned);
     merged.showSidebarTrigger = Boolean(merged.showSidebarTrigger);
     merged.debugLogs = Boolean(merged.debugLogs);

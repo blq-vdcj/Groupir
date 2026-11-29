@@ -9,13 +9,26 @@
   const { log, setDebug } = root.dom;
   const sel = root.selectors;
   const bulkDelete = root.features.bulkDelete;
+  const folders = root.features.folders;
 
   let currentSettings = { ...root.settings.DEFAULTS };
   let lastUrl = window.location.href;
 
+  function buildStatusPayload() {
+    return {
+      ok: true,
+      settings: currentSettings,
+      ...bulkDelete.getStateSnapshot(),
+      ...(folders ? folders.getStateSnapshot() : {}),
+    };
+  }
+
   function applySettings(next) {
     currentSettings = { ...root.settings.DEFAULTS, ...next };
     setDebug(currentSettings.debugLogs);
+    if (folders) {
+      folders.updateSettings(currentSettings);
+    }
     bulkDelete.updateSettings(currentSettings);
   }
 
@@ -25,6 +38,7 @@
     lastUrl = nowUrl;
     log('debug', 'SPA route changed:', nowUrl);
     if (sel.isGeminiAppPage(nowUrl)) {
+      if (folders) folders.onRouteChange();
       bulkDelete.scheduleSync();
     }
   }
@@ -38,36 +52,27 @@
 
       switch (message.type) {
         case 'RGI_GET_STATUS':
-          return Promise.resolve({
-            ok: true,
-            settings: currentSettings,
-            ...bulkDelete.getStateSnapshot(),
-          });
+          return Promise.resolve(buildStatusPayload());
 
         case 'RGI_TOGGLE_SELECTION': {
           const desired =
             typeof message.enabled === 'boolean' ? message.enabled : undefined;
           bulkDelete.toggleSelectionMode(desired);
-          return Promise.resolve({
-            ok: true,
-            settings: currentSettings,
-            ...bulkDelete.getStateSnapshot(),
-          });
+          return Promise.resolve(buildStatusPayload());
         }
 
         case 'RGI_LOAD_MORE':
-          return bulkDelete.loadMoreRecent().then(() => ({
-            ok: true,
-            ...bulkDelete.getStateSnapshot(),
-          }));
+          return bulkDelete.loadMoreRecent().then(() => buildStatusPayload());
+
+        case 'RGI_NEW_FOLDER':
+          if (folders && folders.isEnabled()) {
+            folders.openFolderEditorModal(null);
+          }
+          return Promise.resolve(buildStatusPayload());
 
         case 'RGI_UPDATE_SETTINGS':
           applySettings(message.settings || {});
-          return Promise.resolve({
-            ok: true,
-            settings: currentSettings,
-            ...bulkDelete.getStateSnapshot(),
-          });
+          return Promise.resolve(buildStatusPayload());
 
         default:
           return undefined;
@@ -82,6 +87,9 @@
     currentSettings = loaded;
     setDebug(currentSettings.debugLogs);
 
+    if (folders) {
+      await folders.init(currentSettings);
+    }
     bulkDelete.init(currentSettings);
 
     root.settings.onChange((next) => {
@@ -92,7 +100,7 @@
 
     window.addEventListener('popstate', handleRouteChange);
     window.addEventListener('hashchange', handleRouteChange);
-    setInterval(handleRouteChange, 1000);
+    setInterval(handleRouteChange, 800);
 
     log('debug', 'ReGroupIni ready on', window.location.href);
   }

@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "ReGroupIni — Gemini Quality of Life",
   "short_name": "ReGroupIni",
-  "version": "0.1.5",
-  "description": "Quality of life enhancements for gemini.google.com/app: multi-select and silently bulk delete Recent conversations.",
+  "version": "0.2.1",
+  "description": "Quality of life enhancements for gemini.google.com/app: conversation folders with local default instructions, multi-select, and silent bulk delete.",
   "browser_specific_settings": {
     "gecko": {
       "id": "regroupini@local.extension",
@@ -43,6 +43,7 @@
         "src/shared/dom-helpers.js",
         "src/gemini/selectors.js",
         "src/gemini/deleter.js",
+        "src/features/folders.js",
         "src/features/bulk-delete.js",
         "src/content/main.js"
       ],

@@ -30,9 +30,13 @@
   const ACTION_ARIA_RE =
     /(plus d['’]?options|autres options|options|menu|actions|more options|more actions|more)/i;
 
+  const NEW_CHAT_RE =
+    /^(nouvelle discussion|nouveau chat|new chat|neuer chat|nuevo chat|nuova chat|novo chat)$/i;
+
   const PIN_ICON_NAMES = new Set(['push_pin', 'keep', 'keep_filled', 'pin']);
   const MORE_ICON_NAMES = new Set(['more_vert', 'more_horiz', 'more']);
   const DELETE_ICON_NAMES = new Set(['delete', 'delete_outline', 'delete_forever', 'trash']);
+  const NEW_CHAT_ICON_NAMES = new Set(['edit_square', 'chat_add_on', 'add_comment', 'add']);
 
   let fallbackIdSeq = 0;
 
@@ -55,6 +59,44 @@
     } catch {
       return false;
     }
+  }
+
+  function getAccountPrefix(urlString = window.location.href) {
+    try {
+      const url = new URL(urlString);
+      const m = url.pathname.match(/^(\/u\/\d+)(?:\/|$)/);
+      return m ? m[1] : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function getAccountKey(urlString = window.location.href) {
+    const prefix = getAccountPrefix(urlString);
+    return prefix ? prefix.slice(1) : 'default';
+  }
+
+  function getCurrentConversationInfo(urlString = window.location.href) {
+    try {
+      const url = new URL(urlString);
+      if (url.hostname !== 'gemini.google.com') return null;
+      const m = url.pathname.match(/^(?:\/u\/\d+)?\/app\/([a-zA-Z0-9_-]{4,})(?:\/|$)/);
+      if (!m) return null;
+      const prefix = getAccountPrefix(urlString);
+      return {
+        id: `href:${m[1]}`,
+        rawId: m[1],
+        url: `${prefix}/app/${m[1]}`,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function buildConversationUrl(rawId, urlString = window.location.href) {
+    if (!rawId) return `${getAccountPrefix(urlString)}/app`;
+    const clean = String(rawId).replace(/^c_/, '');
+    return `${getAccountPrefix(urlString)}/app/${clean}`;
   }
 
   function getMatIconName(iconEl) {
@@ -391,7 +433,11 @@
   }
 
   function getConversations(options = {}) {
-    const { excludePinned = false, sidebarRoot = findSidebarRoot() } = options;
+    const {
+      excludePinned = false,
+      includeHiddenByFolders = false,
+      sidebarRoot = findSidebarRoot(),
+    } = options;
     if (!sidebarRoot) return [];
 
     const seenRows = new Set();
@@ -401,7 +447,9 @@
       if (!rowEl || !linkEl) return;
       if (isOwnedByExtension(rowEl) || isOwnedByExtension(linkEl)) return;
       if (seenRows.has(rowEl)) return;
-      if (!isAttachedAndDisplayed(rowEl)) return;
+      const hiddenByFolder = rowEl.classList.contains('rgi-row-in-folder-hidden');
+      if (!hiddenByFolder && !isAttachedAndDisplayed(rowEl)) return;
+      if (hiddenByFolder && !includeHiddenByFolders) return;
 
       seenRows.add(rowEl);
       const idInfo = extractConversationId(linkEl, rowEl);
@@ -412,10 +460,12 @@
         id: idInfo.id,
         idSource: idInfo.source,
         rawId: idInfo.rawId,
+        url: idInfo.source === 'href' || idInfo.source === 'jslog' ? buildConversationUrl(idInfo.rawId) : null,
         title: extractConversationTitle(rowEl, linkEl),
         rowEl,
         linkEl,
         isPinned: pinned,
+        hiddenByFolder,
         actionsBtn: findActionsMenuButton(rowEl, linkEl),
       });
     };
@@ -455,9 +505,19 @@
     return results;
   }
 
-  function findConversationById(targetId) {
-    const all = getConversations({ excludePinned: false });
-    return all.find((item) => item.id === targetId) || null;
+  function findConversationById(targetId, options = {}) {
+    const { includeHiddenByFolders = false } = options;
+    const all = getConversations({ excludePinned: false, includeHiddenByFolders });
+    const direct = all.find((item) => item.id === targetId);
+    if (direct) return direct;
+    // Also allow matching between href:<id> and jslog:c_<id>
+    const normalizedTarget = String(targetId || '').replace(/^(href:|jslog:c_|jslog:|attr:)/, '');
+    if (!normalizedTarget) return null;
+    return (
+      all.find(
+        (item) => String(item.rawId || '').replace(/^c_/, '') === normalizedTarget
+      ) || null
+    );
   }
 
   function getOpenOverlayMenus() {
@@ -627,11 +687,136 @@
     return null;
   }
 
+  function findNewChatButton(sidebarRoot = findSidebarRoot()) {
+    const scope = sidebarRoot || document;
+    const explicit = scope.querySelector(
+      'button[data-test-id="new-chat-button"], a[data-test-id="new-chat-button"], [data-test-id="new-chat-button"] button, [data-test-id="new-chat-button"] a, [data-test-id="new-chat-button"]'
+    );
+    if (explicit && !isOwnedByExtension(explicit) && isVisible(explicit)) {
+      return explicit;
+    }
+
+    const prefix = getAccountPrefix();
+    const expectedHref = `${prefix}/app`;
+    const links = scope.querySelectorAll('a[href]');
+    for (const a of links) {
+      if (isOwnedByExtension(a) || !isVisible(a)) continue;
+      if (a.closest('[data-test-id="conversation"], .conversation-items-container')) continue;
+      const href = (a.getAttribute('href') || '').replace(/\?.*$/, '').replace(/\/$/, '');
+      if (href === expectedHref || href === '/app') {
+        return a;
+      }
+    }
+
+    const buttons = scope.querySelectorAll('button, a[role="button"]');
+    for (const btn of buttons) {
+      if (isOwnedByExtension(btn) || !isVisible(btn)) continue;
+      if (btn.closest('[data-test-id="conversation"], .conversation-items-container')) continue;
+      const label = normalizeText(
+        btn.getAttribute('aria-label') || extractCleanText(btn) || btn.textContent
+      );
+      if (label && NEW_CHAT_RE.test(label)) return btn;
+      const icon = btn.querySelector('mat-icon, [fonticon], [data-mat-icon-name]');
+      if (icon && NEW_CHAT_ICON_NAMES.has(getMatIconName(icon))) {
+        return btn;
+      }
+    }
+    return null;
+  }
+
+  function findPromptEditor() {
+    const selectors = [
+      'rich-textarea .ql-editor[contenteditable="true"]',
+      'rich-textarea [contenteditable="true"]',
+      '.ql-editor[contenteditable="true"][role="textbox"]',
+      'input-area-v2 [contenteditable="true"]',
+      '[contenteditable="true"][role="textbox"]',
+      'input-area-v2 textarea',
+      'main textarea',
+    ];
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      if (el && !isOwnedByExtension(el) && isVisible(el)) {
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function insertTextIntoPromptEditor(editor, text) {
+    if (!editor || !editor.isConnected || !text) return false;
+    try {
+      editor.focus();
+
+      if (editor.tagName === 'TEXTAREA' || editor.tagName === 'INPUT') {
+        const current = editor.value.trim();
+        editor.value = current ? `${text}\n\n${current}` : `${text}\n\n`;
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+        editor.dispatchEvent(new Event('change', { bubbles: true }));
+        editor.setSelectionRange(editor.value.length, editor.value.length);
+        return true;
+      }
+
+      // Quill / Angular contenteditable editor: build safe DOM <p> lines
+      const existingText = (editor.textContent || '').trim();
+      const lines = text.split(/\r?\n/);
+
+      editor.textContent = '';
+      editor.classList.remove('ql-blank');
+
+      for (const line of lines) {
+        const p = document.createElement('p');
+        if (line.length > 0) {
+          p.textContent = line;
+        } else {
+          p.appendChild(document.createElement('br'));
+        }
+        editor.appendChild(p);
+      }
+
+      // Blank separator + cursor line for the user's message
+      const sep = document.createElement('p');
+      sep.appendChild(document.createElement('br'));
+      editor.appendChild(sep);
+
+      let caretLine = sep;
+      if (existingText) {
+        const existingP = document.createElement('p');
+        existingP.textContent = existingText;
+        editor.appendChild(existingP);
+        caretLine = existingP;
+      }
+
+      editor.dispatchEvent(
+        new InputEvent('input', {
+          bubbles: true,
+          cancelable: true,
+          inputType: 'insertText',
+          data: text,
+        })
+      );
+      editor.dispatchEvent(new Event('change', { bubbles: true }));
+
+      const selection = window.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        range.selectNodeContents(caretLine);
+        range.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      return true;
+    } catch (err) {
+      log('warn', 'Failed to pre-fill prompt editor:', err);
+      return false;
+    }
+  }
+
   function getDiagnostics() {
     const sidebar = findSidebarRoot();
     const listContainer = findConversationsListContainer(sidebar);
     const header = findRecentHeader(sidebar);
-    const all = getConversations({ excludePinned: false, sidebarRoot: sidebar });
+    const all = getConversations({ excludePinned: false, includeHiddenByFolders: true, sidebarRoot: sidebar });
     const pinnedCount = all.filter((c) => c.isPinned).length;
     const diag = {
       isGeminiApp: isGeminiAppPage(),
@@ -650,6 +835,10 @@
   root.selectors = {
     isOwnedByExtension,
     isGeminiAppPage,
+    getAccountPrefix,
+    getAccountKey,
+    getCurrentConversationInfo,
+    buildConversationUrl,
     findSidebarRoot,
     findConversationsListContainer,
     findRecentHeader,
@@ -662,6 +851,9 @@
     findConfirmDeleteButton,
     findLoadMoreButton,
     findScrollableHistoryContainer,
+    findNewChatButton,
+    findPromptEditor,
+    insertTextIntoPromptEditor,
     getDiagnostics,
   };
 })();
