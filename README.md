@@ -19,16 +19,25 @@
 ### Full Control from the Toolbar Popup
 View live tab status (recent, pinned, folders, and Trash counts), toggle multi-select, create folders, open Trash, or adjust every setting and deletion pace directly from the Firefox toolbar popup.
 
-![Groupir Toolbar Popup](docs/screenshots/05-toolbar-popup.jpg)
+![Groupir Toolbar Popup](docs/screenshots/06-toolbar-popup.png)
 
 ---
 
-### Material 3 Folders, Subfolders & Trash in the Sidebar
+### Material 3 Folders, Subfolders & Icon Studio
 - **Native Light & Dark themes**: blends cleanly into Gemini's sidebar with collapsible **Folders** and **Trash** right above *Recent*.
 - **Rich visual customization**: 16 curated colors + custom color wheel, 20 built-in vector icons, 24 quick-pick emojis (plus any custom emoji/character), and 3 badge styles (**Filled**, **Soft**, **Outline**).
 - **Up to 3 levels deep**: create, rename, nest/promote via Drag & Drop or Location picker, optionally hide filed chats from *Recent*, and start new chats (`+`) with local default instructions automatically inherited by subfolders.
 
-![Sidebar Folders and Trash](docs/screenshots/01-sidebar-folders-trash.jpg)
+<table>
+  <tr>
+    <td><img src="docs/screenshots/01-folders-sidebar.png" alt="Sidebar Folders and Trash" /></td>
+    <td><img src="docs/screenshots/02-folder-editor-modal.png" alt="Folder Editor and Icon Studio" /></td>
+  </tr>
+  <tr>
+    <td align="center"><em>Collapsible Folders &amp; Trash integrated cleanly into Gemini's sidebar</em></td>
+    <td align="center"><em>Folder Editor with circular palette, Icon/Emoji studio &amp; local instructions</em></td>
+  </tr>
+</table>
 
 ---
 
@@ -39,12 +48,12 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/02-multi-select-toolbar.jpg" alt="Multi-Select Toolbar" /></td>
-    <td><img src="docs/screenshots/04-move-to-folder-modal.jpg" alt="Move to Folder Modal" /></td>
+    <td><img src="docs/screenshots/03-multi-select-toolbar.png" alt="Multi-Select Toolbar" /></td>
+    <td><img src="docs/screenshots/04-move-to-folder-modal.png" alt="Move to Folder Modal" /></td>
   </tr>
   <tr>
     <td align="center"><em>Multi-select toolbar with range selection &amp; pinned protection</em></td>
-    <td align="center"><em>Move conversations modal with instant folder creation</em></td>
+    <td align="center"><em>Move conversations modal with nested indentation &amp; instant folder creation</em></td>
   </tr>
 </table>
 
@@ -55,7 +64,7 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 - **Flexible retention**: switch auto-purge anytime between **30 min**, **1 hour**, **1 day**, or **Manual only**, with live remaining countdowns.
 - **1-click Restore & 2-step Empty Trash**: restore individual items (back into their original folder if it still exists) or **Restore all**, or permanently purge quietly in the background.
 
-![Trash Modal in Dark Mode](docs/screenshots/03-trash-modal-dark.jpg)
+![Trash Modal in Dark Mode](docs/screenshots/05-trash-modal-dark.png)
 
 ---
 
@@ -64,7 +73,7 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 - **Gzip compression, sharding & LWW merge**: compresses payloads with native `CompressionStream`, shards under `7 KB` per key, tracks live `100 KB` quota usage, and resolves multi-device edits with entity-level Last-Write-Wins + 30-day tombstones.
 - **Dedicated Sync & Backup page (`options_ui`)**: export portable `.json` backups (with optional Trash inclusion), import with **Merge** or **Replace** modes (strictly validated, max `5 MB`), and independently reset local or cloud data.
 
-![Sync and Backup Options Page](docs/screenshots/06-sync-backup-options.png)
+![Sync and Backup Options Page](docs/screenshots/07-sync-backup-options.png)
 
 ---
 
