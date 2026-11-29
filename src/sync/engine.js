@@ -3,12 +3,24 @@
 
   const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
   const { isSafeKey, createSafeMap, log } = root.dom;
-  const codec = root.syncCodec;
+  const {
+    STORAGE_KEYS,
+    sanitizeFolderAccount,
+    sanitizeTrashAccount,
+    sanitizeAccountsMap,
+  } = root.schema;
+  const {
+    SYNC_QUOTA_BYTES,
+    SYNC_META_KEY,
+    SYNC_CHUNK_PREFIX,
+    utf8ByteLength,
+    mergeFullSnapshots,
+    packForSyncStorage,
+    unpackFromSyncStorage,
+    buildBackupObject,
+    parseBackupText,
+  } = root.sync;
 
-  const FOLDERS_KEY = 'regroupini_folders_v1';
-  const TRASH_KEY = 'regroupini_trash_v1';
-  const PENDING_KEY = 'regroupini_pending_chat_v1';
-  const SYNC_LOCAL_META_KEY = 'regroupini_sync_meta_v1';
   const PUSH_DEBOUNCE_MS = 1200;
 
   function generateDeviceId() {
@@ -47,8 +59,8 @@
     async _readLocalMeta() {
       if (!this.api?.storage?.local) return {};
       try {
-        const res = await this.api.storage.local.get(SYNC_LOCAL_META_KEY);
-        const raw = res ? res[SYNC_LOCAL_META_KEY] : null;
+        const res = await this.api.storage.local.get(STORAGE_KEYS.SYNC_LOCAL_META);
+        const raw = res ? res[STORAGE_KEYS.SYNC_LOCAL_META] : null;
         return raw && typeof raw === 'object' ? raw : {};
       } catch {
         return {};
@@ -59,8 +71,7 @@
       if (!this.api?.storage?.local) return;
       try {
         const prev = await this._readLocalMeta();
-        const next = { ...prev, ...partial };
-        await this.api.storage.local.set({ [SYNC_LOCAL_META_KEY]: next });
+        await this.api.storage.local.set({ [STORAGE_KEYS.SYNC_LOCAL_META]: { ...prev, ...partial } });
       } catch {
         // Ignore meta write failures
       }
@@ -68,8 +79,7 @@
 
     async readLocalSnapshot() {
       const settings = await root.settings.load();
-      const api = this.api;
-      if (!api?.storage?.local) {
+      if (!this.api?.storage?.local) {
         return {
           settings,
           settingsTs: 0,
@@ -78,42 +88,27 @@
         };
       }
 
-      const res = await api.storage.local.get([
-        FOLDERS_KEY,
-        TRASH_KEY,
+      const res = await this.api.storage.local.get([
+        STORAGE_KEYS.FOLDERS,
+        STORAGE_KEYS.TRASH,
         root.settings.SETTINGS_META_KEY,
       ]);
-
-      const rawFAcc = res?.[FOLDERS_KEY]?.accounts || {};
-      const foldersAccounts = createSafeMap();
-      for (const [accKey, acc] of Object.entries(rawFAcc)) {
-        if (!isSafeKey(accKey)) continue;
-        foldersAccounts[accKey] = codec.sanitizeFolderAccount(acc, accKey);
-      }
-
-      const rawTAcc = res?.[TRASH_KEY]?.accounts || {};
-      const trashAccounts = createSafeMap();
-      for (const [accKey, acc] of Object.entries(rawTAcc)) {
-        if (!isSafeKey(accKey)) continue;
-        trashAccounts[accKey] = codec.sanitizeTrashAccount(acc, accKey);
-      }
 
       return {
         settings,
         settingsTs: Number(res?.[root.settings.SETTINGS_META_KEY]) || 0,
-        foldersAccounts,
-        trashAccounts,
+        foldersAccounts: sanitizeAccountsMap(res?.[STORAGE_KEYS.FOLDERS]?.accounts, sanitizeFolderAccount),
+        trashAccounts: sanitizeAccountsMap(res?.[STORAGE_KEYS.TRASH]?.accounts, sanitizeTrashAccount),
       };
     }
 
     async writeLocalSnapshot(snap) {
       if (!this.api?.storage?.local) return;
-      const cleanSettings = root.settings.sanitize(snap.settings);
       await this.api.storage.local.set({
-        [root.settings.STORAGE_KEY]: cleanSettings,
+        [root.settings.STORAGE_KEY]: root.settings.sanitize(snap.settings),
         [root.settings.SETTINGS_META_KEY]: Number(snap.settingsTs) || Date.now(),
-        [FOLDERS_KEY]: { accounts: snap.foldersAccounts || createSafeMap() },
-        [TRASH_KEY]: { accounts: snap.trashAccounts || createSafeMap() },
+        [STORAGE_KEYS.FOLDERS]: { accounts: snap.foldersAccounts || createSafeMap() },
+        [STORAGE_KEYS.TRASH]: { accounts: snap.trashAccounts || createSafeMap() },
       });
     }
 
@@ -126,11 +121,11 @@
         this.api.storage.onChanged.addListener((changes, areaName) => {
           if (areaName !== 'sync') return;
           const touchedSync = Object.keys(changes).some(
-            (k) => k === codec.SYNC_META_KEY || k.startsWith(codec.SYNC_CHUNK_PREFIX)
+            (k) => k === SYNC_META_KEY || k.startsWith(SYNC_CHUNK_PREFIX)
           );
           if (!touchedSync) return;
 
-          const metaChange = changes[codec.SYNC_META_KEY]?.newValue;
+          const metaChange = changes[SYNC_META_KEY]?.newValue;
           if (
             metaChange &&
             metaChange.dev === this.deviceId &&
@@ -139,8 +134,6 @@
           ) {
             return;
           }
-
-          // Debounce briefly so multi-chunk updates arrive together before pulling
           this._schedulePull();
         });
       }
@@ -152,10 +145,7 @@
     }
 
     _schedulePull() {
-      if (this.pushTimer !== null) {
-        clearTimeout(this.pushTimer);
-        this.pushTimer = null;
-      }
+      if (this.pushTimer !== null) clearTimeout(this.pushTimer);
       this.pushTimer = setTimeout(() => {
         this.pushTimer = null;
         this.syncNow().catch((err) => log('warn', 'Incoming Firefox Sync merge failed:', err));
@@ -190,31 +180,29 @@
 
         try {
           const allSyncData = await this.api.storage.sync.get(null);
-          const remote = pushOnly ? null : await codec.unpackFromSyncStorage(allSyncData);
+          const remote = pushOnly ? null : await unpackFromSyncStorage(allSyncData);
 
           let finalSnap = localSnap;
           let pulledChanges = false;
 
           if (remote && remote.snapshot) {
-            const localPackedBefore = await codec.packForSyncStorage(localSnap, deviceId);
-            finalSnap = codec.mergeFullSnapshots(localSnap, remote.snapshot);
-            const mergedPackedCheck = await codec.packForSyncStorage(finalSnap, deviceId);
+            const localPackedBefore = await packForSyncStorage(localSnap, deviceId);
+            finalSnap = mergeFullSnapshots(localSnap, remote.snapshot);
+            const mergedPackedCheck = await packForSyncStorage(finalSnap, deviceId);
             pulledChanges =
               localPackedBefore.ok &&
               mergedPackedCheck.ok &&
               localPackedBefore.hash !== mergedPackedCheck.hash;
 
-            if (pulledChanges) {
-              await this.writeLocalSnapshot(finalSnap);
-            }
+            if (pulledChanges) await this.writeLocalSnapshot(finalSnap);
           }
 
-          const packed = await codec.packForSyncStorage(finalSnap, deviceId);
+          const packed = await packForSyncStorage(finalSnap, deviceId);
           if (!packed.ok) {
             await this._writeLocalMeta({
               lastError: packed.error,
               bytesUsed: packed.totalBytes,
-              quotaBytes: codec.SYNC_QUOTA_BYTES,
+              quotaBytes: SYNC_QUOTA_BYTES,
             });
             return { ok: false, error: packed.error, ...(await this.getSyncStatus()) };
           }
@@ -226,15 +214,12 @@
             this.lastPushedHash = packed.hash;
             await this.api.storage.sync.set(packed.batch);
 
-            // Clean up any stale chunks from previous larger syncs
             const staleKeys = Object.keys(allSyncData || {}).filter((k) => {
-              if (!k.startsWith(codec.SYNC_CHUNK_PREFIX)) return false;
-              const idx = Number(k.slice(codec.SYNC_CHUNK_PREFIX.length));
+              if (!k.startsWith(SYNC_CHUNK_PREFIX)) return false;
+              const idx = Number(k.slice(SYNC_CHUNK_PREFIX.length));
               return Number.isInteger(idx) && idx >= packed.chunkCount;
             });
-            if (staleKeys.length > 0) {
-              await this.api.storage.sync.remove(staleKeys);
-            }
+            if (staleKeys.length > 0) await this.api.storage.sync.remove(staleKeys);
           }
 
           const direction =
@@ -251,7 +236,7 @@
             lastSyncDirection: direction,
             lastError: null,
             bytesUsed: packed.totalBytes,
-            quotaBytes: codec.SYNC_QUOTA_BYTES,
+            quotaBytes: SYNC_QUOTA_BYTES,
             compressed: packed.compressed,
             chunkCount: packed.chunkCount,
           });
@@ -287,14 +272,14 @@
           if (allSync && typeof allSync === 'object') {
             let exactBytes = 0;
             for (const [k, v] of Object.entries(allSync)) {
-              if (k === codec.SYNC_META_KEY || k.startsWith(codec.SYNC_CHUNK_PREFIX)) {
-                exactBytes += codec.utf8ByteLength(k) + codec.utf8ByteLength(JSON.stringify(v));
+              if (k === SYNC_META_KEY || k.startsWith(SYNC_CHUNK_PREFIX)) {
+                exactBytes += utf8ByteLength(k) + utf8ByteLength(JSON.stringify(v));
               }
             }
-            if (allSync[codec.SYNC_META_KEY]) {
+            if (allSync[SYNC_META_KEY]) {
               hasRemoteData = true;
               bytesUsed = exactBytes;
-              chunkCount = Number(allSync[codec.SYNC_META_KEY].n) || 0;
+              chunkCount = Number(allSync[SYNC_META_KEY].n) || 0;
             }
           }
         } catch {
@@ -307,8 +292,8 @@
         enabled: Boolean(settings.enableSync),
         hasRemoteData,
         bytesUsed,
-        quotaBytes: codec.SYNC_QUOTA_BYTES,
-        percentUsed: Math.min(100, Math.round((bytesUsed / codec.SYNC_QUOTA_BYTES) * 100)),
+        quotaBytes: SYNC_QUOTA_BYTES,
+        percentUsed: Math.min(100, Math.round((bytesUsed / SYNC_QUOTA_BYTES) * 100)),
         compressed: Boolean(meta.compressed),
         chunkCount,
         lastSyncAt: Number(meta.lastSyncAt) || null,
@@ -316,8 +301,6 @@
         lastError: meta.lastError || null,
       };
     }
-
-    // ---- Backup Export / Import & Reset ----
 
     async getLocalSummary() {
       const snap = await this.readLocalSnapshot();
@@ -349,12 +332,12 @@
 
     async exportBackup({ includeTrash = true } = {}) {
       const snap = await this.readLocalSnapshot();
-      const version = this.api?.runtime?.getManifest?.()?.version || '0.6.0';
-      return codec.buildBackupObject(snap, { includeTrash, extensionVersion: version });
+      const version = this.api?.runtime?.getManifest?.()?.version || '0.6.1';
+      return buildBackupObject(snap, { includeTrash, extensionVersion: version });
     }
 
     parseBackupFile(rawText) {
-      return codec.parseBackupText(rawText);
+      return parseBackupText(rawText);
     }
 
     async importBackup(parsedBackup, { mode = 'merge' } = {}) {
@@ -363,30 +346,23 @@
       }
 
       const localSnap = await this.readLocalSnapshot();
-      let nextSnap;
-
-      if (mode === 'replace') {
-        const nextSettings = parsedBackup.snapshot.settings
-          ? { ...parsedBackup.snapshot.settings, enableSync: localSnap.settings.enableSync }
-          : localSnap.settings;
-        nextSnap = {
-          settings: nextSettings,
-          settingsTs: Date.now(),
-          foldersAccounts: parsedBackup.snapshot.foldersAccounts,
-          trashAccounts: parsedBackup.snapshot.trashAccounts,
-        };
-      } else {
-        nextSnap = codec.mergeFullSnapshots(localSnap, parsedBackup.snapshot);
-      }
+      const nextSnap =
+        mode === 'replace'
+          ? {
+              settings: parsedBackup.snapshot.settings
+                ? { ...parsedBackup.snapshot.settings, enableSync: localSnap.settings.enableSync }
+                : localSnap.settings,
+              settingsTs: Date.now(),
+              foldersAccounts: parsedBackup.snapshot.foldersAccounts,
+              trashAccounts: parsedBackup.snapshot.trashAccounts,
+            }
+          : mergeFullSnapshots(localSnap, parsedBackup.snapshot);
 
       await this.writeLocalSnapshot(nextSnap);
 
       let syncRes = null;
       if (nextSnap.settings.enableSync && this.hasSyncApi()) {
-        syncRes = await this.syncNow({
-          forcePush: true,
-          pushOnly: mode === 'replace',
-        });
+        syncRes = await this.syncNow({ forcePush: true, pushOnly: mode === 'replace' });
       }
 
       return {
@@ -399,18 +375,20 @@
 
     async clearLocalData() {
       if (!this.api?.storage?.local) return;
-      await this.api.storage.local.remove([FOLDERS_KEY, TRASH_KEY, PENDING_KEY]);
+      await this.api.storage.local.remove([
+        STORAGE_KEYS.FOLDERS,
+        STORAGE_KEYS.TRASH,
+        STORAGE_KEYS.PENDING_CHAT,
+      ]);
     }
 
     async clearSyncCloudData() {
       if (!this.hasSyncApi()) return;
       const allSync = await this.api.storage.sync.get(null);
       const ownedKeys = Object.keys(allSync || {}).filter(
-        (k) => k === codec.SYNC_META_KEY || k.startsWith(codec.SYNC_CHUNK_PREFIX)
+        (k) => k === SYNC_META_KEY || k.startsWith(SYNC_CHUNK_PREFIX)
       );
-      if (ownedKeys.length > 0) {
-        await this.api.storage.sync.remove(ownedKeys);
-      }
+      if (ownedKeys.length > 0) await this.api.storage.sync.remove(ownedKeys);
       this.lastPushedHash = null;
       await this._writeLocalMeta({
         lastSyncAt: null,

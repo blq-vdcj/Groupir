@@ -1,0 +1,54 @@
+/* Stealth deletion engine: hide Gemini overlays, backdrops, focus rings & snackbars */
+
+.rgi-force-actions .conversation-actions-container,
+.rgi-force-actions [data-test-id="actions-menu-button"],
+.rgi-force-actions .conversation-actions-menu-button {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+:root.rgi-stealth-deleting .cdk-overlay-container,
+:root.rgi-stealth-deleting .cdk-overlay-backdrop,
+:root.rgi-stealth-deleting .mat-mdc-menu-panel:not([data-rgi-owned="true"]),
+:root.rgi-stealth-deleting mat-dialog-container:not([data-rgi-owned="true"]),
+:root.rgi-stealth-deleting message-dialog:not([data-rgi-owned="true"]),
+:root.rgi-stealth-deleting .rgi-force-actions .conversation-actions-container,
+:root.rgi-stealth-deleting .rgi-force-actions [data-test-id="actions-menu-button"],
+:root.rgi-stealth-deleting .rgi-force-actions .conversation-actions-menu-button {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+:root.rgi-stealth-deleting.cdk-global-scrollblock {
+  position: static !important;
+  top: auto !important;
+}
+
+:root.rgi-stealth-deleting :focus:not([data-rgi-owned="true"]) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+:root.rgi-suppress-gemini-snackbars mat-snack-bar-container,
+:root.rgi-suppress-gemini-snackbars .mat-mdc-snack-bar-container,
+:root.rgi-suppress-gemini-snackbars simple-snack-bar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Optimistically collapse rows pending permanent deletion while keeping them attached */
+.rgi-row-pending-delete {
+  opacity: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-width: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 140ms ease, max-height 160ms ease, height 160ms ease !important;
+}

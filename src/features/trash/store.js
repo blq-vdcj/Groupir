@@ -9,10 +9,13 @@
     sanitizeBadgeStyle,
     sanitizeIconValue,
   } = root.icons;
+  const {
+    STORAGE_KEYS,
+    emptyTrashAccount,
+    sanitizeTrashAccount,
+    sanitizeAccountsMap,
+  } = root.schema;
   const sel = root.selectors;
-
-  const TRASH_STORAGE_KEY = 'regroupini_trash_v1';
-  const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
   const POLICY_LABELS = {
     '30m': '30 min',
@@ -20,96 +23,6 @@
     '1d': '1 day',
     manual: 'Manual',
   };
-
-  function emptyAccountTrash() {
-    return {
-      folders: [],
-      conversations: [],
-      tombstones: {
-        folders: createSafeMap(),
-        conversations: createSafeMap(),
-      },
-    };
-  }
-
-  function sanitizeTombstoneMap(raw, keyValidator) {
-    const out = createSafeMap();
-    if (!raw || typeof raw !== 'object') return out;
-    const cutoff = Date.now() - TOMBSTONE_TTL_MS;
-    for (const [k, ts] of Object.entries(raw)) {
-      const safeKey = keyValidator(k);
-      const num = Number(ts);
-      if (safeKey && Number.isFinite(num) && num > cutoff) {
-        out[safeKey] = num;
-      }
-    }
-    return out;
-  }
-
-  function sanitizeAccountTrash(raw, accKey = 'default') {
-    const base = emptyAccountTrash();
-    if (!raw || typeof raw !== 'object') return base;
-
-    const seenFolders = new Set();
-    if (Array.isArray(raw.folders)) {
-      for (const f of raw.folders) {
-        if (!f || typeof f !== 'object' || !f.id || !f.name) continue;
-        const id = String(f.id);
-        if (!isSafeKey(id) || seenFolders.has(id)) continue;
-        seenFolders.add(id);
-        const trashedAt = Number(f.trashedAt) || Date.now();
-        base.folders.push({
-          id,
-          parentId: f.parentId && isSafeKey(String(f.parentId)) ? String(f.parentId) : null,
-          name: String(f.name).trim().slice(0, 60),
-          icon: typeof f.icon === 'string' ? sanitizeIconValue(f.icon) : '',
-          badgeStyle: sanitizeBadgeStyle(f.badgeStyle, 'filled'),
-          color: sanitizeHexColor(f.color, FOLDER_COLORS[0].hex),
-          instructions: typeof f.instructions === 'string' ? f.instructions.slice(0, 4000) : '',
-          collapsed: Boolean(f.collapsed),
-          createdAt: Number(f.createdAt) || trashedAt,
-          trashedAt,
-          updatedAt: Number(f.updatedAt) || trashedAt,
-        });
-      }
-    }
-
-    const seenConvs = new Set();
-    if (Array.isArray(raw.conversations)) {
-      for (const c of raw.conversations) {
-        if (!c || typeof c !== 'object') continue;
-        const key = canonicalKey(c.key || c.id || c.rawId);
-        if (!key || seenConvs.has(key)) continue;
-        seenConvs.add(key);
-        const rawId = String(c.rawId || key).replace(/^c_/, '');
-        const trashedAt = Number(c.trashedAt) || Date.now();
-        base.conversations.push({
-          key,
-          id: String(c.id || `href:${rawId}`),
-          rawId,
-          title: String(c.title || 'Untitled conversation').trim() || 'Untitled conversation',
-          url: sel.buildConversationUrl(rawId, accKey),
-          originalFolderId: c.originalFolderId && isSafeKey(String(c.originalFolderId)) ? String(c.originalFolderId) : null,
-          originalFolderName: c.originalFolderName ? String(c.originalFolderName).slice(0, 180) : null,
-          trashedAt,
-          updatedAt: Number(c.updatedAt) || trashedAt,
-        });
-      }
-    }
-
-    if (raw.tombstones && typeof raw.tombstones === 'object') {
-      base.tombstones.folders = sanitizeTombstoneMap(
-        raw.tombstones.folders,
-        (k) => (isSafeKey(k) ? k : '')
-      );
-      base.tombstones.conversations = sanitizeTombstoneMap(
-        raw.tombstones.conversations,
-        canonicalKey
-      );
-    }
-
-    return base;
-  }
 
   function formatRemaining(trashedAt, policy) {
     const durationMs = root.settings.TRASH_PURGE_POLICIES[policy];
@@ -135,7 +48,7 @@
     get state() {
       const key = this.accountKey;
       if (!this.allAccountsTrash[key]) {
-        this.allAccountsTrash[key] = emptyAccountTrash();
+        this.allAccountsTrash[key] = emptyTrashAccount();
       }
       return this.allAccountsTrash[key];
     }
@@ -153,20 +66,14 @@
       const api = root.extApi;
       if (!api || !api.storage || !api.storage.local) {
         const init = createSafeMap();
-        init[this.accountKey] = emptyAccountTrash();
+        init[this.accountKey] = emptyTrashAccount();
         this.allAccountsTrash = init;
         return;
       }
       try {
-        const res = await api.storage.local.get(TRASH_STORAGE_KEY);
-        const raw = res ? res[TRASH_STORAGE_KEY] : null;
-        const accounts = raw && typeof raw === 'object' && raw.accounts ? raw.accounts : {};
-        const next = createSafeMap();
-        for (const [accKey, accState] of Object.entries(accounts)) {
-          if (!isSafeKey(accKey)) continue;
-          next[accKey] = sanitizeAccountTrash(accState, accKey);
-        }
-        this.allAccountsTrash = next;
+        const res = await api.storage.local.get(STORAGE_KEYS.TRASH);
+        const accounts = res?.[STORAGE_KEYS.TRASH]?.accounts;
+        this.allAccountsTrash = sanitizeAccountsMap(accounts, sanitizeTrashAccount);
       } catch (err) {
         log('warn', 'Failed to load trash store:', err);
         this.allAccountsTrash = createSafeMap();
@@ -179,7 +86,7 @@
       if (!api || !api.storage || !api.storage.local) return;
       try {
         await api.storage.local.set({
-          [TRASH_STORAGE_KEY]: { accounts: this.allAccountsTrash },
+          [STORAGE_KEYS.TRASH]: { accounts: this.allAccountsTrash },
         });
       } catch (err) {
         log('warn', 'Failed to save trash store:', err);
@@ -194,15 +101,9 @@
       if (!api || !api.storage || !api.storage.onChanged) return;
       api.storage.onChanged.addListener((changes, areaName) => {
         if (areaName !== 'local') return;
-        if (!Object.prototype.hasOwnProperty.call(changes, TRASH_STORAGE_KEY)) return;
-        const raw = changes[TRASH_STORAGE_KEY].newValue;
-        const accounts = raw && typeof raw === 'object' && raw.accounts ? raw.accounts : {};
-        const next = createSafeMap();
-        for (const [accKey, accState] of Object.entries(accounts)) {
-          if (!isSafeKey(accKey)) continue;
-          next[accKey] = sanitizeAccountTrash(accState, accKey);
-        }
-        this.allAccountsTrash = next;
+        if (!Object.prototype.hasOwnProperty.call(changes, STORAGE_KEYS.TRASH)) return;
+        const accounts = changes[STORAGE_KEYS.TRASH].newValue?.accounts;
+        this.allAccountsTrash = sanitizeAccountsMap(accounts, sanitizeTrashAccount);
         if (typeof onChange === 'function') onChange();
       });
     }
@@ -215,8 +116,8 @@
       let addedFolders = 0;
       for (const f of folders) {
         if (!f || !f.id || !isSafeKey(String(f.id)) || existingFolderIds.has(f.id)) continue;
-        existingFolderIds.add(f.id);
         const id = String(f.id);
+        existingFolderIds.add(id);
         this.state.folders.unshift({
           id,
           parentId: f.parentId && isSafeKey(String(f.parentId)) ? String(f.parentId) : null,
@@ -262,9 +163,7 @@
       const idx = this.state.folders.findIndex((f) => f.id === folderId);
       if (idx === -1) return null;
       const [taken] = this.state.folders.splice(idx, 1);
-      if (isSafeKey(taken.id)) {
-        this.state.tombstones.folders[taken.id] = Date.now();
-      }
+      if (isSafeKey(taken.id)) this.state.tombstones.folders[taken.id] = Date.now();
       return taken;
     }
 
@@ -273,9 +172,7 @@
       const idx = this.state.conversations.findIndex((c) => c.key === normKey);
       if (idx === -1) return null;
       const [taken] = this.state.conversations.splice(idx, 1);
-      if (taken.key) {
-        this.state.tombstones.conversations[taken.key] = Date.now();
-      }
+      if (taken.key) this.state.tombstones.conversations[taken.key] = Date.now();
       return taken;
     }
 

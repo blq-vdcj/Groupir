@@ -9,122 +9,17 @@
     sanitizeBadgeStyle,
     sanitizeIconValue,
   } = root.icons;
+  const {
+    STORAGE_KEYS,
+    MAX_DEPTH,
+    emptyFolderAccount,
+    sanitizeFolderAccount,
+    sanitizeAccountsMap,
+  } = root.schema;
   const sel = root.selectors;
-
-  const FOLDERS_STORAGE_KEY = 'regroupini_folders_v1';
-  const MAX_DEPTH = 2; // 0 = Folder, 1 = Subfolder, 2 = Sub-subfolder
-  const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
   function generateFolderId() {
     return `fld_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-  }
-
-  function emptyAccountState() {
-    return {
-      sectionCollapsed: false,
-      folders: [],
-      items: createSafeMap(),
-      tombstones: {
-        folders: createSafeMap(),
-        items: createSafeMap(),
-      },
-    };
-  }
-
-  function sanitizeTombstoneMap(raw, keyValidator) {
-    const out = createSafeMap();
-    if (!raw || typeof raw !== 'object') return out;
-    const cutoff = Date.now() - TOMBSTONE_TTL_MS;
-    for (const [k, ts] of Object.entries(raw)) {
-      const safeKey = keyValidator(k);
-      const num = Number(ts);
-      if (safeKey && Number.isFinite(num) && num > cutoff) {
-        out[safeKey] = num;
-      }
-    }
-    return out;
-  }
-
-  function sanitizeAccountState(raw, accKey = 'default') {
-    const base = emptyAccountState();
-    if (!raw || typeof raw !== 'object') return base;
-    base.sectionCollapsed = Boolean(raw.sectionCollapsed);
-
-    const byId = new Map();
-
-    if (Array.isArray(raw.folders)) {
-      for (const f of raw.folders) {
-        if (!f || typeof f !== 'object' || !f.id || !f.name) continue;
-        const id = String(f.id);
-        if (!isSafeKey(id) || byId.has(id)) continue;
-        const createdAt = Number(f.createdAt) || Date.now();
-        const folder = {
-          id,
-          parentId: f.parentId ? String(f.parentId) : null,
-          name: String(f.name).trim().slice(0, 60),
-          icon: typeof f.icon === 'string' ? sanitizeIconValue(f.icon) : '',
-          badgeStyle: sanitizeBadgeStyle(f.badgeStyle, 'filled'),
-          color: sanitizeHexColor(f.color, FOLDER_COLORS[0].hex),
-          instructions: typeof f.instructions === 'string' ? f.instructions.slice(0, 4000) : '',
-          collapsed: Boolean(f.collapsed),
-          createdAt,
-          updatedAt: Number(f.updatedAt) || createdAt,
-        };
-        byId.set(id, folder);
-        base.folders.push(folder);
-      }
-    }
-
-    // Drop invalid or cyclic parent pointers and enforce MAX_DEPTH
-    for (const folder of base.folders) {
-      if (folder.parentId && (!byId.has(folder.parentId) || folder.parentId === folder.id)) {
-        folder.parentId = null;
-      }
-    }
-    for (const folder of base.folders) {
-      const seen = new Set([folder.id]);
-      let depth = 0;
-      let cur = folder.parentId;
-      while (cur) {
-        if (seen.has(cur) || depth >= MAX_DEPTH) {
-          folder.parentId = null;
-          break;
-        }
-        seen.add(cur);
-        depth += 1;
-        cur = byId.get(cur)?.parentId || null;
-      }
-    }
-
-    if (raw.items && typeof raw.items === 'object') {
-      for (const [k, item] of Object.entries(raw.items)) {
-        if (!item || typeof item !== 'object' || !byId.has(item.folderId)) continue;
-        const key = canonicalKey(k);
-        if (!key) continue;
-        const rawId = String(item.rawId || key).replace(/^c_/, '');
-        const addedAt = Number(item.addedAt) || Date.now();
-        base.items[key] = {
-          key,
-          id: String(item.id || `href:${rawId}`),
-          rawId,
-          folderId: String(item.folderId),
-          title: String(item.title || 'Untitled conversation').trim() || 'Untitled conversation',
-          url: sel.buildConversationUrl(rawId, accKey),
-          addedAt,
-          updatedAt: Number(item.updatedAt) || addedAt,
-        };
-      }
-    }
-
-    if (raw.tombstones && typeof raw.tombstones === 'object') {
-      base.tombstones.folders = sanitizeTombstoneMap(
-        raw.tombstones.folders,
-        (k) => (isSafeKey(k) ? k : '')
-      );
-      base.tombstones.items = sanitizeTombstoneMap(raw.tombstones.items, canonicalKey);
-    }
-
-    return base;
   }
 
   class FoldersStore {
@@ -139,7 +34,7 @@
     get state() {
       const key = this.accountKey;
       if (!this.allAccountsData[key]) {
-        this.allAccountsData[key] = emptyAccountState();
+        this.allAccountsData[key] = emptyFolderAccount();
       }
       return this.allAccountsData[key];
     }
@@ -150,20 +45,14 @@
       const api = root.extApi;
       if (!api || !api.storage || !api.storage.local) {
         const init = createSafeMap();
-        init[this.accountKey] = emptyAccountState();
+        init[this.accountKey] = emptyFolderAccount();
         this.allAccountsData = init;
         return;
       }
       try {
-        const res = await api.storage.local.get(FOLDERS_STORAGE_KEY);
-        const raw = res ? res[FOLDERS_STORAGE_KEY] : null;
-        const accounts = raw && typeof raw === 'object' && raw.accounts ? raw.accounts : {};
-        const next = createSafeMap();
-        for (const [accKey, accState] of Object.entries(accounts)) {
-          if (!isSafeKey(accKey)) continue;
-          next[accKey] = sanitizeAccountState(accState, accKey);
-        }
-        this.allAccountsData = next;
+        const res = await api.storage.local.get(STORAGE_KEYS.FOLDERS);
+        const accounts = res?.[STORAGE_KEYS.FOLDERS]?.accounts;
+        this.allAccountsData = sanitizeAccountsMap(accounts, sanitizeFolderAccount);
       } catch (err) {
         log('warn', 'Failed to load folders store:', err);
         this.allAccountsData = createSafeMap();
@@ -176,7 +65,7 @@
       if (!api || !api.storage || !api.storage.local) return;
       try {
         await api.storage.local.set({
-          [FOLDERS_STORAGE_KEY]: { accounts: this.allAccountsData },
+          [STORAGE_KEYS.FOLDERS]: { accounts: this.allAccountsData },
         });
       } catch (err) {
         log('warn', 'Failed to save folders store:', err);
@@ -191,15 +80,9 @@
       if (!api || !api.storage || !api.storage.onChanged) return;
       api.storage.onChanged.addListener((changes, areaName) => {
         if (areaName !== 'local') return;
-        if (!Object.prototype.hasOwnProperty.call(changes, FOLDERS_STORAGE_KEY)) return;
-        const raw = changes[FOLDERS_STORAGE_KEY].newValue;
-        const accounts = raw && typeof raw === 'object' && raw.accounts ? raw.accounts : {};
-        const next = createSafeMap();
-        for (const [accKey, accState] of Object.entries(accounts)) {
-          if (!isSafeKey(accKey)) continue;
-          next[accKey] = sanitizeAccountState(accState, accKey);
-        }
-        this.allAccountsData = next;
+        if (!Object.prototype.hasOwnProperty.call(changes, STORAGE_KEYS.FOLDERS)) return;
+        const accounts = changes[STORAGE_KEYS.FOLDERS].newValue?.accounts;
+        this.allAccountsData = sanitizeAccountsMap(accounts, sanitizeFolderAccount);
         if (typeof onChange === 'function') onChange();
       });
     }
@@ -474,7 +357,6 @@
         .filter((f) => toDelete.has(f.id))
         .map((f) => ({ ...f }));
 
-      // Promote unselected subfolders up to their nearest surviving ancestor
       let promotedSubs = 0;
       for (const folder of this.state.folders) {
         if (toDelete.has(folder.id)) continue;

@@ -37,10 +37,10 @@ Lightweight Firefox Manifest V3 extension adding **Quality of Life** features di
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/regroupini-v0.6.0.zip manifest.json icons src
+mkdir -p dist && zip -r dist/regroupini-v0.6.1.zip manifest.json icons src
 ```
 
-Upload `dist/regroupini-v0.6.0.zip` (containing only `manifest.json`, `icons/`, and `src/`) to Mozilla AMO.
+Upload `dist/regroupini-v0.6.1.zip` (containing only `manifest.json`, `icons/`, and `src/`) to Mozilla AMO.
 
 ## Project Architecture
 
@@ -49,42 +49,55 @@ ReGroupIni/
 ├── manifest.json                     # Firefox Manifest V3 (gecko >= 140, gecko_android >= 142)
 ├── icons/                            # PNG icons (48, 96, 128)
 └── src/
-    ├── shared/                       # Reusable primitives (UI-agnostic)
+    ├── shared/                       # Reusable primitives & canonical data schemas
     │   ├── settings.js               # Persistent preferences (browser.storage.local)
     │   ├── icons.js                  # Shared SVG paths, color/icon catalogs & visual validators
     │   ├── dom.js                    # Safe DOM builders, waitFor, hover, click, canonicalKey
     │   ├── feedback.js               # Light/dark theme sync & Material 3 Toast notifications
-    │   ├── sync-codec.js             # Gzip packing, sharding (<8 KB), LWW merge & JSON backup codec
-    │   └── sync-engine.js            # Firefox Sync orchestrator (storage.sync <-> storage.local)
+    │   └── schema.js                 # Single source of truth for storage keys, sanitizers & hierarchy
+    ├── sync/                         # Firefox Sync & Portable JSON Backup layer
+    │   ├── compression.js            # UTF-8 byte counter, FNV-1a hash, chunked Base64 & native gzip
+    │   ├── merge.js                  # Entity-level LWW + 30-day tombstones merge engine
+    │   ├── codec.js                  # Sync storage packing, <7 KB chunk sharding & quota checks
+    │   ├── backup.js                 # Portable JSON backup serializer & strict validator (max 5 MB)
+    │   └── engine.js                 # Firefox Sync orchestrator (storage.sync <-> storage.local)
     ├── gemini/                       # Gemini DOM adapter layer (only layer with site selectors)
     │   ├── routes.js                 # URL/account parsing, ownership & clean text helpers
-    │   ├── sidebar.js                # Sidebar root, Recent/Pinned conversations, vertical mount
+    │   ├── sidebar.js                # Sidebar root, vertical mount, scroller & load-more
+    │   ├── conversations.js          # Conversation ID/title/pinned extraction & actions lookup
     │   ├── overlays.js               # Overlay menus, dialogs, new-chat button, prompt editor
     │   └── deleter.js                # Stealth sequential deletion engine with abort support
     ├── features/
     │   ├── trash/                    # Trash & Auto-Purge feature (30m / 1h / 1d / manual)
     │   │   ├── store.js              # Account-scoped trash storage, tombstones & expiry queries
+    │   │   ├── purge-runner.js       # Auto-purge scheduler & stealth background purge runner
     │   │   ├── modal.js              # Trash modal UI (policy selector, restore/purge, progress)
-    │   │   └── controller.js         # Lifecycle, sidebar trigger, row hiding & purge engine
+    │   │   └── controller.js         # Lifecycle, sidebar trigger, row hiding & public API
     │   ├── folders/                  # Notion-style Folders & Subfolders feature
     │   │   ├── store.js              # Storage, tombstones, tree queries, CRUD & folder delete
     │   │   ├── badge.js              # Rounded-square badge renderer (Filled/Soft/Outline)
     │   │   ├── new-chat.js           # "+" new chat in folder, local instructions & floating pill
-    │   │   ├── tree-view.js          # Recursive sidebar tree, Recent badges & drag-and-drop
-    │   │   ├── editor-modal.js       # Create/Edit folder modal (colors, icons, emojis, parent)
+    │   │   ├── drag-drop.js          # Conversation & folder drag-and-drop wiring
+    │   │   ├── tree-view.js          # Recursive sidebar tree & Recent badge/hiding sync
+    │   │   ├── studio-controls.js    # Color picker & Icon/Emoji/Style studio controls
+    │   │   ├── editor-modal.js       # Create/Edit folder modal (name, parent, instructions)
     │   │   ├── move-modal.js         # Move selected conversations to folder picker
     │   │   └── controller.js         # Lifecycle coordinator, selection state & public API
     │   └── bulk-delete/              # Multi-select & Silent Bulk Delete feature
+    │       ├── row-selection.js      # Sidebar row checkboxes, Shift+Click & capture guards
     │       ├── toolbar.js            # Sidebar "Select" trigger & sticky Selection Toolbar
     │       ├── confirm-modal.js      # Scrollable confirmation modal (Trash vs Direct mode)
-    │       └── controller.js         # Selection state, Shift+Click, capture listeners & runner
+    │       ├── executor.js           # Trash soft-delete & permanent stealth deletion runners
+    │       └── controller.js         # Selection state coordinator, shortcuts & public API
     ├── content/
     │   ├── main.js                   # SPA bootstrap, route watcher, sync init & popup bridge
     │   └── styles/                   # Modular Material 3 stylesheets
     │       ├── tokens.css            # Light & dark theme CSS custom properties
-    │       ├── components.css        # Shared buttons, checkboxes, modals, toasts & stealth CSS
+    │       ├── components.css        # Shared buttons, checkboxes, modals & toasts
+    │       ├── stealth.css           # Stealth deletion overlay suppression rules
     │       ├── bulk-delete.css       # Select trigger, selection toolbar & row states
-    │       ├── folders.css           # Folder tree, badges, pending pill & studio modals
+    │       ├── folders-tree.css      # Folder tree, badges, hover actions & pending pill
+    │       ├── folders-modals.css    # Folder editor, color/icon studio & move modals
     │       └── trash.css             # Hidden trashed rows, Trash trigger & Trash modal
     ├── options/                      # Dedicated Sync & Backup page (options_ui tab)
     │   ├── options.html

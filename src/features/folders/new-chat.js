@@ -8,7 +8,7 @@
   const { buildFolderBadge } = root.folders;
 
   // Stored in isolated extension storage (never exposed to gemini.google.com page scripts)
-  const PENDING_STORAGE_KEY = 'regroupini_pending_chat_v1';
+  const PENDING_STORAGE_KEY = root.schema.STORAGE_KEYS.PENDING_CHAT;
   const LEGACY_SESSION_KEY = 'rgi_pending_folder_v1';
   const PENDING_MAX_AGE_MS = 30 * 60 * 1000;
   const MAX_KNOWN_KEYS = 5000;

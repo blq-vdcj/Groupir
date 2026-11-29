@@ -5,18 +5,13 @@
   const { el, svgIcon, canonicalKey } = root.dom;
   const UI_ICONS = root.icons.UI;
   const sel = root.selectors;
-  const { MAX_DEPTH, buildFolderBadge } = root.folders;
+  const { MAX_DEPTH, buildFolderBadge, FoldersDragDrop } = root.folders;
 
   class FoldersTreeView {
     constructor(controller) {
       this.ctrl = controller;
       this.sectionEl = null;
-      this.activeDrag = null;
-
-      this._onDragStart = this._onDragStart.bind(this);
-      this._onDragEnd = this._onDragEnd.bind(this);
-      this._onDragOverRecent = this._onDragOverRecent.bind(this);
-      this._onDropRecent = this._onDropRecent.bind(this);
+      this.dragDrop = new FoldersDragDrop(controller);
     }
 
     get store() {
@@ -24,10 +19,7 @@
     }
 
     initDragListeners() {
-      document.addEventListener('dragstart', this._onDragStart, false);
-      document.addEventListener('dragend', this._onDragEnd, false);
-      document.addEventListener('dragover', this._onDragOverRecent, false);
-      document.addEventListener('drop', this._onDropRecent, false);
+      this.dragDrop.init();
     }
 
     teardown() {
@@ -60,7 +52,7 @@
 
       for (const conv of all) {
         const key = canonicalKey(conv.id);
-        const item = this.store.state.items[key];
+        const item = key ? this.store.state.items[key] : null;
         const folder = item ? this.store.getFolderById(item.folderId) : null;
 
         if (item && folder) {
@@ -197,33 +189,7 @@
         className: 'rgi-ws-section-header',
         dataset: { rgiOwned: 'true' },
       });
-
-      // Allow dropping a subfolder onto the "Folders" header to promote it to top-level
-      headerEl.addEventListener('dragover', (e) => {
-        if (!this.activeDrag || this.activeDrag.kind !== 'folder') return;
-        if (!this.store.canMoveFolderUnder(this.activeDrag.folderId, null)) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-        headerEl.classList.add('rgi-drop-target-hover');
-      });
-      headerEl.addEventListener('dragleave', (e) => {
-        if (!headerEl.contains(e.relatedTarget)) {
-          headerEl.classList.remove('rgi-drop-target-hover');
-        }
-      });
-      headerEl.addEventListener('drop', (e) => {
-        if (!e.isTrusted || !this.activeDrag || this.activeDrag.kind !== 'folder') return;
-        e.preventDefault();
-        e.stopPropagation();
-        headerEl.classList.remove('rgi-drop-target-hover');
-        const dragged = this.activeDrag;
-        this.activeDrag = null;
-        this.clearDragVisuals();
-        if (this.store.canMoveFolderUnder(dragged.folderId, null)) {
-          this.ctrl.moveFolderToParent(dragged.folderId, null);
-        }
-      });
+      this.dragDrop.attachHeaderDropTarget(headerEl);
 
       const leftGroup = el('div', { className: 'rgi-ws-header-left' });
 
@@ -427,12 +393,11 @@
         ]
       );
 
-      this._attachRowDropHandlers(rowEl, folder, inSelectionMode);
+      this.dragDrop.attachFolderRowDropTarget(rowEl, folder, inSelectionMode);
       nodeEl.appendChild(rowEl);
 
       if (!folder.collapsed) {
         const childrenWrap = el('div', { className: 'rgi-ws-children' });
-
         for (const sub of childFolders) {
           childrenWrap.appendChild(
             this._buildFolderNode(sub, depth + 1, activeKey, inSelectionMode, isDeleting)
@@ -446,7 +411,6 @@
             el('div', { className: 'rgi-ws-empty-hint', text: 'Drop chats here or click +' })
           );
         }
-
         nodeEl.appendChild(childrenWrap);
       }
 
@@ -562,146 +526,6 @@
             : null,
         ]
       );
-    }
-
-    // ---- Drag & Drop ----
-
-    _attachRowDropHandlers(rowEl, folder, inSelectionMode) {
-      rowEl.addEventListener('dragover', (e) => {
-        if (!this.activeDrag || inSelectionMode) return;
-        if (this.activeDrag.kind === 'folder' && !this.store.canMoveFolderUnder(this.activeDrag.folderId, folder.id)) {
-          return;
-        }
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-        rowEl.classList.add('rgi-drop-target-hover');
-      });
-      rowEl.addEventListener('dragleave', (e) => {
-        if (!rowEl.contains(e.relatedTarget)) {
-          rowEl.classList.remove('rgi-drop-target-hover');
-        }
-      });
-      rowEl.addEventListener('drop', (e) => {
-        if (!e.isTrusted || !this.activeDrag || inSelectionMode) return;
-        e.preventDefault();
-        e.stopPropagation();
-        rowEl.classList.remove('rgi-drop-target-hover');
-        const dragged = this.activeDrag;
-        this.activeDrag = null;
-        this.clearDragVisuals();
-
-        if (dragged.kind === 'folder') {
-          if (this.store.canMoveFolderUnder(dragged.folderId, folder.id)) {
-            this.ctrl.moveFolderToParent(dragged.folderId, folder.id);
-          }
-          return;
-        }
-        if (dragged.kind === 'chat' && dragged.fromFolderId !== folder.id) {
-          this.ctrl.assignConversationsToFolder([dragged], folder.id);
-        }
-      });
-    }
-
-    clearDragVisuals() {
-      document.documentElement.classList.remove('rgi-dragging-chat');
-      document.querySelectorAll('.rgi-drop-target-hover').forEach((node) => {
-        node.classList.remove('rgi-drop-target-hover');
-      });
-    }
-
-    _onDragStart(event) {
-      if (!event.isTrusted || !this.ctrl.isEnabled() || root.features?.bulkDelete?.selectionMode) return;
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-
-      const folderChat = target.closest('.rgi-ws-chat[data-rgi-chat-key]');
-      if (folderChat) {
-        const item = this.store.state.items[folderChat.dataset.rgiChatKey];
-        if (!item) return;
-        this.activeDrag = {
-          kind: 'chat',
-          key: item.key,
-          id: item.id,
-          rawId: item.rawId,
-          title: item.title,
-          url: item.url,
-          fromFolderId: item.folderId,
-        };
-        if (event.dataTransfer) {
-          event.dataTransfer.effectAllowed = 'move';
-          event.dataTransfer.setData('text/plain', item.title);
-        }
-        document.documentElement.classList.add('rgi-dragging-chat');
-        return;
-      }
-
-      const folderRow = target.closest('.rgi-ws-row[data-rgi-drag-folder-id]');
-      if (folderRow) {
-        const folder = this.store.getFolderById(folderRow.dataset.rgiDragFolderId);
-        if (!folder) return;
-        this.activeDrag = { kind: 'folder', folderId: folder.id };
-        if (event.dataTransfer) {
-          event.dataTransfer.effectAllowed = 'move';
-          event.dataTransfer.setData('text/plain', folder.name);
-        }
-        document.documentElement.classList.add('rgi-dragging-chat');
-        return;
-      }
-
-      const recentRow = target.closest('[data-rgi-drag-conv-id]');
-      if (recentRow) {
-        const conv = sel.findConversationById(recentRow.dataset.rgiDragConvId, {
-          includeHiddenByFolders: true,
-        });
-        if (!conv) return;
-        const key = canonicalKey(conv.id);
-        const existing = this.store.state.items[key];
-        this.activeDrag = {
-          kind: 'chat',
-          key,
-          id: conv.id,
-          rawId: conv.rawId,
-          title: conv.title,
-          url: conv.url || sel.buildConversationUrl(conv.rawId),
-          fromFolderId: existing ? existing.folderId : null,
-        };
-        if (event.dataTransfer) {
-          event.dataTransfer.effectAllowed = 'move';
-          event.dataTransfer.setData('text/plain', conv.title);
-        }
-        document.documentElement.classList.add('rgi-dragging-chat');
-      }
-    }
-
-    _onDragEnd() {
-      this.activeDrag = null;
-      this.clearDragVisuals();
-    }
-
-    _onDragOverRecent(event) {
-      if (!this.activeDrag || this.activeDrag.kind !== 'chat' || !this.activeDrag.fromFolderId) return;
-      const target = event.target;
-      if (!(target instanceof Element) || target.closest('.rgi-folders-section')) return;
-      if (!target.closest('conversations-list, [data-test-id="all-conversations"], .conversations-container')) {
-        return;
-      }
-      event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-    }
-
-    _onDropRecent(event) {
-      if (!event.isTrusted || !this.activeDrag || this.activeDrag.kind !== 'chat' || !this.activeDrag.fromFolderId) return;
-      const target = event.target;
-      if (!(target instanceof Element) || target.closest('.rgi-folders-section')) return;
-      if (!target.closest('conversations-list, [data-test-id="all-conversations"], .conversations-container')) {
-        return;
-      }
-      event.preventDefault();
-      const dragged = this.activeDrag;
-      this.activeDrag = null;
-      this.clearDragVisuals();
-      this.ctrl.unfileConversations([dragged.key]);
     }
   }
 

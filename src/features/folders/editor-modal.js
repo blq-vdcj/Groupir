@@ -3,16 +3,10 @@
 
   const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
   const { el, svgIcon, showToast } = root.dom;
-  const {
-    UI: UI_ICONS,
-    FOLDER_COLORS,
-    BADGE_STYLES,
-    QUICK_EMOJIS,
-    VECTOR_ICONS,
-  } = root.icons;
-  const { MAX_DEPTH, sanitizeIconValue, buildFolderBadge } = root.folders;
+  const { UI: UI_ICONS, FOLDER_COLORS } = root.icons;
+  const { MAX_DEPTH, buildFolderBadge, buildColorPicker, buildIconStudio } = root.folders;
 
-  // Builds the Create / Edit Folder modal (16+ custom colors, Vector/Emoji/Style studio, parent & instructions)
+  // Builds the Create / Edit Folder modal dialog
   function buildFolderEditorModal(ctrl, { folder = null, defaultParentId = null, onSaved = null } = {}) {
     const store = ctrl.store;
     const isEdit = Boolean(folder);
@@ -27,7 +21,6 @@
     let selectedParentId = initialParentId;
     let selectedIcon = folder ? folder.icon || '' : '';
     let selectedBadgeStyle = folder ? folder.badgeStyle || 'filled' : 'filled';
-    let activeIconTab = selectedIcon && !selectedIcon.startsWith('svg:') ? 'emoji' : 'icons';
 
     const previewHost = el('div', { className: 'rgi-ws-preview-host' });
 
@@ -41,16 +34,6 @@
       },
     });
     nameInput.value = folder ? folder.name : '';
-
-    const customEmojiInput = el('input', {
-      className: 'rgi-field-input rgi-emoji-custom-input',
-      attrs: {
-        type: 'text',
-        placeholder: 'Or type any emoji / letter…',
-        maxlength: '4',
-      },
-    });
-    customEmojiInput.value = selectedIcon && !selectedIcon.startsWith('svg:') ? selectedIcon : '';
 
     const refreshPreview = () => {
       previewHost.textContent = '';
@@ -69,203 +52,28 @@
     };
     nameInput.addEventListener('input', refreshPreview);
 
-    // ---- Color Picker (16 curated swatches + native custom color input) ----
-    const swatchesWrap = el('div', {
-      className: 'rgi-color-grid',
-      attrs: { role: 'radiogroup', 'aria-label': 'Folder color' },
-    });
-    const swatchBtns = [];
-
-    const customColorInput = el('input', {
-      className: 'rgi-color-native-input',
-      attrs: {
-        type: 'color',
-        value: selectedColor,
-        title: 'Pick any custom color',
-        'aria-label': 'Custom color',
-      },
-    });
-    customColorInput.value = selectedColor;
-
-    const customColorLabel = el(
-      'label',
-      { className: 'rgi-color-swatch rgi-color-custom-btn', attrs: { title: 'Custom color…' } },
-      [svgIcon(UI_ICONS.pipette, 13), customColorInput]
-    );
-
-    const syncColorSelection = () => {
-      let matchedPreset = false;
-      for (const entry of swatchBtns) {
-        const active = entry.hex.toLowerCase() === selectedColor.toLowerCase();
-        if (active) matchedPreset = true;
-        entry.btn.classList.toggle('rgi-selected', active);
-        entry.btn.setAttribute('aria-checked', String(active));
-      }
-      customColorInput.value = selectedColor;
-      customColorLabel.classList.toggle('rgi-selected', !matchedPreset);
-      customColorLabel.style.backgroundColor = matchedPreset ? '' : selectedColor;
-      customColorLabel.style.color = matchedPreset ? '' : '#ffffff';
-      refreshPreview();
-    };
-
-    for (const c of FOLDER_COLORS) {
-      const btn = el('button', {
-        className: 'rgi-color-swatch',
-        attrs: {
-          type: 'button',
-          role: 'radio',
-          'aria-checked': 'false',
-          'aria-label': c.name,
-          title: c.name,
-        },
-        style: { backgroundColor: c.hex },
-        events: {
-          click: () => {
-            selectedColor = c.hex;
-            syncColorSelection();
-          },
-        },
-      });
-      swatchBtns.push({ hex: c.hex, btn });
-      swatchesWrap.appendChild(btn);
-    }
-
-    customColorInput.addEventListener('input', () => {
-      selectedColor = customColorInput.value;
-      syncColorSelection();
-    });
-    swatchesWrap.appendChild(customColorLabel);
-
-    // ---- Icon & Badge Style Studio ----
-    const iconPanelBody = el('div', { className: 'rgi-icon-panel-body' });
-    const stylePillsWrap = el('div', { className: 'rgi-style-pills' });
-    const stylePillBtns = [];
-
-    const syncStylePills = () => {
-      for (const p of stylePillBtns) {
-        p.btn.classList.toggle('rgi-active', p.id === selectedBadgeStyle);
-      }
-    };
-
-    for (const st of BADGE_STYLES) {
-      const pill = el('button', {
-        className: 'rgi-style-pill',
-        text: st.label,
-        attrs: { type: 'button' },
-        events: {
-          click: () => {
-            selectedBadgeStyle = st.id;
-            syncStylePills();
-            refreshPreview();
-          },
-        },
-      });
-      stylePillBtns.push({ id: st.id, btn: pill });
-      stylePillsWrap.appendChild(pill);
-    }
-
-    const tabIconsBtn = el('button', {
-      className: 'rgi-icon-tab',
-      text: 'Icons',
-      attrs: { type: 'button' },
-      events: {
-        click: () => {
-          activeIconTab = 'icons';
-          renderIconPanel();
-        },
-      },
-    });
-    const tabEmojiBtn = el('button', {
-      className: 'rgi-icon-tab',
-      text: 'Emojis',
-      attrs: { type: 'button' },
-      events: {
-        click: () => {
-          activeIconTab = 'emoji';
-          renderIconPanel();
-        },
+    const colorPickerEl = buildColorPicker({
+      initialColor: selectedColor,
+      onChange: (nextColor) => {
+        selectedColor = nextColor;
+        refreshPreview();
       },
     });
 
-    const iconHeaderRow = el('div', { className: 'rgi-icon-studio-head' }, [
-      el('div', { className: 'rgi-icon-tabs' }, [tabIconsBtn, tabEmojiBtn]),
-      stylePillsWrap,
-    ]);
-
-    const renderIconPanel = () => {
-      tabIconsBtn.classList.toggle('rgi-active', activeIconTab === 'icons');
-      tabEmojiBtn.classList.toggle('rgi-active', activeIconTab === 'emoji');
-      iconPanelBody.textContent = '';
-
-      const grid = el('div', { className: 'rgi-icon-grid' });
-      if (activeIconTab === 'icons') {
-        grid.appendChild(
-          el('button', {
-            className: `rgi-icon-choice rgi-icon-choice-auto${selectedIcon === '' ? ' rgi-selected' : ''}`,
-            text: 'Aa',
-            attrs: { type: 'button', title: 'Automatic initial', 'aria-label': 'Automatic initial' },
-            events: {
-              click: () => {
-                selectedIcon = '';
-                customEmojiInput.value = '';
-                renderIconPanel();
-                refreshPreview();
-              },
-            },
-          })
-        );
-
-        for (const vi of VECTOR_ICONS) {
-          const val = `svg:${vi.id}`;
-          grid.appendChild(
-            el(
-              'button',
-              {
-                className: `rgi-icon-choice${selectedIcon === val ? ' rgi-selected' : ''}`,
-                attrs: { type: 'button', title: vi.label, 'aria-label': vi.label },
-                events: {
-                  click: () => {
-                    selectedIcon = val;
-                    customEmojiInput.value = '';
-                    renderIconPanel();
-                    refreshPreview();
-                  },
-                },
-              },
-              [svgIcon(vi.path, 15)]
-            )
-          );
-        }
-        iconPanelBody.appendChild(grid);
-      } else {
-        for (const emo of QUICK_EMOJIS) {
-          grid.appendChild(
-            el('button', {
-              className: `rgi-icon-choice rgi-emoji-choice${selectedIcon === emo ? ' rgi-selected' : ''}`,
-              text: emo,
-              attrs: { type: 'button', title: emo },
-              events: {
-                click: () => {
-                  selectedIcon = emo;
-                  customEmojiInput.value = emo;
-                  renderIconPanel();
-                  refreshPreview();
-                },
-              },
-            })
-          );
-        }
-        iconPanelBody.appendChild(grid);
-        iconPanelBody.appendChild(customEmojiInput);
-      }
-    };
-
-    customEmojiInput.addEventListener('input', () => {
-      selectedIcon = sanitizeIconValue(customEmojiInput.value);
-      refreshPreview();
+    const iconStudioEl = buildIconStudio({
+      initialIcon: selectedIcon,
+      initialStyle: selectedBadgeStyle,
+      onIconChange: (nextIcon) => {
+        selectedIcon = nextIcon;
+        refreshPreview();
+      },
+      onStyleChange: (nextStyle) => {
+        selectedBadgeStyle = nextStyle;
+        refreshPreview();
+      },
     });
 
-    // ---- Parent Folder Selector ----
+    // Parent folder selector
     const parentSelect = el('select', { className: 'rgi-field-input rgi-field-select' });
     const rootOpt = el('option', { text: 'Top-level folder' });
     rootOpt.value = '';
@@ -311,9 +119,7 @@
     });
     instructionsArea.value = folder ? folder.instructions || '' : '';
 
-    syncStylePills();
-    syncColorSelection();
-    renderIconPanel();
+    refreshPreview();
     updateInstHint();
 
     const errorMsg = el('div', { className: 'rgi-field-error' });
@@ -368,11 +174,11 @@
         ]),
         el('div', { className: 'rgi-field' }, [
           el('span', { className: 'rgi-field-label', text: 'Color' }),
-          swatchesWrap,
+          colorPickerEl,
         ]),
         el('div', { className: 'rgi-field' }, [
           el('span', { className: 'rgi-field-label', text: 'Icon & badge style' }),
-          el('div', { className: 'rgi-icon-studio' }, [iconHeaderRow, iconPanelBody]),
+          iconStudioEl,
         ]),
         store.state.folders.length > 0
           ? el('label', { className: 'rgi-field' }, [

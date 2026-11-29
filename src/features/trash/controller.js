@@ -5,28 +5,37 @@
   const { el, svgIcon, canonicalKey, hasExternalMutations, syncTheme, showToast, log } = root.dom;
   const UI_ICONS = root.icons.UI;
   const sel = root.selectors;
-  const deleter = root.deleter;
-  const { POLICY_LABELS, TrashStore, TrashModal } = root.trash;
+  const { POLICY_LABELS, TrashStore, TrashPurgeRunner, TrashModal } = root.trash;
 
   class TrashFeature {
     constructor() {
       this.settings = { ...root.settings.DEFAULTS };
       this.store = new TrashStore();
+      this.purgeRunner = new TrashPurgeRunner(this);
       this.modal = new TrashModal(this);
 
       this.mounted = false;
       this.rowWrapEl = null;
-
-      this.isPurging = false;
-      this.abortPurge = false;
-      this.purgeProgress = { completed: 0, total: 0, failed: 0 };
-
       this.syncTimer = null;
-      this.autoPurgeInterval = null;
-      this.initialPurgeTimeout = null;
       this.observer = null;
 
       this._onMutations = this._onMutations.bind(this);
+    }
+
+    get isPurging() {
+      return this.purgeRunner.isPurging;
+    }
+
+    get abortPurge() {
+      return this.purgeRunner.abortPurge;
+    }
+
+    set abortPurge(val) {
+      this.purgeRunner.abortPurge = Boolean(val);
+    }
+
+    get purgeProgress() {
+      return this.purgeRunner.progress;
     }
 
     isEnabled() {
@@ -65,6 +74,14 @@
       this.modal.close();
     }
 
+    purgeItems(opts) {
+      return this.purgeRunner.purgeItems(opts);
+    }
+
+    checkAutoPurge() {
+      return this.purgeRunner.checkAutoPurge();
+    }
+
     // ---- Lifecycle ----
 
     async init(initialSettings) {
@@ -84,9 +101,7 @@
       }
 
       this.syncUI();
-
-      this.initialPurgeTimeout = setTimeout(() => this.checkAutoPurge(), 2800);
-      this.autoPurgeInterval = setInterval(() => this.checkAutoPurge(), 30000);
+      this.purgeRunner.startAutoScheduler();
       log('debug', 'TrashFeature initialized');
     }
 
@@ -151,9 +166,7 @@
 
       const sidebarWidth = sidebar.getBoundingClientRect().width;
       if (sidebarWidth > 0 && sidebarWidth < 150) {
-        if (this.rowWrapEl && this.rowWrapEl.isConnected) {
-          this.rowWrapEl.remove();
-        }
+        if (this.rowWrapEl && this.rowWrapEl.isConnected) this.rowWrapEl.remove();
         return;
       }
 
@@ -344,166 +357,15 @@
     }
 
     async removeConversationEntryOnly(key) {
-      const removed = this.store.removeConversations(new Set([canonicalKey(key)]));
+      const normKey = canonicalKey(key);
+      if (!normKey) return;
+      const removed = this.store.removeConversations(new Set([normKey]));
       if (removed > 0) {
         await this.store.save();
         this.syncUI();
         if (this.modal.isOpen()) this.modal.render();
         showToast('Removed entry from Trash.', 'info');
       }
-    }
-
-    // ---- Permanent Purge Engine (Manual & Auto-Purge) ----
-
-    async purgeItems({ folderIds = [], convKeys = [], silentAuto = false }) {
-      if (this.isPurging || root.features?.bulkDelete?.isDeleting) {
-        return { purgedFolders: 0, purgedConvs: 0, unloaded: 0, failed: 0 };
-      }
-
-      const folderSet = new Set(folderIds);
-      const convKeySet = new Set(convKeys.map(canonicalKey));
-      if (folderSet.size === 0 && convKeySet.size === 0) {
-        return { purgedFolders: 0, purgedConvs: 0, unloaded: 0, failed: 0 };
-      }
-
-      this.isPurging = true;
-      this.abortPurge = false;
-
-      const purgedFolders = folderSet.size > 0 ? this.store.removeFolders(folderSet) : 0;
-      if (purgedFolders > 0) await this.store.save();
-
-      const targetConvs = this.store.state.conversations.filter((c) => convKeySet.has(c.key));
-      const liveTargets = [];
-      let unloadedCount = 0;
-
-      for (const item of targetConvs) {
-        const live = sel.findConversationById(item.id, {
-          includeHiddenByFolders: true,
-          includeTrashed: true,
-        });
-        if (live) {
-          liveTargets.push({ ...live, _trashKey: item.key });
-        } else {
-          unloadedCount += 1;
-        }
-      }
-
-      let purgedConvs = 0;
-      let failedCount = 0;
-      let cancelled = false;
-
-      if (liveTargets.length > 0) {
-        this.purgeProgress = { completed: 0, total: liveTargets.length, failed: 0 };
-        if (this.modal.isOpen()) this.modal.render();
-
-        for (const t of liveTargets) {
-          if (t.rowEl && t.rowEl.isConnected) {
-            t.rowEl.classList.remove('rgi-row-in-trash-hidden');
-            t.rowEl.classList.add('rgi-row-pending-delete');
-          }
-        }
-
-        try {
-          const summary = await deleter.deleteConversations(liveTargets, {
-            delayMs: this.settings.deleteDelayMs,
-            shouldAbort: () => this.abortPurge,
-            onProgress: (info) => {
-              this.purgeProgress = {
-                completed: info.index,
-                total: info.total,
-                failed: info.failed,
-              };
-              if (info.status === 'deleted' && info.current) {
-                const delKey = info.current._trashKey || canonicalKey(info.current.id);
-                this.store.removeConversations(new Set([delKey]));
-                this.store.save();
-              }
-              if (this.modal.isOpen()) this.modal.render();
-            },
-          });
-
-          purgedConvs = summary.succeeded;
-          failedCount = summary.failed;
-          cancelled = summary.cancelled;
-
-          const deletedKeys = new Set(summary.deletedIds.map(canonicalKey));
-          if (deletedKeys.size > 0) {
-            this.store.removeConversations(deletedKeys);
-            await this.store.save();
-          }
-        } finally {
-          for (const t of liveTargets) {
-            if (t.rowEl && t.rowEl.isConnected) {
-              t.rowEl.classList.remove('rgi-row-pending-delete');
-            }
-          }
-        }
-      }
-
-      this.isPurging = false;
-      this.abortPurge = false;
-      this.syncUI();
-      root.features?.bulkDelete?.scheduleSync?.();
-      if (this.modal.isOpen()) this.modal.render();
-
-      this._notifyPurgeOutcome({
-        silentAuto,
-        cancelled,
-        purgedFolders,
-        purgedConvs,
-        unloadedCount,
-        failedCount,
-      });
-
-      return { purgedFolders, purgedConvs, unloaded: unloadedCount, failed: failedCount };
-    }
-
-    _notifyPurgeOutcome({ silentAuto, cancelled, purgedFolders, purgedConvs, unloadedCount, failedCount }) {
-      if (silentAuto) {
-        const totalAuto = purgedFolders + purgedConvs;
-        if (totalAuto > 0) {
-          showToast(`Auto-purged ${totalAuto} expired item${totalAuto > 1 ? 's' : ''} from Trash.`, 'info');
-        }
-        return;
-      }
-
-      const parts = [];
-      if (purgedFolders > 0) parts.push(`${purgedFolders} folder${purgedFolders > 1 ? 's' : ''}`);
-      if (purgedConvs > 0) parts.push(`${purgedConvs} conversation${purgedConvs > 1 ? 's' : ''}`);
-
-      if (cancelled) {
-        showToast(
-          `Purge stopped${parts.length > 0 ? `: ${parts.join(' and ')} deleted` : ''}.`,
-          'info'
-        );
-      } else if (parts.length > 0 && unloadedCount === 0 && failedCount === 0) {
-        showToast(`Permanently deleted ${parts.join(' and ')}.`, 'success');
-      } else if (parts.length > 0 || unloadedCount > 0 || failedCount > 0) {
-        const notes = [];
-        if (unloadedCount > 0) {
-          notes.push(`${unloadedCount} older chat${unloadedCount > 1 ? 's' : ''} not loaded in sidebar`);
-        }
-        if (failedCount > 0) notes.push(`${failedCount} failed`);
-        showToast(
-          `${parts.length > 0 ? `Deleted ${parts.join(' and ')}` : 'Nothing purged'}${
-            notes.length > 0 ? ` (${notes.join('; ')})` : ''
-          }.`,
-          failedCount > 0 ? 'error' : 'info',
-          6000
-        );
-      }
-    }
-
-    async checkAutoPurge() {
-      if (!this.isEnabled() || this.isPurging || root.features?.bulkDelete?.isDeleting) return;
-      const durationMs = root.settings.TRASH_PURGE_POLICIES[this.getPolicy()];
-      if (!durationMs) return;
-
-      const { folderIds, convKeys } = this.store.getExpired(durationMs);
-      if (folderIds.length === 0 && convKeys.length === 0) return;
-
-      log('debug', 'Running Trash auto-purge:', { folderIds, convKeys });
-      await this.purgeItems({ folderIds, convKeys, silentAuto: true });
     }
   }
 
