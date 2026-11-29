@@ -10,6 +10,7 @@
   const sel = root.selectors;
   const bulkDelete = root.features.bulkDelete;
   const folders = root.features.folders;
+  const trash = root.features.trash;
 
   let currentSettings = { ...root.settings.DEFAULTS };
   let lastUrl = window.location.href;
@@ -20,12 +21,16 @@
       settings: currentSettings,
       ...bulkDelete.getStateSnapshot(),
       ...(folders ? folders.getStateSnapshot() : {}),
+      ...(trash ? trash.getStateSnapshot() : {}),
     };
   }
 
   function applySettings(next) {
     currentSettings = { ...root.settings.DEFAULTS, ...next };
     setDebug(currentSettings.debugLogs);
+    if (trash) {
+      trash.updateSettings(currentSettings);
+    }
     if (folders) {
       folders.updateSettings(currentSettings);
     }
@@ -38,6 +43,7 @@
     lastUrl = nowUrl;
     log('debug', 'SPA route changed:', nowUrl);
     if (sel.isGeminiAppPage(nowUrl)) {
+      if (trash) trash.scheduleSync();
       if (folders) folders.onRouteChange();
       bulkDelete.scheduleSync();
     }
@@ -70,6 +76,12 @@
           }
           return Promise.resolve(buildStatusPayload());
 
+        case 'RGI_OPEN_TRASH':
+          if (trash && trash.isEnabled()) {
+            trash.openModal();
+          }
+          return Promise.resolve(buildStatusPayload());
+
         case 'RGI_UPDATE_SETTINGS':
           applySettings(message.settings || {});
           return Promise.resolve(buildStatusPayload());
@@ -87,6 +99,9 @@
     currentSettings = loaded;
     setDebug(currentSettings.debugLogs);
 
+    if (trash) {
+      await trash.init(currentSettings);
+    }
     if (folders) {
       await folders.init(currentSettings);
     }

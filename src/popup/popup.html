@@ -1,13 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ReGroupIni — Gemini QoL</title>
   <link rel="stylesheet" href="popup.css">
 </head>
-
 <body>
   <div class="popup-shell">
     <header class="popup-header">
@@ -16,7 +14,7 @@
         <h1>ReGroupIni</h1>
         <p class="subtitle">Quality of Life · Gemini</p>
       </div>
-      <span class="version-badge" id="version-badge">v0.4.1</span>
+      <span class="version-badge" id="version-badge">v0.5.0</span>
     </header>
 
     <section class="status-card" id="status-card">
@@ -32,6 +30,9 @@
         <div class="status-actions-row" id="secondary-actions-row" hidden>
           <button type="button" class="btn btn-secondary" id="btn-new-folder" hidden>
             New folder
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-open-trash" hidden>
+            Trash
           </button>
           <button type="button" class="btn btn-secondary" id="btn-secondary-action" hidden>
             Load more
@@ -61,7 +62,32 @@
     </section>
 
     <section class="settings-section">
-      <h2>Bulk Delete (Recent)</h2>
+      <h2>Trash &amp; Auto-Purge</h2>
+
+      <label class="setting-row">
+        <span class="setting-copy">
+          <span class="setting-title">Move deletions to Trash</span>
+          <span class="setting-hint">Allow restoring deleted folders &amp; chats before permanent purge</span>
+        </span>
+        <input type="checkbox" id="opt-enable-trash" class="switch">
+      </label>
+
+      <label class="setting-row setting-row-select" id="row-trash-purge">
+        <span class="setting-copy">
+          <span class="setting-title">Auto-purge after</span>
+          <span class="setting-hint">Permanent deletion schedule</span>
+        </span>
+        <select id="opt-trash-purge" class="select-input">
+          <option value="30m">30 min</option>
+          <option value="1h">1 hour</option>
+          <option value="1d">1 day</option>
+          <option value="manual">Manual only</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="settings-section">
+      <h2>Selection &amp; Deletion</h2>
 
       <label class="setting-row">
         <span class="setting-copy">
@@ -82,7 +108,7 @@
       <label class="setting-row setting-row-select">
         <span class="setting-copy">
           <span class="setting-title">Deletion pace</span>
-          <span class="setting-hint">Delay between deletions</span>
+          <span class="setting-hint">Delay between permanent deletions</span>
         </span>
         <select id="opt-delay" class="select-input">
           <option value="300">Fast (300 ms)</option>
@@ -109,5 +135,4 @@
   <script src="../shared/settings.js"></script>
   <script src="popup.js"></script>
 </body>
-
 </html>

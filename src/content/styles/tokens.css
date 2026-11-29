@@ -1,0 +1,39 @@
+/* ReGroupIni — Material 3 theme tokens for gemini.google.com/app */
+
+:root.rgi-theme-light {
+  --rgi-surface: #f0f4f9;
+  --rgi-surface-elevated: #ffffff;
+  --rgi-surface-hover: #e4eaf3;
+  --rgi-border: rgba(31, 31, 31, 0.14);
+  --rgi-text: #1f1f1f;
+  --rgi-text-muted: #5f6368;
+  --rgi-accent: #0b57d0;
+  --rgi-accent-soft: rgba(11, 87, 208, 0.12);
+  --rgi-accent-fg: #ffffff;
+  --rgi-danger: #b3261e;
+  --rgi-danger-hover: #8c1d18;
+  --rgi-danger-fg: #ffffff;
+  --rgi-danger-soft: rgba(179, 38, 30, 0.12);
+  --rgi-success: #146c2e;
+  --rgi-success-soft: rgba(20, 108, 46, 0.12);
+  --rgi-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+}
+
+:root.rgi-theme-dark {
+  --rgi-surface: #282a2c;
+  --rgi-surface-elevated: #1e1f20;
+  --rgi-surface-hover: #333538;
+  --rgi-border: rgba(227, 227, 227, 0.14);
+  --rgi-text: #e3e3e3;
+  --rgi-text-muted: #9aa0a6;
+  --rgi-accent: #8ab4f8;
+  --rgi-accent-soft: rgba(138, 180, 248, 0.16);
+  --rgi-accent-fg: #062e6f;
+  --rgi-danger: #f28b82;
+  --rgi-danger-hover: #f6aea9;
+  --rgi-danger-fg: #5c100c;
+  --rgi-danger-soft: rgba(242, 139, 130, 0.16);
+  --rgi-success: #81c995;
+  --rgi-success-soft: rgba(129, 201, 149, 0.16);
+  --rgi-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
+}

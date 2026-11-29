@@ -12,9 +12,8 @@
 
   function log(level, ...args) {
     if (level === 'debug' && !debugEnabled) return;
-    const prefix = '[ReGroupIni]';
     const fn = console[level] || console.log;
-    fn.call(console, prefix, ...args);
+    fn.call(console, '[ReGroupIni]', ...args);
   }
 
   function sleep(ms) {
@@ -30,17 +29,20 @@
       .toLowerCase();
   }
 
+  // Normalize conversation IDs across href:<id>, jslog:c_<id>, attr:<id>, and raw <id>
+  function canonicalKey(convIdOrRaw) {
+    if (!convIdOrRaw) return '';
+    const str = String(convIdOrRaw).trim();
+    if (str.startsWith('dom:')) return str;
+    return str.replace(/^(href:|jslog:c_|jslog:|attr:)/, '').replace(/^c_/, '');
+  }
+
   function el(tag, options = {}, children = []) {
     const node = document.createElement(tag);
-    if (options.className) {
-      node.className = options.className;
-    }
-    if (options.id) {
-      node.id = options.id;
-    }
-    if (options.text !== undefined) {
-      node.textContent = String(options.text);
-    }
+    if (options.className) node.className = options.className;
+    if (options.id) node.id = options.id;
+    if (options.text !== undefined) node.textContent = String(options.text);
+
     if (options.attrs) {
       for (const [key, val] of Object.entries(options.attrs)) {
         if (val !== undefined && val !== null && val !== false) {
@@ -63,6 +65,7 @@
         node.addEventListener(eventName, handler);
       }
     }
+
     const list = Array.isArray(children) ? children : [children];
     for (const child of list) {
       if (child === null || child === undefined || child === false) continue;
@@ -115,6 +118,21 @@
     return style.display !== 'none' && style.visibility !== 'hidden';
   }
 
+  function hasExternalMutations(mutations, isOwnedFn) {
+    for (const m of mutations) {
+      if (isOwnedFn(m.target)) continue;
+      if (m.type === 'childList') {
+        const touched = [...m.addedNodes, ...m.removedNodes];
+        const allOwned =
+          touched.length > 0 &&
+          touched.every((node) => node instanceof Element && isOwnedFn(node));
+        if (allOwned) continue;
+      }
+      return true;
+    }
+    return false;
+  }
+
   function waitFor(predicate, options = {}) {
     const {
       timeoutMs = 3000,
@@ -145,9 +163,7 @@
         }
         try {
           const result = predicate();
-          if (result) {
-            finish(result);
-          }
+          if (result) finish(result);
         } catch (err) {
           log('debug', 'waitFor predicate error:', err);
         }
@@ -179,20 +195,8 @@
       const clientX = Math.round(rect.left + Math.max(4, rect.width / 2));
       const clientY = Math.round(rect.top + Math.max(4, rect.height / 2));
 
-      const mouseInit = {
-        bubbles: true,
-        cancelable: true,
-        view: window,
-        clientX,
-        clientY,
-      };
-      const nonBubblingInit = {
-        bubbles: false,
-        cancelable: false,
-        view: window,
-        clientX,
-        clientY,
-      };
+      const mouseInit = { bubbles: true, cancelable: true, view: window, clientX, clientY };
+      const nonBubblingInit = { bubbles: false, cancelable: false, view: window, clientX, clientY };
 
       if (typeof PointerEvent !== 'undefined') {
         target.dispatchEvent(new PointerEvent('pointerover', { ...mouseInit, pointerType: 'mouse' }));
@@ -243,140 +247,19 @@
     }
   }
 
-  function parseRgbLuminance(colorStr) {
-    if (!colorStr) return null;
-    const match = colorStr.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/i);
-    if (!match) return null;
-    const alpha = match[4] !== undefined ? parseFloat(match[4]) : 1;
-    if (alpha === 0) return null;
-    const r = parseInt(match[1], 10);
-    const g = parseInt(match[2], 10);
-    const b = parseInt(match[3], 10);
-    return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  }
-
-  function detectDarkTheme() {
-    const html = document.documentElement;
-    const body = document.body;
-    if (
-      body?.classList.contains('dark-theme') ||
-      html?.classList.contains('dark-theme') ||
-      html?.getAttribute('data-theme') === 'dark' ||
-      body?.getAttribute('data-theme') === 'dark'
-    ) {
-      return true;
-    }
-    if (
-      body?.classList.contains('light-theme') ||
-      html?.classList.contains('light-theme') ||
-      html?.getAttribute('data-theme') === 'light'
-    ) {
-      return false;
-    }
-
-    const candidates = [
-      document.querySelector('bard-sidenav'),
-      document.querySelector('side-navigation-content'),
-      body,
-      html,
-    ];
-    for (const node of candidates) {
-      if (!node) continue;
-      const bg = window.getComputedStyle(node).backgroundColor;
-      const lum = parseRgbLuminance(bg);
-      if (lum !== null) {
-        return lum < 0.5;
-      }
-    }
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  }
-
-  const TOAST_ICONS = {
-    check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
-    close: 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
-    info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
-    error: 'M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z',
-  };
-
-  let activeToastEl = null;
-  let activeToastTimer = null;
-
-  function showToast(message, variant = 'info', durationMs = 4000) {
-    if (activeToastTimer) {
-      clearTimeout(activeToastTimer);
-      activeToastTimer = null;
-    }
-    if (activeToastEl && activeToastEl.isConnected) {
-      activeToastEl.remove();
-    }
-
-    const iconPath =
-      variant === 'success'
-        ? TOAST_ICONS.check
-        : variant === 'error'
-          ? TOAST_ICONS.error
-          : TOAST_ICONS.info;
-
-    const badge = el(
-      'span',
-      {
-        className: `rgi-toast-badge rgi-toast-badge-${variant}`,
-        attrs: { 'aria-hidden': 'true' },
-      },
-      [svgIcon(iconPath, 14)]
-    );
-
-    activeToastEl = el(
-      'div',
-      {
-        className: `rgi-toast rgi-toast-${variant}`,
-        attrs: { role: 'status', 'aria-live': 'polite' },
-        dataset: { rgiOwned: 'true' },
-      },
-      [
-        badge,
-        el('span', { className: 'rgi-toast-text', text: message }),
-        el(
-          'button',
-          {
-            className: 'rgi-icon-btn rgi-toast-close',
-            attrs: {
-              type: 'button',
-              title: 'Dismiss',
-              'aria-label': 'Dismiss notification',
-            },
-            events: {
-              click: () => {
-                if (activeToastEl) activeToastEl.remove();
-              },
-            },
-          },
-          [svgIcon(TOAST_ICONS.close, 15)]
-        ),
-      ]
-    );
-
-    document.body.appendChild(activeToastEl);
-    activeToastTimer = setTimeout(() => {
-      if (activeToastEl && activeToastEl.isConnected) {
-        activeToastEl.remove();
-      }
-    }, durationMs);
-  }
-
-  root.dom = {
+  root.dom = Object.assign(root.dom || {}, {
     setDebug,
     log,
     sleep,
     normalizeText,
+    canonicalKey,
     el,
     svgIcon,
     isVisible,
     isAttachedAndDisplayed,
+    hasExternalMutations,
     waitFor,
     simulateHover,
     robustClick,
-    detectDarkTheme,
-    showToast,
-  };
+  });
 })();

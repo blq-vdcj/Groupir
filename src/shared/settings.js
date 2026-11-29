@@ -3,9 +3,18 @@
 
   const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
 
+  const TRASH_PURGE_POLICIES = Object.freeze({
+    '30m': 30 * 60 * 1000,
+    '1h': 60 * 60 * 1000,
+    '1d': 24 * 60 * 60 * 1000,
+    manual: null,
+  });
+
   const DEFAULTS = Object.freeze({
     enableFolders: true,
     hideFolderedFromRecent: true,
+    enableTrash: true,
+    trashAutoPurge: '1h',
     excludePinned: true,
     deleteDelayMs: 450,
     showSidebarTrigger: true,
@@ -28,6 +37,13 @@
     const merged = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
     merged.enableFolders = Boolean(merged.enableFolders);
     merged.hideFolderedFromRecent = Boolean(merged.hideFolderedFromRecent);
+    merged.enableTrash = Boolean(merged.enableTrash);
+    merged.trashAutoPurge = Object.prototype.hasOwnProperty.call(
+      TRASH_PURGE_POLICIES,
+      merged.trashAutoPurge
+    )
+      ? merged.trashAutoPurge
+      : DEFAULTS.trashAutoPurge;
     merged.excludePinned = Boolean(merged.excludePinned);
     merged.showSidebarTrigger = Boolean(merged.showSidebarTrigger);
     merged.debugLogs = Boolean(merged.debugLogs);
@@ -88,6 +104,7 @@
   root.extApi = getExtApi();
   root.settings = {
     DEFAULTS,
+    TRASH_PURGE_POLICIES,
     STORAGE_KEY,
     sanitize,
     load,

@@ -10,12 +10,16 @@
   const btnToggleSelect = document.getElementById('btn-toggle-select');
   const secondaryActionsRow = document.getElementById('secondary-actions-row');
   const btnNewFolder = document.getElementById('btn-new-folder');
+  const btnOpenTrash = document.getElementById('btn-open-trash');
   const btnSecondary = document.getElementById('btn-secondary-action');
   const versionBadge = document.getElementById('version-badge');
 
   const optEnableFolders = document.getElementById('opt-enable-folders');
   const optHideFoldered = document.getElementById('opt-hide-foldered');
   const rowHideFoldered = document.getElementById('row-hide-foldered');
+  const optEnableTrash = document.getElementById('opt-enable-trash');
+  const optTrashPurge = document.getElementById('opt-trash-purge');
+  const rowTrashPurge = document.getElementById('row-trash-purge');
   const optExcludePinned = document.getElementById('opt-exclude-pinned');
   const optSidebarTrigger = document.getElementById('opt-sidebar-trigger');
   const optDelay = document.getElementById('opt-delay');
@@ -35,6 +39,10 @@
     const foldersOn = optEnableFolders.checked;
     optHideFoldered.disabled = !foldersOn;
     rowHideFoldered.classList.toggle('is-disabled', !foldersOn);
+
+    const trashOn = optEnableTrash.checked;
+    optTrashPurge.disabled = !trashOn;
+    rowTrashPurge.classList.toggle('is-disabled', !trashOn);
   }
 
   function renderConnectedState(status) {
@@ -44,10 +52,15 @@
     const pinned = diag.pinnedConversations ?? 0;
     const foldersOn = Boolean(status.foldersEnabled);
     const folderCount = status.folderCount ?? 0;
+    const trashOn = Boolean(status.trashEnabled);
+    const trashCount = status.trashCount ?? 0;
 
     const metaParts = [`${recent} recent`];
     if (pinned > 0) metaParts.push(`${pinned} pinned`);
     if (foldersOn) metaParts.push(`${folderCount} folder${folderCount === 1 ? '' : 's'}`);
+    if (trashOn && trashCount > 0) metaParts.push(`${trashCount} in Trash`);
+
+    const busy = Boolean(status.isDeleting || status.isPurgingTrash);
 
     setStatus(
       'ok',
@@ -55,8 +68,8 @@
       metaParts.join(' · ')
     );
 
-    btnToggleSelect.disabled = Boolean(status.isDeleting);
-    btnToggleSelect.textContent = status.isDeleting
+    btnToggleSelect.disabled = busy;
+    btnToggleSelect.textContent = busy
       ? 'Deleting…'
       : status.selectionMode
         ? 'Exit selection mode'
@@ -65,9 +78,14 @@
     secondaryMode = 'load-more';
     secondaryActionsRow.hidden = false;
     btnNewFolder.hidden = !foldersOn;
-    btnNewFolder.disabled = Boolean(status.isDeleting);
+    btnNewFolder.disabled = busy;
+
+    btnOpenTrash.hidden = !trashOn;
+    btnOpenTrash.disabled = busy;
+    btnOpenTrash.textContent = trashCount > 0 ? `Trash (${trashCount})` : 'Trash';
+
     btnSecondary.hidden = false;
-    btnSecondary.disabled = Boolean(status.isDeleting);
+    btnSecondary.disabled = busy;
     btnSecondary.textContent = 'Load more';
   }
 
@@ -85,13 +103,14 @@
       setStatus(
         'warn',
         'Gemini tab not detected',
-        'Open gemini.google.com/app to organize folders or bulk delete Recent conversations.'
+        'Open gemini.google.com/app to organize folders, use Trash, or bulk delete conversations.'
       );
       btnToggleSelect.disabled = false;
       btnToggleSelect.textContent = 'Open gemini.google.com/app';
       secondaryMode = null;
       secondaryActionsRow.hidden = true;
       btnNewFolder.hidden = true;
+      btnOpenTrash.hidden = true;
       btnSecondary.hidden = true;
       currentStatus = null;
       return;
@@ -117,6 +136,7 @@
     secondaryMode = null;
     secondaryActionsRow.hidden = true;
     btnNewFolder.hidden = true;
+    btnOpenTrash.hidden = true;
     btnSecondary.hidden = true;
     currentStatus = { needsReload: true };
   }
@@ -145,6 +165,8 @@
     const s = await settingsApi.load();
     optEnableFolders.checked = s.enableFolders;
     optHideFoldered.checked = s.hideFolderedFromRecent;
+    optEnableTrash.checked = s.enableTrash;
+    optTrashPurge.value = s.trashAutoPurge;
     optExcludePinned.checked = s.excludePinned;
     optSidebarTrigger.checked = s.showSidebarTrigger;
     optDelay.value = String(
@@ -159,6 +181,8 @@
     const next = await settingsApi.save({
       enableFolders: optEnableFolders.checked,
       hideFolderedFromRecent: optHideFoldered.checked,
+      enableTrash: optEnableTrash.checked,
+      trashAutoPurge: optTrashPurge.value,
       excludePinned: optExcludePinned.checked,
       showSidebarTrigger: optSidebarTrigger.checked,
       deleteDelayMs: Number(optDelay.value),
@@ -206,6 +230,16 @@
     }
   });
 
+  btnOpenTrash.addEventListener('click', async () => {
+    if (!activeTab) return;
+    try {
+      await api.tabs.sendMessage(activeTab.id, { type: 'RGI_OPEN_TRASH' });
+      window.close();
+    } catch {
+      await refreshTabStatus();
+    }
+  });
+
   btnSecondary.addEventListener('click', async () => {
     if (secondaryMode !== 'load-more' || !activeTab) return;
     btnSecondary.disabled = true;
@@ -222,6 +256,8 @@
 
   optEnableFolders.addEventListener('change', handleSettingChange);
   optHideFoldered.addEventListener('change', handleSettingChange);
+  optEnableTrash.addEventListener('change', handleSettingChange);
+  optTrashPurge.addEventListener('change', handleSettingChange);
   optExcludePinned.addEventListener('change', handleSettingChange);
   optSidebarTrigger.addEventListener('change', handleSettingChange);
   optDelay.addEventListener('change', handleSettingChange);

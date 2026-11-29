@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "ReGroupIni — Gemini Quality of Life",
   "short_name": "ReGroupIni",
-  "version": "0.4.1",
-  "description": "Quality of life enhancements for gemini.google.com/app: Notion-style folders & subfolders with custom icons, colors, local instructions, multi-select, and silent bulk delete.",
+  "version": "0.5.1",
+  "description": "Quality of life enhancements for gemini.google.com/app: Notion-style folders & subfolders, Trash with configurable auto-purge, multi-select, and silent bulk delete.",
   "browser_specific_settings": {
     "gecko": {
       "id": "regroupini@local.extension",
@@ -40,15 +40,34 @@
       ],
       "js": [
         "src/shared/settings.js",
-        "src/shared/dom-helpers.js",
-        "src/gemini/selectors.js",
+        "src/shared/icons.js",
+        "src/shared/dom.js",
+        "src/shared/feedback.js",
+        "src/gemini/routes.js",
+        "src/gemini/sidebar.js",
+        "src/gemini/overlays.js",
         "src/gemini/deleter.js",
-        "src/features/folders.js",
-        "src/features/bulk-delete.js",
+        "src/features/trash/store.js",
+        "src/features/trash/modal.js",
+        "src/features/trash/controller.js",
+        "src/features/folders/store.js",
+        "src/features/folders/badge.js",
+        "src/features/folders/new-chat.js",
+        "src/features/folders/tree-view.js",
+        "src/features/folders/editor-modal.js",
+        "src/features/folders/move-modal.js",
+        "src/features/folders/controller.js",
+        "src/features/bulk-delete/toolbar.js",
+        "src/features/bulk-delete/confirm-modal.js",
+        "src/features/bulk-delete/controller.js",
         "src/content/main.js"
       ],
       "css": [
-        "src/content/styles.css"
+        "src/content/styles/tokens.css",
+        "src/content/styles/components.css",
+        "src/content/styles/bulk-delete.css",
+        "src/content/styles/folders.css",
+        "src/content/styles/trash.css"
       ],
       "run_at": "document_idle"
     }

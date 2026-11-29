@@ -1,0 +1,113 @@
+(() => {
+  'use strict';
+
+  const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
+  const { normalizeText } = root.dom;
+
+  function isOwnedByExtension(node) {
+    if (!node || !node.closest) return false;
+    return Boolean(node.closest('[data-rgi-owned="true"]'));
+  }
+
+  function isGeminiAppPage(urlString = window.location.href) {
+    try {
+      const url = new URL(urlString);
+      if (url.hostname === 'gemini.google.com') {
+        const path = url.pathname || '/';
+        if (/^\/(faq|updates|policy|privacy|terms|about)(\/|$)/i.test(path)) {
+          return false;
+        }
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  function getAccountPrefix(urlString = window.location.href) {
+    try {
+      const url = new URL(urlString);
+      const m = url.pathname.match(/^(\/u\/\d+)(?:\/|$)/);
+      return m ? m[1] : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function getAccountKey(urlString = window.location.href) {
+    const prefix = getAccountPrefix(urlString);
+    return prefix ? prefix.slice(1) : 'default';
+  }
+
+  function getCurrentConversationInfo(urlString = window.location.href) {
+    try {
+      const url = new URL(urlString);
+      if (url.hostname !== 'gemini.google.com') return null;
+      const m = url.pathname.match(/^(?:\/u\/\d+)?\/app\/([a-zA-Z0-9_-]{4,})(?:\/|$)/);
+      if (!m) return null;
+      const prefix = getAccountPrefix(urlString);
+      return {
+        id: `href:${m[1]}`,
+        rawId: m[1],
+        url: `${prefix}/app/${m[1]}`,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function buildConversationUrl(rawId, urlString = window.location.href) {
+    if (!rawId) return `${getAccountPrefix(urlString)}/app`;
+    const clean = String(rawId).replace(/^c_/, '');
+    return `${getAccountPrefix(urlString)}/app/${clean}`;
+  }
+
+  function getMatIconName(iconEl) {
+    if (!iconEl) return '';
+    const fontIcon = iconEl.getAttribute('fonticon');
+    if (fontIcon) return normalizeText(fontIcon);
+    const dataName = iconEl.getAttribute('data-mat-icon-name');
+    if (dataName) return normalizeText(dataName);
+    const aria = iconEl.getAttribute('aria-label');
+    if (aria) return normalizeText(aria);
+    return normalizeText(iconEl.textContent);
+  }
+
+  function extractCleanText(element) {
+    if (!element) return '';
+    const parts = [];
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
+      acceptNode(textNode) {
+        const parent = textNode.parentElement;
+        if (!parent) return NodeFilter.FILTER_REJECT;
+        if (parent.closest('mat-icon, svg, [data-rgi-owned="true"], .rgi-row-check-wrap')) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        const nestedBtn = parent.closest('button');
+        if (nestedBtn && nestedBtn !== element && element.contains(nestedBtn)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    let current = walker.nextNode();
+    while (current) {
+      const chunk = current.nodeValue.trim();
+      if (chunk) parts.push(chunk);
+      current = walker.nextNode();
+    }
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
+  }
+
+  root.selectors = Object.assign(root.selectors || {}, {
+    isOwnedByExtension,
+    isGeminiAppPage,
+    getAccountPrefix,
+    getAccountKey,
+    getCurrentConversationInfo,
+    buildConversationUrl,
+    getMatIconName,
+    extractCleanText,
+  });
+})();

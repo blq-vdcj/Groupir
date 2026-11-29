@@ -65,13 +65,20 @@
   }
 
   function resolveLiveConversation(target) {
-    // 1. Prefer live lookup by stable ID (safe across Angular list re-renders)
-    const byId = sel.findConversationById(target.id);
+    // 1. Prefer live lookup by stable ID (safe across Angular list re-renders and hidden states)
+    const byId = sel.findConversationById(target.id, {
+      includeHiddenByFolders: true,
+      includeTrashed: true,
+    });
     if (byId) return byId;
 
     // 2. Fallback to the original connected DOM node if its title still matches
     if (target.rowEl && target.rowEl.isConnected) {
-      const all = sel.getConversations({ excludePinned: false });
+      const all = sel.getConversations({
+        excludePinned: false,
+        includeHiddenByFolders: true,
+        includeTrashed: true,
+      });
       const matchingRow = all.find((c) => c.rowEl === target.rowEl);
       if (matchingRow && matchingRow.title === target.title) {
         return matchingRow;
@@ -183,7 +190,10 @@
         () => {
           const confirmBtn = sel.findConfirmDeleteButton();
           if (confirmBtn) return { type: 'confirm', btn: confirmBtn };
-          if (!rowEl.isConnected && !sel.findConversationById(live.id)) {
+          if (
+            !rowEl.isConnected &&
+            !sel.findConversationById(live.id, { includeHiddenByFolders: true, includeTrashed: true })
+          ) {
             return { type: 'gone' };
           }
           return null;
@@ -211,14 +221,18 @@
         const removed = await waitFor(
           () => {
             const dialogsClosed = sel.getOpenGeminiDialogs().length === 0;
-            const stillPresent = Boolean(sel.findConversationById(live.id));
+            const stillPresent = Boolean(
+              sel.findConversationById(live.id, { includeHiddenByFolders: true, includeTrashed: true })
+            );
             return dialogsClosed && !stillPresent;
           },
           { timeoutMs: 4500, intervalMs: 70, shouldAbort }
         );
 
         if (!removed && !shouldAbort()) {
-          const stillThere = Boolean(sel.findConversationById(live.id));
+          const stillThere = Boolean(
+            sel.findConversationById(live.id, { includeHiddenByFolders: true, includeTrashed: true })
+          );
           if (stillThere) {
             await dismissStrayOverlays();
             return {

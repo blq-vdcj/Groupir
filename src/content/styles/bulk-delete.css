@@ -1,0 +1,219 @@
+/* Bulk Delete module: sidebar Select trigger, sticky toolbar, row checkboxes & confirm list */
+
+/* Header row alignment next to "Recent" */
+.rgi-recent-header-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding-right: 8px !important;
+}
+
+.rgi-recent-header-row > :not([data-rgi-owned="true"]) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rgi-trigger-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 2px 10px 6px;
+}
+
+.rgi-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--rgi-border);
+  background: transparent;
+  color: var(--rgi-text-muted);
+  font-family: "Google Sans", Roboto, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.rgi-trigger-btn:hover {
+  background: var(--rgi-surface-hover);
+  color: var(--rgi-text);
+}
+
+.rgi-trigger-btn.rgi-active {
+  background: var(--rgi-accent-soft);
+  border-color: var(--rgi-accent);
+  color: var(--rgi-accent);
+}
+
+/* Sticky compact action bar inside sidebar */
+.rgi-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 4px 8px 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--rgi-surface);
+  border: 1px solid var(--rgi-border);
+  color: var(--rgi-text);
+  font-family: "Google Sans", Roboto, Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+}
+
+.rgi-tb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.rgi-tb-top-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rgi-master-toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 2px 6px 2px 2px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--rgi-text) !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  -moz-user-select: none !important;
+}
+
+.rgi-master-toggle:hover:not(:disabled) {
+  background: var(--rgi-surface-hover) !important;
+}
+
+.rgi-master-toggle:disabled {
+  opacity: 0.45 !important;
+  cursor: default !important;
+}
+
+.rgi-tb-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rgi-tb-actions-row .rgi-btn-move {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 7px 11px;
+}
+
+.rgi-tb-actions-row .rgi-btn-danger {
+  flex: 1 1 auto;
+}
+
+.rgi-tb-meta {
+  font-size: 11px;
+  color: var(--rgi-text-muted);
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* Conversation row checkboxes & selection states */
+.rgi-row-selectable {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  cursor: pointer !important;
+  border-radius: 999px;
+  user-select: none !important;
+  -moz-user-select: none !important;
+  transition: background-color 120ms ease;
+}
+
+.rgi-row-selectable.rgi-row-selected {
+  background-color: var(--rgi-accent-soft) !important;
+}
+
+.rgi-row-selectable > [data-test-id="conversation"],
+.rgi-row-selectable > a {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+.rgi-row-pinned-excluded {
+  opacity: 0.58;
+}
+
+.rgi-row-check-wrap {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 6px 4px 6px 8px;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Confirm modal folder rows & "Also move/delete chats inside folders" toggle */
+.rgi-modal-folder-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.rgi-modal-folder-item::before {
+  content: "" !important;
+}
+
+.rgi-modal-folder-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.rgi-modal-folder-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--rgi-surface-hover);
+  color: var(--rgi-text-muted);
+  flex-shrink: 0;
+}
+
+.rgi-modal-opt-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: -6px 0 16px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--rgi-danger-soft);
+  color: var(--rgi-text);
+  font-size: 12.5px;
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+  -moz-user-select: none;
+}
