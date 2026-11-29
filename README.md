@@ -1,38 +1,104 @@
-# ReGroupIni — Firefox Quality of Life Extension for Gemini
+<div align="center">
+  <img src="icons/icon-96.png" alt="ReGroupIni Logo" width="84" height="84" />
+  <h1>ReGroupIni — Gemini Quality of Life</h1>
+  <p>
+    <strong>ReGroupIni</strong> turns Google Gemini (<code>gemini.google.com/app</code>) into a clean, organized workspace with Material 3 folders &amp; subfolders, auto-purge Trash, silent bulk delete, and native Firefox Sync — 100% private, zero data collection.
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
+    <img src="https://img.shields.io/badge/Version-0.6.3-0b57d0" alt="Version 0.6.3" />
+    <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
+    <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
+  </p>
+</div>
 
-Lightweight Firefox Manifest V3 extension adding **Quality of Life** features directly to [gemini.google.com/app](https://gemini.google.com/app).
+---
 
-## Features
+## Screenshots & Features
 
-### Firefox Sync & Portable JSON Backup
-- **Native multi-device Firefox Sync (`browser.storage.sync`)**: automatically synchronizes settings, folders, subfolders, local instructions, filed chat mappings, and Trash across all your Firefox profiles using Firefox's built-in end-to-end encrypted Sync (zero external servers, zero extra permissions).
-- **Compression, Sharding & Conflict-Free Merge**: automatically compresses payloads with native `gzip` (`CompressionStream`), shards under 8 KB per key, tracks live quota (`KB / 100 KB`), and resolves concurrent edits across devices with Last-Write-Wins + 30-day tombstones.
-- **Dedicated Sync & Backup page (`options_ui`)**: export portable `.json` backups (with optional Trash inclusion), import with **Merge** or **Replace** modes (strictly validated, max 5 MB), and independently reset local or Firefox Sync cloud data.
+### Full Control from the Toolbar Popup
+View live tab status (recent, pinned, folders, and Trash counts), toggle multi-select, create folders, open Trash, or adjust every setting and deletion pace directly from the Firefox toolbar popup.
 
-### Notion-Style Folders & Subfolders (toggleable in popup)
-- **Folders sidebar tree**: collapsible **Folders** section right above **Recent** with Notion-inspired rounded-square badges, vertical indent guide lines, and clean hover action icons (`+` new chat, new subfolder, `⋯` edit).
-- **Rich visual customization**: 16 curated colors + custom color picker, 20 built-in vector SVG icons, 24 quick-pick emojis (plus any custom emoji/character), and 3 badge styles (**Filled**, **Soft**, **Outline**).
-- **Full hierarchical CRUD (up to 3 levels)**: create, rename, nest/promote via Location picker or Drag & Drop, delete individually or **bulk delete folders** directly from Selection Mode.
-- **Effortless filing**: Drag & Drop conversations or folders, **Bulk Move** (`Select` → **Move**), and **Hide filed chats from Recent** enabled by default (switchable to subtle colored badges in the popup).
-- **New chat in folder/subfolder (`+`) & local default instructions**: opens a fresh `/app` chat, pre-fills local folder instructions (with automatic parent folder inheritance), and auto-files the new conversation upon creation (zero reliance on Gems).
+![ReGroupIni Toolbar Popup](docs/screenshots/05-toolbar-popup.jpg)
 
-### Trash & Configurable Auto-Purge (toggleable in popup)
-- **Safe reversible deletions**: deleted conversations and folders (including **Drag & Drop** directly onto **Trash**) move instantly to **Trash** instead of being permanently wiped immediately.
-- **Flexible auto-purge schedule**: choose **30 min**, **1 hour**, **1 day**, or **Manual only** — switchable anytime from the popup or right inside the Trash modal.
-- **1-click Restore & 2-step Empty Trash**: restore individual folders or conversations (back into their original folder if it exists, or into *Recent*), **Restore all**, or permanently purge with 2-step confirmation and stealth background progress.
+---
 
-### Multi-Select & Silent Bulk Delete (Conversations & Folders)
-- **Native sidebar trigger**: clean **Select** button next to **Recent** (also accessible from the toolbar popup or via `Alt + Shift + S`).
-- **Select both Recent chats and Folders**: toolbar docks above **Folders**, with a master folder checkbox, **`Shift + Click`** range selection, **All / None**, **Invert**, and **Load more** (`↓`).
-- **Pinned protection**: pinned conversations are excluded by default.
-- **Zero data collection**: 100% local + native Firefox Sync (`data_collection_permissions: ["none"]`), minimal permissions (`storage`, `activeTab`).
+### Material 3 Folders, Subfolders & Trash in the Sidebar
+- **Native Light & Dark themes**: blends cleanly into Gemini's sidebar with collapsible **Folders** and **Trash** right above *Recent*.
+- **Rich visual customization**: 16 curated colors + custom color wheel, 20 built-in vector icons, 24 quick-pick emojis (plus any custom emoji/character), and 3 badge styles (**Filled**, **Soft**, **Outline**).
+- **Up to 3 levels deep**: create, rename, nest/promote via Drag & Drop or Location picker, optionally hide filed chats from *Recent*, and start new chats (`+`) with local default instructions automatically inherited by subfolders.
 
-## Quick Install in Firefox (Development / Testing)
+![Sidebar Folders and Trash](docs/screenshots/01-sidebar-folders-trash.jpg)
 
+---
+
+### Multi-Select, Bulk Move & Silent Bulk Delete
+- **Sticky selection toolbar** (`Select` button or `Alt + Shift + S`): select conversations and folders with **All / None**, **Invert**, **Load more**, and **`Shift + Click`** range selection.
+- **Pinned protection**: pinned conversations are excluded from bulk deletion by default.
+- **Move on the fly**: move selected chats into any folder or subfolder — or create a new folder directly from the picker.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/02-multi-select-toolbar.jpg" alt="Multi-Select Toolbar" /></td>
+    <td><img src="docs/screenshots/04-move-to-folder-modal.jpg" alt="Move to Folder Modal" /></td>
+  </tr>
+  <tr>
+    <td align="center"><em>Multi-select toolbar with range selection &amp; pinned protection</em></td>
+    <td align="center"><em>Move conversations modal with instant folder creation</em></td>
+  </tr>
+</table>
+
+---
+
+### Reversible Trash & Configurable Auto-Purge
+- **Safe reversible deletions**: deleted folders and conversations — including via direct **Drag & Drop** onto **Trash** — wait in Trash instead of disappearing immediately.
+- **Flexible retention**: switch auto-purge anytime between **30 min**, **1 hour**, **1 day**, or **Manual only**, with live remaining countdowns.
+- **1-click Restore & 2-step Empty Trash**: restore individual items (back into their original folder if it still exists) or **Restore all**, or permanently purge quietly in the background.
+
+![Trash Modal in Dark Mode](docs/screenshots/03-trash-modal-dark.jpg)
+
+---
+
+### Native Firefox Sync & Portable JSON Backups
+- **Multi-device Firefox Sync (`browser.storage.sync`)**: automatically syncs folders, local instructions, filed chats, Trash, and settings across your Firefox profiles using Firefox's built-in end-to-end encrypted Sync.
+- **Gzip compression, sharding & LWW merge**: compresses payloads with native `CompressionStream`, shards under `7 KB` per key, tracks live `100 KB` quota usage, and resolves multi-device edits with entity-level Last-Write-Wins + 30-day tombstones.
+- **Dedicated Sync & Backup page (`options_ui`)**: export portable `.json` backups (with optional Trash inclusion), import with **Merge** or **Replace** modes (strictly validated, max `5 MB`), and independently reset local or cloud data.
+
+![Sync and Backup Options Page](docs/screenshots/06-sync-backup-options.png)
+
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Alt + Shift + S` | Toggle Multi-Select mode |
+| `Shift + Click` | Select a range of conversations |
+| `Esc` | Close active modal or exit Multi-Select mode |
+
+---
+
+## Privacy & Security
+
+- **Zero data collection**: declares `data_collection_permissions: { required: ["none"] }`.
+- **Zero external servers & zero third-party dependencies**: 100% plain JavaScript, CSS, and HTML — no bundler, no minifier, no analytics, no network calls.
+- **Minimal permissions**: only `storage` and `activeTab`, with content scripts strictly scoped to `https://gemini.google.com/`, `/app*`, and `/u/*/app*`.
+- **Hardened DOM & storage**: zero `innerHTML`/`eval`, `Object.create(null)` safe maps, `event.isTrusted` input guards, and isolated extension storage.
+
+---
+
+## Installation
+
+### From Mozilla Add-ons (Recommended)
+Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 140.0`, Firefox Android `>= 142.0`).
+
+### Local Development / Testing
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.
 2. Click **Load Temporary Add-on…**.
-3. Select `manifest.json` at the root of this project (`/home/blq/ReGroupIni/manifest.json`).
+3. Select `manifest.json` at the root of this repository.
 4. Open (or reload with `Ctrl + Shift + R`) `https://gemini.google.com/app`.
+
+---
 
 ## Package for Firefox / AMO
 
@@ -40,14 +106,18 @@ Lightweight Firefox Manifest V3 extension adding **Quality of Life** features di
 mkdir -p dist && zip -r dist/regroupini-v0.6.3.zip manifest.json icons src
 ```
 
-Upload `dist/regroupini-v0.6.3.zip` (containing only `manifest.json`, `icons/`, and `src/`) to Mozilla AMO.
+Upload `dist/regroupini-v0.6.3.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
+
+---
 
 ## Project Architecture
 
 ```text
 ReGroupIni/
 ├── manifest.json                     # Firefox Manifest V3 (gecko >= 140, gecko_android >= 142)
+├── LICENSE                           # MIT License
 ├── icons/                            # PNG icons (48, 96, 128)
+├── docs/screenshots/                 # README & AMO showcase screenshots (not packaged in .zip)
 └── src/
     ├── shared/                       # Reusable primitives & canonical data schemas
     │   ├── settings.js               # Persistent preferences (browser.storage.local)
@@ -73,8 +143,8 @@ ReGroupIni/
     │   │   ├── store.js              # Account-scoped trash storage, tombstones & expiry queries
     │   │   ├── purge-runner.js       # Auto-purge scheduler & stealth background purge runner
     │   │   ├── modal.js              # Trash modal UI (policy selector, restore/purge, progress)
-    │   │   └── controller.js         # Lifecycle, sidebar trigger, row hiding & public API
-    │   ├── folders/                  # Notion-style Folders & Subfolders feature
+    │   │   └── controller.js         # Lifecycle, sidebar trigger, drag-to-trash & public API
+    │   ├── folders/                  # Material 3 Folders & Subfolders feature
     │   │   ├── store.js              # Storage, tombstones, tree queries, CRUD & folder delete
     │   │   ├── badge.js              # Rounded-square badge renderer (Filled/Soft/Outline)
     │   │   ├── new-chat.js           # "+" new chat in folder, local instructions & floating pill
@@ -111,3 +181,9 @@ ReGroupIni/
         ├── popup.css
         └── popup.js
 ```
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
