@@ -56,6 +56,13 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  background: transparent;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.rgi-folders-card.rgi-active {
+  background: var(--rgi-surface);
+  border-color: var(--rgi-accent);
 }
 
 .rgi-folders-collapsed {
@@ -180,7 +187,7 @@
 }
 
 .rgi-folder-row:hover {
-  background: var(--rgi-surface-hover);
+  background: var(--rgi-surface);
 }
 
 .rgi-folder-row:focus-visible {
@@ -278,7 +285,7 @@
 }
 
 .rgi-folder-action-btn:hover:not(:disabled) {
-  background: var(--rgi-surface-elevated) !important;
+  background: var(--rgi-surface-hover) !important;
   color: var(--rgi-text) !important;
 }
 
@@ -317,7 +324,7 @@
 }
 
 .rgi-folder-chat:hover {
-  background: var(--rgi-surface-hover);
+  background: var(--rgi-surface);
 }
 
 .rgi-folder-chat-active {

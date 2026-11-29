@@ -30,7 +30,7 @@
     }
 
     open() {
-      this.close();
+      this.close(true);
       document.addEventListener('keydown', this._onKeyDown, true);
 
       const { backdrop } = createModalDialog({
@@ -42,6 +42,7 @@
       this.modalEl = backdrop;
 
       document.body.appendChild(this.modalEl);
+      this.ctrl.renderSidebarEntry();
       this.render();
 
       this.countdownInterval = setInterval(() => {
@@ -51,7 +52,8 @@
       }, 30000);
     }
 
-    close() {
+    close(silent = false) {
+      const wasOpen = this.isOpen();
       document.removeEventListener('keydown', this._onKeyDown, true);
       this._resetEmptyConfirm();
       if (this.countdownInterval) {
@@ -62,6 +64,9 @@
         this.modalEl.remove();
       }
       this.modalEl = null;
+      if (wasOpen && !silent) {
+        this.ctrl.renderSidebarEntry();
+      }
     }
 
     _onKeyDown(event) {

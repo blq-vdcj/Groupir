@@ -159,8 +159,14 @@
       const activeKey = currentInfo ? canonicalKey(currentInfo.id) : null;
       const rootFolders = this.store.getChildFolders(null);
 
+      const isCardActive =
+        (inSelectionMode && this.ctrl.getSelectedFolderIds().length > 0) ||
+        Boolean(this.ctrl.modalEl && this.ctrl.modalEl.isConnected);
+
       const card = el('div', {
-        className: `rgi-panel rgi-folders-card${st.sectionCollapsed ? ' rgi-folders-collapsed' : ''}`,
+        className: `rgi-panel rgi-folders-card${st.sectionCollapsed ? ' rgi-folders-collapsed' : ''}${
+          isCardActive ? ' rgi-active' : ''
+        }`,
       });
       card.appendChild(this._buildSectionHeader(st, inSelectionMode, isDeleting));
 

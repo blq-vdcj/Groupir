@@ -24,7 +24,7 @@
   margin: 0 !important;
   border: 1px solid var(--rgi-border) !important;
   border-radius: 999px !important;
-  background: var(--rgi-surface) !important;
+  background: transparent !important;
   box-shadow: none !important;
   color: var(--rgi-text-muted) !important;
   font-family: inherit !important;
@@ -36,7 +36,13 @@
 }
 
 .rgi-trash-trigger:hover {
-  background: var(--rgi-surface-hover) !important;
+  background: var(--rgi-surface) !important;
+  color: var(--rgi-text) !important;
+}
+
+.rgi-trash-trigger.rgi-active {
+  background: var(--rgi-surface) !important;
+  border-color: var(--rgi-accent) !important;
   color: var(--rgi-text) !important;
 }
 

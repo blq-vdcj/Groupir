@@ -375,11 +375,15 @@
 
     // ---- Modals ----
 
-    closeModal() {
-      if (this.modalEl && this.modalEl.isConnected) {
+    closeModal(silent = false) {
+      const wasOpen = Boolean(this.modalEl && this.modalEl.isConnected);
+      if (wasOpen) {
         this.modalEl.remove();
       }
       this.modalEl = null;
+      if (wasOpen && !silent) {
+        this.renderSection();
+      }
     }
 
     _onKeyDown(event) {
@@ -391,7 +395,7 @@
     }
 
     openFolderEditorModal(folder = null, defaultParentId = null, onSaved = null) {
-      this.closeModal();
+      this.closeModal(true);
       const { backdrop, focusInitial } = buildFolderEditorModal(this, {
         folder,
         defaultParentId,
@@ -399,15 +403,17 @@
       });
       this.modalEl = backdrop;
       document.body.appendChild(backdrop);
+      this.renderSection();
       focusInitial();
     }
 
     openMoveModal(conversations, onDone = null) {
       if (!Array.isArray(conversations) || conversations.length === 0) return;
-      this.closeModal();
+      this.closeModal(true);
       const { backdrop, focusInitial } = buildMoveModal(this, conversations, onDone);
       this.modalEl = backdrop;
       document.body.appendChild(backdrop);
+      this.renderSection();
       focusInitial();
     }
   }

@@ -242,12 +242,15 @@
       const total = this.getTotalCount();
       const policy = this.getPolicy();
 
+      const isOpen = this.modal.isOpen();
+
       const btn = el(
         'button',
         {
-          className: `rgi-trash-trigger${total > 0 ? ' rgi-trash-nonempty' : ''}`,
+          className: `rgi-trash-trigger${total > 0 ? ' rgi-trash-nonempty' : ''}${isOpen ? ' rgi-active' : ''}`,
           attrs: {
             type: 'button',
+            'aria-expanded': String(isOpen),
             title:
               total > 0
                 ? `Open Trash (${total} item${total > 1 ? 's' : ''} · ${this.getPolicyLabel(policy)})`
