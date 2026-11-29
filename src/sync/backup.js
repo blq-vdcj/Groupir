@@ -1,13 +1,13 @@
 (() => {
   'use strict';
 
-  const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
+  const root = (globalThis.GroupHere = globalThis.GroupHere || {});
   const { canonicalKey, isSafeKey, createSafeMap } = root.dom;
   const { sanitizeFolderAccount, sanitizeTrashAccount } = root.schema;
   const { utf8ByteLength } = root.sync;
 
-  const BACKUP_FORMAT = 'groupir-backup';
-  const ACCEPTED_BACKUP_FORMATS = new Set(['groupir-backup', 'regroupini-backup']);
+  const BACKUP_FORMAT = 'grouphere-backup';
+  const ACCEPTED_BACKUP_FORMATS = new Set([BACKUP_FORMAT, 'regroupini-backup']);
   const BACKUP_SCHEMA_VERSION = 1;
   const MAX_BACKUP_BYTES = 5 * 1024 * 1024; // 5 MB safety cap
 
@@ -63,7 +63,7 @@
     }
 
     if (!parsed || typeof parsed !== 'object' || !ACCEPTED_BACKUP_FORMATS.has(parsed.format)) {
-      return { ok: false, error: 'Not a valid Groupir backup file.' };
+      return { ok: false, error: 'Not a valid GroupHere backup file.' };
     }
     if (parsed.schemaVersion !== BACKUP_SCHEMA_VERSION) {
       return { ok: false, error: `Unsupported backup schema version (${parsed.schemaVersion}).` };
