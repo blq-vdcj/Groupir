@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const root = (globalThis.GroupHere = globalThis.GroupHere || {});
+  const root = (globalThis.Groupir = globalThis.Groupir || {});
   const { normalizeText, isAttachedAndDisplayed } = root.dom;
   const {
     isOwnedByExtension,

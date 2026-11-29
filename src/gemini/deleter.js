@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const root = (globalThis.GroupHere = globalThis.GroupHere || {});
+  const root = (globalThis.Groupir = globalThis.Groupir || {});
   const { sleep, waitFor, simulateHover, robustClick, log } = root.dom;
   const sel = root.selectors;
 

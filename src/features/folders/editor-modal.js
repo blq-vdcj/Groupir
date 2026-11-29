@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const root = (globalThis.GroupHere = globalThis.GroupHere || {});
+  const root = (globalThis.Groupir = globalThis.Groupir || {});
   const { el, svgIcon, showToast, createModalDialog, buildModalHeader } = root.dom;
   const { UI: UI_ICONS, FOLDER_COLORS } = root.icons;
   const { MAX_DEPTH, buildFolderBadge, buildColorPicker, buildIconStudio } = root.folders;

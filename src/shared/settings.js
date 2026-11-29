@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const root = (globalThis.GroupHere = globalThis.GroupHere || {});
+  const root = (globalThis.Groupir = globalThis.Groupir || {});
 
   const TRASH_PURGE_POLICIES = Object.freeze({
     '30m': 30 * 60 * 1000,

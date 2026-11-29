@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
+  const root = (globalThis.Groupir = globalThis.Groupir || {});
 
   if (root._bootstrapped) return;
   root._bootstrapped = true;
