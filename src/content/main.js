@@ -132,7 +132,7 @@
       if (!document.hidden) handleRouteChange();
     }, 800);
 
-    log('debug', 'ReGroupIni ready on', window.location.href);
+    log('debug', 'Groupir ready on', window.location.href);
   }
 
   if (document.readyState === 'loading') {

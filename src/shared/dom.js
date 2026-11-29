@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
+  const root = (globalThis.GroupHere = globalThis.GroupHere || {});
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
   let debugEnabled = false;
@@ -13,7 +13,7 @@
   function log(level, ...args) {
     if (level === 'debug' && !debugEnabled) return;
     const fn = console[level] || console.log;
-    fn.call(console, '[ReGroupIni]', ...args);
+    fn.call(console, '[GroupHere]', ...args);
   }
 
   function sleep(ms) {

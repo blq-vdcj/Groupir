@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
+  const root = (globalThis.GroupHere = globalThis.GroupHere || {});
   const { showToast, log } = root.dom;
   const sel = root.selectors;
   const deleter = root.deleter;

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const root = globalThis.ReGroupIni;
+  const root = globalThis.GroupHere;
   const api = root.extApi || (typeof browser !== 'undefined' ? browser : chrome);
   const settingsApi = root.settings;
   const syncEngine = root.syncEngine;

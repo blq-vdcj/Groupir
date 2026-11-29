@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
+  const root = (globalThis.GroupHere = globalThis.GroupHere || {});
   const { el, svgIcon, canonicalKey } = root.dom;
   const UI_ICONS = root.icons.UI;
   const sel = root.selectors;

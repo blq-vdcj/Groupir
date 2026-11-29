@@ -1,18 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ReGroupIni — Sync &amp; Backup</title>
+  <title>Groupir — Sync &amp; Backup</title>
   <link rel="stylesheet" href="options.css">
 </head>
+
 <body>
   <main class="page-shell">
     <header class="page-header">
       <div class="brand-wrap">
-        <img class="brand-icon" src="../../icons/icon-96.png" alt="ReGroupIni" width="40" height="40">
+        <img class="brand-icon" src="../../icons/icon-96.png" alt="Groupir" width="40" height="40">
         <div>
-          <h1>ReGroupIni — Sync &amp; Backup</h1>
+          <h1>Groupir — Sync &amp; Backup</h1>
           <p class="subtitle">Multi-device Firefox Sync &amp; portable JSON backups</p>
         </div>
       </div>
@@ -26,7 +28,8 @@
       <div class="card-head">
         <div>
           <h2>Firefox Sync</h2>
-          <p class="card-sub">Automatically sync settings, folders, filed chats, and Trash across your Firefox devices.</p>
+          <p class="card-sub">Automatically sync settings, folders, filed chats, and Trash across your Firefox devices.
+          </p>
         </div>
         <label class="switch-wrap" title="Enable or disable Firefox Sync on this device">
           <input type="checkbox" id="opt-enable-sync" class="switch">
@@ -52,7 +55,8 @@
 
       <p class="info-note">
         Uses Firefox's built-in end-to-end encrypted Sync storage (zero external servers, zero data collection).
-        Make sure you are signed in to your Firefox Account with <strong>Add-ons</strong> enabled in Firefox Sync settings.
+        Make sure you are signed in to your Firefox Account with <strong>Add-ons</strong> enabled in Firefox Sync
+        settings.
       </p>
     </section>
 
@@ -61,7 +65,8 @@
       <div class="card-head">
         <div>
           <h2>Export Backup</h2>
-          <p class="card-sub">Download a portable JSON snapshot of your folders, local instructions, filed chats, and settings.</p>
+          <p class="card-sub">Download a portable JSON snapshot of your folders, local instructions, filed chats, and
+            settings.</p>
         </div>
       </div>
 
@@ -98,7 +103,7 @@
       <div class="card-head">
         <div>
           <h2>Import Backup</h2>
-          <p class="card-sub">Restore from a ReGroupIni JSON backup file (validated locally, max 5 MB).</p>
+          <p class="card-sub">Restore from a Groupir JSON backup file (validated locally, max 5 MB).</p>
         </div>
       </div>
 
@@ -152,7 +157,7 @@
         <div class="danger-row">
           <div>
             <strong>Clear Firefox Sync cloud copy</strong>
-            <p class="muted">Deletes synced ReGroupIni chunks from Firefox Sync (keeps local data intact).</p>
+            <p class="muted">Deletes synced Groupir chunks from Firefox Sync (keeps local data intact).</p>
           </div>
           <button type="button" class="btn btn-danger-outline" id="btn-clear-sync">Clear cloud sync</button>
         </div>
@@ -172,4 +177,5 @@
   <script src="../sync/engine.js"></script>
   <script src="options.js"></script>
 </body>
+
 </html>

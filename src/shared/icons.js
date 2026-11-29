@@ -1,9 +1,9 @@
 (() => {
   'use strict';
 
-  const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
+  const root = (globalThis.GroupHere = globalThis.GroupHere || {});
 
-  // Shared 24x24 Material SVG icon paths used across all ReGroupIni UI modules
+  // Shared 24x24 Material SVG icon paths used across all GroupHere UI modules
   const UI_ICONS = {
     check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
     minus: 'M5 11h14v2H5z',

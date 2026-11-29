@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
+  const root = (globalThis.GroupHere = globalThis.GroupHere || {});
   const { canonicalKey, isSafeKey, createSafeMap } = root.dom;
   const { FOLDER_COLORS } = root.icons;
   const {

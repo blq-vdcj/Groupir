@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const root = globalThis.ReGroupIni;
+  const root = globalThis.GroupHere;
   const api = root.extApi;
   const settingsApi = root.settings;
   const syncEngine = root.syncEngine;
@@ -79,9 +79,8 @@
 
     syncMetaPill.textContent = `${formatKb(status.bytesUsed)} / ${formatKb(status.quotaBytes)}`;
     syncQuotaFill.style.width = `${status.percentUsed}%`;
-    syncQuotaFill.className = `quota-fill${
-      status.percentUsed >= 90 ? ' danger' : status.percentUsed >= 70 ? ' warn' : ''
-    }`;
+    syncQuotaFill.className = `quota-fill${status.percentUsed >= 90 ? ' danger' : status.percentUsed >= 70 ? ' warn' : ''
+      }`;
 
     if (!status.available) {
       syncDot.className = 'status-dot error';
@@ -169,13 +168,13 @@
 
       const link = document.createElement('a');
       link.href = url;
-      link.download = `regroupini-backup-${dateTag}.json`;
+      link.download = `groupir-backup-${dateTag}.json`;
       document.body.appendChild(link);
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-      showBanner(`Downloaded regroupini-backup-${dateTag}.json.`, 'ok');
+      showBanner(`Downloaded groupir-backup-${dateTag}.json.`, 'ok');
     } catch (err) {
       showBanner(`Export failed: ${err?.message || 'unexpected error'}.`, 'error');
     }
@@ -296,7 +295,7 @@
 
   wireTwoStepDangerButton(btnClearSync, 'Clear cloud sync', async () => {
     await syncEngine.clearSyncCloudData();
-    showBanner('Cleared ReGroupIni data from Firefox Sync cloud storage.', 'info');
+    showBanner('Cleared Groupir data from Firefox Sync cloud storage.', 'info');
     await refreshAll();
   });
 

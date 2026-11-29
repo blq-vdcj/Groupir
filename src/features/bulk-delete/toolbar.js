@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
+  const root = (globalThis.GroupHere = globalThis.GroupHere || {});
   const { el, svgIcon } = root.dom;
   const UI_ICONS = root.icons.UI;
   const sel = root.selectors;
@@ -34,7 +34,7 @@
             className: 'rgi-trigger-btn',
             attrs: {
               type: 'button',
-              title: 'ReGroupIni — Multi-select Recent conversations (Alt+Shift+S)',
+              title: 'Groupir — Multi-select Recent conversations (Alt+Shift+S)',
               'aria-pressed': 'false',
             },
             dataset: { rgiOwned: 'true' },
@@ -233,9 +233,8 @@
       const masterBox = el(
         'span',
         {
-          className: `rgi-checkbox rgi-checkbox-sm${
-            allSelected ? ' rgi-checked' : someSelected ? ' rgi-mixed' : ''
-          }`,
+          className: `rgi-checkbox rgi-checkbox-sm${allSelected ? ' rgi-checked' : someSelected ? ' rgi-mixed' : ''
+            }`,
           attrs: { 'aria-hidden': 'true' },
         },
         masterGlyph ? [masterGlyph] : []

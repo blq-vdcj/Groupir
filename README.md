@@ -1,8 +1,8 @@
 <div align="center">
-  <img src="icons/icon-96.png" alt="ReGroupIni Logo" width="84" height="84" />
-  <h1>ReGroupIni — Gemini Quality of Life</h1>
+  <img src="icons/icon-96.png" alt="Groupir Logo" width="84" height="84" />
+  <h1>Groupir — Gemini Quality of Life</h1>
   <p>
-    <strong>ReGroupIni</strong> turns Google Gemini (<code>gemini.google.com/app</code>) into a clean, organized workspace with Material 3 folders &amp; subfolders, auto-purge Trash, silent bulk delete, and native Firefox Sync — 100% private, zero data collection.
+    <strong>Groupir</strong> turns Google Gemini (<code>gemini.google.com/app</code>) into a clean, organized workspace with Material 3 folders &amp; subfolders, auto-purge Trash, silent bulk delete, and native Firefox Sync — 100% private, zero data collection.
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
@@ -19,7 +19,7 @@
 ### Full Control from the Toolbar Popup
 View live tab status (recent, pinned, folders, and Trash counts), toggle multi-select, create folders, open Trash, or adjust every setting and deletion pace directly from the Firefox toolbar popup.
 
-![ReGroupIni Toolbar Popup](docs/screenshots/05-toolbar-popup.jpg)
+![Groupir Toolbar Popup](docs/screenshots/05-toolbar-popup.jpg)
 
 ---
 
@@ -103,17 +103,17 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/regroupini-v0.6.3.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.6.3.zip manifest.json icons src
 ```
 
-Upload `dist/regroupini-v0.6.3.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.6.3.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
 
 ---
 
 ## Project Architecture
 
 ```text
-ReGroupIni/
+Groupir/
 ├── manifest.json                     # Firefox Manifest V3 (gecko >= 140, gecko_android >= 142)
 ├── LICENSE                           # MIT License
 ├── icons/                            # PNG icons (48, 96, 128)
