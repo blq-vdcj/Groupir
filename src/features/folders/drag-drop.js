@@ -9,12 +9,19 @@
   class FoldersDragDrop {
     constructor(controller) {
       this.ctrl = controller;
-      this.activeDrag = null;
 
       this._onDragStart = this._onDragStart.bind(this);
       this._onDragEnd = this._onDragEnd.bind(this);
       this._onDragOverRecent = this._onDragOverRecent.bind(this);
       this._onDropRecent = this._onDropRecent.bind(this);
+    }
+
+    get activeDrag() {
+      return root.activeDrag || null;
+    }
+
+    set activeDrag(val) {
+      root.activeDrag = val;
     }
 
     get store() {

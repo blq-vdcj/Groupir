@@ -17,7 +17,7 @@ Lightweight Firefox Manifest V3 extension adding **Quality of Life** features di
 - **New chat in folder/subfolder (`+`) & local default instructions**: opens a fresh `/app` chat, pre-fills local folder instructions (with automatic parent folder inheritance), and auto-files the new conversation upon creation (zero reliance on Gems).
 
 ### Trash & Configurable Auto-Purge (toggleable in popup)
-- **Safe reversible deletions**: deleted conversations and folders move instantly to **Trash** instead of being permanently wiped immediately.
+- **Safe reversible deletions**: deleted conversations and folders (including **Drag & Drop** directly onto **Trash**) move instantly to **Trash** instead of being permanently wiped immediately.
 - **Flexible auto-purge schedule**: choose **30 min**, **1 hour**, **1 day**, or **Manual only** — switchable anytime from the popup or right inside the Trash modal.
 - **1-click Restore & 2-step Empty Trash**: restore individual folders or conversations (back into their original folder if it exists, or into *Recent*), **Restore all**, or permanently purge with 2-step confirmation and stealth background progress.
 
@@ -37,10 +37,10 @@ Lightweight Firefox Manifest V3 extension adding **Quality of Life** features di
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/regroupini-v0.6.2.zip manifest.json icons src
+mkdir -p dist && zip -r dist/regroupini-v0.6.3.zip manifest.json icons src
 ```
 
-Upload `dist/regroupini-v0.6.2.zip` (containing only `manifest.json`, `icons/`, and `src/`) to Mozilla AMO.
+Upload `dist/regroupini-v0.6.3.zip` (containing only `manifest.json`, `icons/`, and `src/`) to Mozilla AMO.
 
 ## Project Architecture
 

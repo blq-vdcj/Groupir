@@ -46,6 +46,18 @@
   color: var(--rgi-text) !important;
 }
 
+:root.rgi-dragging-chat .rgi-trash-trigger {
+  border-style: dashed !important;
+  border-color: var(--rgi-danger) !important;
+}
+
+.rgi-trash-trigger.rgi-drop-target-hover {
+  background: var(--rgi-danger-soft) !important;
+  border-color: var(--rgi-danger) !important;
+  border-style: solid !important;
+  color: var(--rgi-danger) !important;
+}
+
 .rgi-trash-trigger.rgi-trash-nonempty {
   color: var(--rgi-text) !important;
 }
