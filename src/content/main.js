@@ -26,7 +26,7 @@
   }
 
   function applySettings(next) {
-    currentSettings = { ...root.settings.DEFAULTS, ...next };
+    currentSettings = root.settings.sanitize(next);
     setDebug(currentSettings.debugLogs);
     if (trash) {
       trash.updateSettings(currentSettings);
@@ -53,7 +53,10 @@
     const api = root.extApi;
     if (!api || !api.runtime || !api.runtime.onMessage) return;
 
-    api.runtime.onMessage.addListener((message) => {
+    api.runtime.onMessage.addListener((message, sender) => {
+      if (sender && api.runtime.id && sender.id && sender.id !== api.runtime.id) {
+        return undefined;
+      }
       if (!message || typeof message !== 'object') return undefined;
 
       switch (message.type) {

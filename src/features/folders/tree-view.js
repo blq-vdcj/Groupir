@@ -213,7 +213,7 @@
         }
       });
       headerEl.addEventListener('drop', (e) => {
-        if (!this.activeDrag || this.activeDrag.kind !== 'folder') return;
+        if (!e.isTrusted || !this.activeDrag || this.activeDrag.kind !== 'folder') return;
         e.preventDefault();
         e.stopPropagation();
         headerEl.classList.remove('rgi-drop-target-hover');
@@ -583,7 +583,7 @@
         }
       });
       rowEl.addEventListener('drop', (e) => {
-        if (!this.activeDrag || inSelectionMode) return;
+        if (!e.isTrusted || !this.activeDrag || inSelectionMode) return;
         e.preventDefault();
         e.stopPropagation();
         rowEl.classList.remove('rgi-drop-target-hover');
@@ -611,7 +611,7 @@
     }
 
     _onDragStart(event) {
-      if (!this.ctrl.isEnabled() || root.features?.bulkDelete?.selectionMode) return;
+      if (!event.isTrusted || !this.ctrl.isEnabled() || root.features?.bulkDelete?.selectionMode) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
 
@@ -691,7 +691,7 @@
     }
 
     _onDropRecent(event) {
-      if (!this.activeDrag || this.activeDrag.kind !== 'chat' || !this.activeDrag.fromFolderId) return;
+      if (!event.isTrusted || !this.activeDrag || this.activeDrag.kind !== 'chat' || !this.activeDrag.fromFolderId) return;
       const target = event.target;
       if (!(target instanceof Element) || target.closest('.rgi-folders-section')) return;
       if (!target.closest('conversations-list, [data-test-id="all-conversations"], .conversations-container')) {

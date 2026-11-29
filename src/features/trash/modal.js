@@ -12,7 +12,17 @@
       this.ctrl = controller;
       this.modalEl = null;
       this.countdownInterval = null;
+      this.confirmingEmpty = false;
+      this.confirmEmptyTimer = null;
       this._onKeyDown = this._onKeyDown.bind(this);
+    }
+
+    _resetEmptyConfirm() {
+      this.confirmingEmpty = false;
+      if (this.confirmEmptyTimer) {
+        clearTimeout(this.confirmEmptyTimer);
+        this.confirmEmptyTimer = null;
+      }
     }
 
     isOpen() {
@@ -60,6 +70,7 @@
 
     close() {
       document.removeEventListener('keydown', this._onKeyDown, true);
+      this._resetEmptyConfirm();
       if (this.countdownInterval) {
         clearInterval(this.countdownInterval);
         this.countdownInterval = null;
@@ -71,6 +82,7 @@
     }
 
     _onKeyDown(event) {
+      if (!event.isTrusted) return;
       if (event.key === 'Escape' && this.isOpen() && !this.ctrl.isPurging) {
         event.preventDefault();
         this.close();
@@ -366,16 +378,37 @@
             'button',
             {
               className: 'rgi-btn rgi-btn-danger',
-              attrs: { type: 'button' },
+              attrs: {
+                type: 'button',
+                title: this.confirmingEmpty
+                  ? 'Click again to permanently delete all items in Trash'
+                  : 'Empty trash permanently',
+              },
               events: {
-                click: () =>
+                click: () => {
+                  if (!this.confirmingEmpty) {
+                    this.confirmingEmpty = true;
+                    this.confirmEmptyTimer = setTimeout(() => {
+                      this._resetEmptyConfirm();
+                      if (this.isOpen() && !this.ctrl.isPurging) this.render();
+                    }, 5000);
+                    this.render();
+                    return;
+                  }
+                  this._resetEmptyConfirm();
                   this.ctrl.purgeItems({
                     folderIds: st.folders.map((f) => f.id),
                     convKeys: st.conversations.map((c) => c.key),
-                  }),
+                  });
+                },
               },
             },
-            [svgIcon(UI_ICONS.trash, 15), el('span', { text: `Empty trash (${total})` })]
+            [
+              svgIcon(UI_ICONS.trash, 15),
+              el('span', {
+                text: this.confirmingEmpty ? `Confirm purge (${total})?` : `Empty trash (${total})`,
+              }),
+            ]
           )
         );
       }

@@ -24,10 +24,13 @@
   const optSidebarTrigger = document.getElementById('opt-sidebar-trigger');
   const optDelay = document.getElementById('opt-delay');
   const optDebug = document.getElementById('opt-debug');
+  const btnClearData = document.getElementById('btn-clear-data');
 
   let activeTab = null;
   let currentStatus = null;
   let secondaryMode = null;
+  let clearConfirmTimer = null;
+  let confirmingClear = false;
 
   function setStatus(state, text, meta = '') {
     statusDot.className = `status-dot${state ? ` ${state}` : ''}`;
@@ -97,7 +100,7 @@
   async function refreshTabStatus() {
     activeTab = await queryActiveTab();
     const url = activeTab?.url || '';
-    const isGemini = /^https:\/\/gemini\.google\.com\//i.test(url);
+    const isGemini = /^https:\/\/gemini\.google\.com\/($|(?:u\/\d+\/)?app(?:[/?#]|$))/i.test(url);
 
     if (!isGemini) {
       setStatus(
@@ -262,6 +265,44 @@
   optSidebarTrigger.addEventListener('change', handleSettingChange);
   optDelay.addEventListener('change', handleSettingChange);
   optDebug.addEventListener('change', handleSettingChange);
+
+  function resetClearConfirm() {
+    confirmingClear = false;
+    if (clearConfirmTimer) {
+      clearTimeout(clearConfirmTimer);
+      clearConfirmTimer = null;
+    }
+    btnClearData.classList.remove('is-confirming');
+    btnClearData.textContent = 'Clear';
+  }
+
+  btnClearData.addEventListener('click', async () => {
+    if (!confirmingClear) {
+      confirmingClear = true;
+      btnClearData.classList.add('is-confirming');
+      btnClearData.textContent = 'Confirm?';
+      clearConfirmTimer = setTimeout(resetClearConfirm, 4000);
+      return;
+    }
+    resetClearConfirm();
+    btnClearData.disabled = true;
+    try {
+      await api.storage.local.remove([
+        'regroupini_folders_v1',
+        'regroupini_trash_v1',
+        'regroupini_pending_chat_v1',
+      ]);
+      btnClearData.textContent = 'Cleared';
+      setTimeout(() => {
+        btnClearData.textContent = 'Clear';
+        btnClearData.disabled = false;
+      }, 1500);
+      await refreshTabStatus();
+    } catch {
+      btnClearData.disabled = false;
+      btnClearData.textContent = 'Clear';
+    }
+  });
 
   (async () => {
     await loadSettingsUI();

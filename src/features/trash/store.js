@@ -2,7 +2,13 @@
   'use strict';
 
   const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
-  const { canonicalKey, log } = root.dom;
+  const { canonicalKey, isSafeKey, createSafeMap, log } = root.dom;
+  const {
+    FOLDER_COLORS,
+    sanitizeHexColor,
+    sanitizeBadgeStyle,
+    sanitizeIconValue,
+  } = root.icons;
   const sel = root.selectors;
 
   const TRASH_STORAGE_KEY = 'regroupini_trash_v1';
@@ -27,15 +33,15 @@
       for (const f of raw.folders) {
         if (!f || typeof f !== 'object' || !f.id || !f.name) continue;
         const id = String(f.id);
-        if (seenFolders.has(id)) continue;
+        if (!isSafeKey(id) || seenFolders.has(id)) continue;
         seenFolders.add(id);
         base.folders.push({
           id,
-          parentId: f.parentId ? String(f.parentId) : null,
+          parentId: f.parentId && isSafeKey(String(f.parentId)) ? String(f.parentId) : null,
           name: String(f.name).trim().slice(0, 60),
-          icon: typeof f.icon === 'string' ? f.icon : '',
-          badgeStyle: typeof f.badgeStyle === 'string' ? f.badgeStyle : 'filled',
-          color: typeof f.color === 'string' ? f.color : '#2e75cc',
+          icon: typeof f.icon === 'string' ? sanitizeIconValue(f.icon) : '',
+          badgeStyle: sanitizeBadgeStyle(f.badgeStyle, 'filled'),
+          color: sanitizeHexColor(f.color, FOLDER_COLORS[0].hex),
           instructions: typeof f.instructions === 'string' ? f.instructions.slice(0, 4000) : '',
           collapsed: Boolean(f.collapsed),
           createdAt: Number(f.createdAt) || Date.now(),
@@ -57,9 +63,9 @@
           id: String(c.id || `href:${rawId}`),
           rawId,
           title: String(c.title || 'Untitled conversation').trim() || 'Untitled conversation',
-          url: typeof c.url === 'string' ? c.url : sel.buildConversationUrl(rawId),
-          originalFolderId: c.originalFolderId ? String(c.originalFolderId) : null,
-          originalFolderName: c.originalFolderName ? String(c.originalFolderName) : null,
+          url: sel.buildConversationUrl(rawId),
+          originalFolderId: c.originalFolderId && isSafeKey(String(c.originalFolderId)) ? String(c.originalFolderId) : null,
+          originalFolderName: c.originalFolderName ? String(c.originalFolderName).slice(0, 180) : null,
           trashedAt: Number(c.trashedAt) || Date.now(),
         });
       }
@@ -82,7 +88,7 @@
 
   class TrashStore {
     constructor() {
-      this.allAccountsTrash = {};
+      this.allAccountsTrash = createSafeMap();
     }
 
     get accountKey() {
@@ -109,21 +115,24 @@
     async load() {
       const api = root.extApi;
       if (!api || !api.storage || !api.storage.local) {
-        this.allAccountsTrash = { [this.accountKey]: emptyAccountTrash() };
+        const init = createSafeMap();
+        init[this.accountKey] = emptyAccountTrash();
+        this.allAccountsTrash = init;
         return;
       }
       try {
         const res = await api.storage.local.get(TRASH_STORAGE_KEY);
         const raw = res ? res[TRASH_STORAGE_KEY] : null;
         const accounts = raw && typeof raw === 'object' && raw.accounts ? raw.accounts : {};
-        const next = {};
+        const next = createSafeMap();
         for (const [accKey, accState] of Object.entries(accounts)) {
+          if (!isSafeKey(accKey)) continue;
           next[accKey] = sanitizeAccountTrash(accState);
         }
         this.allAccountsTrash = next;
       } catch (err) {
         log('warn', 'Failed to load trash store:', err);
-        this.allAccountsTrash = {};
+        this.allAccountsTrash = createSafeMap();
       }
     }
 
@@ -147,8 +156,9 @@
         if (!Object.prototype.hasOwnProperty.call(changes, TRASH_STORAGE_KEY)) return;
         const raw = changes[TRASH_STORAGE_KEY].newValue;
         const accounts = raw && typeof raw === 'object' && raw.accounts ? raw.accounts : {};
-        const next = {};
+        const next = createSafeMap();
         for (const [accKey, accState] of Object.entries(accounts)) {
+          if (!isSafeKey(accKey)) continue;
           next[accKey] = sanitizeAccountTrash(accState);
         }
         this.allAccountsTrash = next;
@@ -163,16 +173,16 @@
 
       let addedFolders = 0;
       for (const f of folders) {
-        if (!f || !f.id || existingFolderIds.has(f.id)) continue;
+        if (!f || !f.id || !isSafeKey(String(f.id)) || existingFolderIds.has(f.id)) continue;
         existingFolderIds.add(f.id);
         this.state.folders.unshift({
-          id: f.id,
-          parentId: f.parentId || null,
-          name: f.name,
-          icon: f.icon || '',
-          badgeStyle: f.badgeStyle || 'filled',
-          color: f.color || '#2e75cc',
-          instructions: f.instructions || '',
+          id: String(f.id),
+          parentId: f.parentId && isSafeKey(String(f.parentId)) ? String(f.parentId) : null,
+          name: String(f.name || 'Folder').trim().slice(0, 60),
+          icon: sanitizeIconValue(f.icon || ''),
+          badgeStyle: sanitizeBadgeStyle(f.badgeStyle, 'filled'),
+          color: sanitizeHexColor(f.color, FOLDER_COLORS[0].hex),
+          instructions: typeof f.instructions === 'string' ? f.instructions.slice(0, 4000) : '',
           collapsed: Boolean(f.collapsed),
           createdAt: Number(f.createdAt) || now,
           trashedAt: now,
@@ -191,7 +201,7 @@
           id: c.id || `href:${rawId}`,
           rawId,
           title: (c.title && c.title.trim()) || 'Untitled conversation',
-          url: c.url || sel.buildConversationUrl(rawId),
+          url: sel.buildConversationUrl(rawId),
           originalFolderId: c.originalFolderId || null,
           originalFolderName: c.originalFolderName || null,
           trashedAt: now,

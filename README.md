@@ -33,10 +33,10 @@ Lightweight Firefox Manifest V3 extension adding **Quality of Life** features di
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/regroupini-v0.5.1.zip manifest.json icons src
+mkdir -p dist && zip -r dist/regroupini-v0.5.2.zip manifest.json icons src
 ```
 
-Upload `dist/regroupini-v0.5.1.zip` (containing only `manifest.json`, `icons/`, and `src/`) to Mozilla AMO.
+Upload `dist/regroupini-v0.5.2.zip` (containing only `manifest.json`, `icons/`, and `src/`) to Mozilla AMO.
 
 ## Project Architecture
 

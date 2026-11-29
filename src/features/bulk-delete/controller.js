@@ -350,7 +350,7 @@
     }
 
     _onDocumentMouseDownCapture(event) {
-      if (!this.selectionMode || this.isDeleting || event.button !== 0) return;
+      if (!event.isTrusted || !this.selectionMode || this.isDeleting || event.button !== 0) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       if (
@@ -366,7 +366,7 @@
     }
 
     _onDocumentDragStartCapture(event) {
-      if (!this.selectionMode || this.isDeleting) return;
+      if (!event.isTrusted || !this.selectionMode || this.isDeleting) return;
       const target = event.target;
       if (target instanceof Element && target.closest('.rgi-row-selectable[data-rgi-conv-id]')) {
         event.preventDefault();
@@ -376,6 +376,7 @@
     _onDocumentClickCapture(event) {
       if (!this.selectionMode) return;
       if (this.isDeleting && !event.isTrusted) return;
+      if (!event.isTrusted) return;
 
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -394,6 +395,7 @@
     }
 
     _onKeyDown(event) {
+      if (!event.isTrusted) return;
       if (event.key === 'Escape') {
         if (this.modalEl && this.modalEl.isConnected) {
           event.preventDefault();

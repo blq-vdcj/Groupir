@@ -29,12 +29,29 @@
       .toLowerCase();
   }
 
+  const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+  const SAFE_CONV_KEY_RE = /^[a-zA-Z0-9_:-]{1,128}$/;
+
+  function isSafeKey(key) {
+    return typeof key === 'string' && key.length > 0 && !FORBIDDEN_KEYS.has(key);
+  }
+
+  function createSafeMap() {
+    return Object.create(null);
+  }
+
   // Normalize conversation IDs across href:<id>, jslog:c_<id>, attr:<id>, and raw <id>
   function canonicalKey(convIdOrRaw) {
     if (!convIdOrRaw) return '';
     const str = String(convIdOrRaw).trim();
-    if (str.startsWith('dom:')) return str;
-    return str.replace(/^(href:|jslog:c_|jslog:|attr:)/, '').replace(/^c_/, '');
+    if (!str) return '';
+    const normalized = str.startsWith('dom:')
+      ? str
+      : str.replace(/^(href:|jslog:c_|jslog:|attr:)/, '').replace(/^c_/, '');
+    if (!isSafeKey(normalized) || !SAFE_CONV_KEY_RE.test(normalized)) {
+      return '';
+    }
+    return normalized;
   }
 
   function el(tag, options = {}, children = []) {
@@ -252,6 +269,8 @@
     log,
     sleep,
     normalizeText,
+    isSafeKey,
+    createSafeMap,
     canonicalKey,
     el,
     svgIcon,

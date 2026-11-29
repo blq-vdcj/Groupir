@@ -3,7 +3,14 @@
 
   const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
   const { el, svgIcon } = root.dom;
-  const { UI: UI_ICONS, FOLDER_COLORS, VECTOR_ICON_MAP } = root.icons;
+  const {
+    UI: UI_ICONS,
+    FOLDER_COLORS,
+    VECTOR_ICON_MAP,
+    sanitizeHexColor,
+    sanitizeBadgeStyle,
+    sanitizeIconValue,
+  } = root.icons;
 
   function folderInitial(name) {
     const trimmed = String(name || '').trim();
@@ -13,9 +20,9 @@
 
   // Notion-style folder badge: supports Filled / Soft / Outline x Auto Initial / Vector SVG / Emoji
   function buildFolderBadge(folder, depth = 0, size = 'sm') {
-    const iconVal = folder.icon || '';
-    const color = folder.color || FOLDER_COLORS[0].hex;
-    const styleMode = folder.badgeStyle || 'filled';
+    const iconVal = sanitizeIconValue(folder.icon || '');
+    const color = sanitizeHexColor(folder.color, FOLDER_COLORS[0].hex);
+    const styleMode = sanitizeBadgeStyle(folder.badgeStyle, 'filled');
     const isLarge = size === 'lg';
     const svgSize = isLarge ? 18 : 12;
 

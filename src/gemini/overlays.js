@@ -26,6 +26,9 @@
   const CONFIRM_DELETE_RE =
     /^(supprimer|delete|confirmer|confirm|oui|yes|löschen|eliminar|elimina|excluir|削除|删除|삭제)$/i;
 
+  const DELETE_DIALOG_CONTEXT_RE =
+    /(supprimer|effacer|delete|remove|löschen|eliminar|elimina|excluir|verwijderen|usuń|удалить|削除|删除|삭제)/i;
+
   const CANCEL_BUTTON_RE =
     /^(annuler|cancel|fermer|close|non|no|abbrechen|cancelar|annulla|キャンセル|取消)$/i;
 
@@ -103,8 +106,9 @@
     return dialogs;
   }
 
-  function findConfirmDeleteButton() {
-    const dialogs = getOpenGeminiDialogs();
+  function findConfirmDeleteButton(options = {}) {
+    const { ignoredDialogs = null } = options;
+    const dialogs = getOpenGeminiDialogs().filter((d) => !ignoredDialogs || !ignoredDialogs.has(d));
     if (dialogs.length === 0) return null;
 
     for (const dialog of dialogs) {
@@ -125,12 +129,16 @@
         if (CONFIRM_DELETE_RE.test(txt)) return btn;
       }
 
+      // Only allow 2-button fallback when the dialog text explicitly mentions deletion
       if (buttons.length === 2) {
-        const nonCancel = buttons.filter((btn) => {
-          const txt = normalizeText(extractCleanText(btn) || btn.textContent);
-          return btn.getAttribute('data-test-id') !== 'cancel-button' && !CANCEL_BUTTON_RE.test(txt);
-        });
-        if (nonCancel.length === 1) return nonCancel[0];
+        const dialogText = normalizeText(dialog.textContent || '');
+        if (DELETE_DIALOG_CONTEXT_RE.test(dialogText)) {
+          const nonCancel = buttons.filter((btn) => {
+            const txt = normalizeText(extractCleanText(btn) || btn.textContent);
+            return btn.getAttribute('data-test-id') !== 'cancel-button' && !CANCEL_BUTTON_RE.test(txt);
+          });
+          if (nonCancel.length === 1) return nonCancel[0];
+        }
       }
     }
 

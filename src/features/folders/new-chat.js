@@ -7,8 +7,11 @@
   const sel = root.selectors;
   const { buildFolderBadge } = root.folders;
 
-  const PENDING_SESSION_KEY = 'rgi_pending_folder_v1';
+  // Stored in isolated extension storage (never exposed to gemini.google.com page scripts)
+  const PENDING_STORAGE_KEY = 'regroupini_pending_chat_v1';
+  const LEGACY_SESSION_KEY = 'rgi_pending_folder_v1';
   const PENDING_MAX_AGE_MS = 30 * 60 * 1000;
+  const MAX_KNOWN_KEYS = 5000;
 
   class FolderNewChatManager {
     constructor(controller) {
@@ -28,11 +31,19 @@
       return this.pending ? this.pending.folderId : null;
     }
 
-    init() {
+    async init() {
       document.addEventListener('click', this._onClickExistingRecent, true);
+
+      // Scrub any legacy key from page-shared sessionStorage
+      try {
+        sessionStorage.removeItem(LEGACY_SESSION_KEY);
+      } catch {
+        // Ignore restricted storage contexts
+      }
+
       if (!this.ctrl.isEnabled()) return;
 
-      const restored = this._loadFromSession();
+      const restored = await this._loadPending();
       if (restored) {
         this.pending = restored;
         this._startWatcher();
@@ -44,36 +55,55 @@
       }
     }
 
-    _loadFromSession() {
+    async _loadPending() {
+      const api = root.extApi;
+      if (!api || !api.storage || !api.storage.local) return null;
       try {
-        const raw = sessionStorage.getItem(PENDING_SESSION_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || parsed.accountKey !== this.store.accountKey) return null;
-        if (Date.now() - (Number(parsed.startedAt) || 0) > PENDING_MAX_AGE_MS) {
-          sessionStorage.removeItem(PENDING_SESSION_KEY);
+        const res = await api.storage.local.get(PENDING_STORAGE_KEY);
+        const parsed = res ? res[PENDING_STORAGE_KEY] : null;
+        if (!parsed || typeof parsed !== 'object') return null;
+
+        const startedAt = Number(parsed.startedAt);
+        const expired = !Number.isFinite(startedAt) || Date.now() - startedAt > PENDING_MAX_AGE_MS;
+        if (expired) {
+          await api.storage.local.remove(PENDING_STORAGE_KEY);
           return null;
         }
-        if (!this.store.getFolderById(parsed.folderId)) {
-          sessionStorage.removeItem(PENDING_SESSION_KEY);
+        if (parsed.accountKey !== this.store.accountKey) return null;
+
+        const folderId = typeof parsed.folderId === 'string' ? parsed.folderId : '';
+        if (!folderId || !this.store.getFolderById(folderId)) {
+          await api.storage.local.remove(PENDING_STORAGE_KEY);
           return null;
         }
-        return parsed;
+
+        const rawKeys = Array.isArray(parsed.knownKeys) ? parsed.knownKeys.slice(0, MAX_KNOWN_KEYS) : [];
+        const knownKeys = rawKeys.map(canonicalKey).filter(Boolean);
+
+        return {
+          accountKey: this.store.accountKey,
+          folderId,
+          startedAt,
+          knownKeys,
+          instructionsApplied: Boolean(parsed.instructionsApplied),
+        };
       } catch {
         return null;
       }
     }
 
-    _saveToSession(pending) {
+    async _savePending(pending) {
       this.pending = pending;
+      const api = root.extApi;
+      if (!api || !api.storage || !api.storage.local) return;
       try {
         if (pending) {
-          sessionStorage.setItem(PENDING_SESSION_KEY, JSON.stringify(pending));
+          await api.storage.local.set({ [PENDING_STORAGE_KEY]: pending });
         } else {
-          sessionStorage.removeItem(PENDING_SESSION_KEY);
+          await api.storage.local.remove(PENDING_STORAGE_KEY);
         }
       } catch {
-        // Ignore sessionStorage restrictions
+        // Ignore storage write errors in restricted contexts
       }
     }
 
@@ -83,16 +113,22 @@
 
       const knownKeys = new Set(Object.keys(this.store.state.items));
       const allLive = sel.getConversations({ excludePinned: false, includeHiddenByFolders: true });
-      for (const c of allLive) knownKeys.add(canonicalKey(c.id));
+      for (const c of allLive) {
+        const k = canonicalKey(c.id);
+        if (k) knownKeys.add(k);
+      }
 
       const curInfo = sel.getCurrentConversationInfo();
-      if (curInfo) knownKeys.add(canonicalKey(curInfo.id));
+      if (curInfo) {
+        const k = canonicalKey(curInfo.id);
+        if (k) knownKeys.add(k);
+      }
 
-      this._saveToSession({
+      await this._savePending({
         accountKey: this.store.accountKey,
         folderId: folder.id,
         startedAt: Date.now(),
-        knownKeys: Array.from(knownKeys),
+        knownKeys: Array.from(knownKeys).slice(0, MAX_KNOWN_KEYS),
         instructionsApplied: false,
       });
       this._startWatcher();
@@ -140,7 +176,7 @@
       const inserted = sel.insertTextIntoPromptEditor(editor, effective.text);
       if (inserted && this.pending && this.pending.folderId === folderId) {
         this.pending.instructionsApplied = true;
-        this._saveToSession(this.pending);
+        await this._savePending(this.pending);
       }
     }
 
@@ -168,7 +204,7 @@
 
     cancel() {
       this._stopWatcher();
-      this._saveToSession(null);
+      this._savePending(null);
       this.removePill();
       this.ctrl.renderSection();
     }
@@ -185,6 +221,7 @@
       if (!currentInfo) return;
 
       const key = canonicalKey(currentInfo.id);
+      if (!key) return;
       const known = new Set(this.pending.knownKeys || []);
       if (known.has(key)) {
         this.cancel();
@@ -275,7 +312,7 @@
     }
 
     _onClickExistingRecent(event) {
-      if (!this.pending) return;
+      if (!event.isTrusted || !this.pending) return;
       if (root.features?.bulkDelete?.selectionMode) return;
       const target = event.target;
       if (!(target instanceof Element)) return;

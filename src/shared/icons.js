@@ -87,6 +87,26 @@
   ];
 
   const VECTOR_ICON_MAP = new Map(VECTOR_ICONS.map((v) => [v.id, v.path]));
+  const VALID_BADGE_STYLES = new Set(BADGE_STYLES.map((b) => b.id));
+  const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
+
+  function sanitizeHexColor(value, fallback = FOLDER_COLORS[0].hex) {
+    return typeof value === 'string' && HEX_COLOR_RE.test(value) ? value : fallback;
+  }
+
+  function sanitizeBadgeStyle(value, fallback = 'filled') {
+    return typeof value === 'string' && VALID_BADGE_STYLES.has(value) ? value : fallback;
+  }
+
+  function sanitizeIconValue(str) {
+    const trimmed = String(str || '').trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('svg:')) {
+      const key = trimmed.slice(4);
+      return VECTOR_ICON_MAP.has(key) ? `svg:${key}` : '';
+    }
+    return Array.from(trimmed).slice(0, 2).join('');
+  }
 
   root.icons = {
     UI: UI_ICONS,
@@ -95,5 +115,8 @@
     QUICK_EMOJIS,
     VECTOR_ICONS,
     VECTOR_ICON_MAP,
+    sanitizeHexColor,
+    sanitizeBadgeStyle,
+    sanitizeIconValue,
   };
 })();

@@ -57,10 +57,16 @@
     }
   }
 
+  const SAFE_RAW_ID_RE = /^[a-zA-Z0-9_-]{4,128}$/;
+
   function buildConversationUrl(rawId, urlString = window.location.href) {
-    if (!rawId) return `${getAccountPrefix(urlString)}/app`;
-    const clean = String(rawId).replace(/^c_/, '');
-    return `${getAccountPrefix(urlString)}/app/${clean}`;
+    const prefix = getAccountPrefix(urlString);
+    if (!rawId) return `${prefix}/app`;
+    const clean = String(rawId).trim().replace(/^c_/, '');
+    if (!SAFE_RAW_ID_RE.test(clean)) {
+      return `${prefix}/app`;
+    }
+    return `${prefix}/app/${clean}`;
   }
 
   function getMatIconName(iconEl) {

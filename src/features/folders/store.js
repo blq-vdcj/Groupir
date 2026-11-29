@@ -2,8 +2,13 @@
   'use strict';
 
   const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
-  const { canonicalKey, log } = root.dom;
-  const { FOLDER_COLORS, BADGE_STYLES, VECTOR_ICON_MAP } = root.icons;
+  const { canonicalKey, isSafeKey, createSafeMap, log } = root.dom;
+  const {
+    FOLDER_COLORS,
+    sanitizeHexColor,
+    sanitizeBadgeStyle,
+    sanitizeIconValue,
+  } = root.icons;
   const sel = root.selectors;
 
   const FOLDERS_STORAGE_KEY = 'regroupini_folders_v1';
@@ -13,18 +18,8 @@
     return `fld_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
   }
 
-  function sanitizeIconValue(str) {
-    const trimmed = String(str || '').trim();
-    if (!trimmed) return '';
-    if (trimmed.startsWith('svg:')) {
-      const key = trimmed.slice(4);
-      return VECTOR_ICON_MAP.has(key) ? `svg:${key}` : '';
-    }
-    return Array.from(trimmed).slice(0, 2).join('');
-  }
-
   function emptyAccountState() {
-    return { sectionCollapsed: false, folders: [], items: {} };
+    return { sectionCollapsed: false, folders: [], items: createSafeMap() };
   }
 
   function sanitizeAccountState(raw) {
@@ -32,24 +27,20 @@
     if (!raw || typeof raw !== 'object') return base;
     base.sectionCollapsed = Boolean(raw.sectionCollapsed);
 
-    const validBadgeStyles = new Set(BADGE_STYLES.map((b) => b.id));
     const byId = new Map();
 
     if (Array.isArray(raw.folders)) {
       for (const f of raw.folders) {
         if (!f || typeof f !== 'object' || !f.id || !f.name) continue;
         const id = String(f.id);
-        if (byId.has(id)) continue;
+        if (!isSafeKey(id) || byId.has(id)) continue;
         const folder = {
           id,
           parentId: f.parentId ? String(f.parentId) : null,
           name: String(f.name).trim().slice(0, 60),
           icon: typeof f.icon === 'string' ? sanitizeIconValue(f.icon) : '',
-          badgeStyle: validBadgeStyles.has(f.badgeStyle) ? f.badgeStyle : 'filled',
-          color:
-            typeof f.color === 'string' && /^#[0-9a-f]{6}$/i.test(f.color)
-              ? f.color
-              : FOLDER_COLORS[0].hex,
+          badgeStyle: sanitizeBadgeStyle(f.badgeStyle, 'filled'),
+          color: sanitizeHexColor(f.color, FOLDER_COLORS[0].hex),
           instructions: typeof f.instructions === 'string' ? f.instructions.slice(0, 4000) : '',
           collapsed: Boolean(f.collapsed),
           createdAt: Number(f.createdAt) || Date.now(),
@@ -85,13 +76,14 @@
         if (!item || typeof item !== 'object' || !byId.has(item.folderId)) continue;
         const key = canonicalKey(k);
         if (!key) continue;
+        const rawId = String(item.rawId || key).replace(/^c_/, '');
         base.items[key] = {
           key,
-          id: String(item.id || `href:${key}`),
-          rawId: String(item.rawId || key),
+          id: String(item.id || `href:${rawId}`),
+          rawId,
           folderId: String(item.folderId),
           title: String(item.title || 'Untitled conversation').trim() || 'Untitled conversation',
-          url: typeof item.url === 'string' ? item.url : sel.buildConversationUrl(key),
+          url: sel.buildConversationUrl(rawId),
           addedAt: Number(item.addedAt) || Date.now(),
         };
       }
@@ -102,7 +94,7 @@
 
   class FoldersStore {
     constructor() {
-      this.allAccountsData = {};
+      this.allAccountsData = createSafeMap();
     }
 
     get accountKey() {
@@ -122,21 +114,24 @@
     async load() {
       const api = root.extApi;
       if (!api || !api.storage || !api.storage.local) {
-        this.allAccountsData = { [this.accountKey]: emptyAccountState() };
+        const init = createSafeMap();
+        init[this.accountKey] = emptyAccountState();
+        this.allAccountsData = init;
         return;
       }
       try {
         const res = await api.storage.local.get(FOLDERS_STORAGE_KEY);
         const raw = res ? res[FOLDERS_STORAGE_KEY] : null;
         const accounts = raw && typeof raw === 'object' && raw.accounts ? raw.accounts : {};
-        const next = {};
+        const next = createSafeMap();
         for (const [accKey, accState] of Object.entries(accounts)) {
+          if (!isSafeKey(accKey)) continue;
           next[accKey] = sanitizeAccountState(accState);
         }
         this.allAccountsData = next;
       } catch (err) {
         log('warn', 'Failed to load folders store:', err);
-        this.allAccountsData = {};
+        this.allAccountsData = createSafeMap();
       }
     }
 
@@ -160,8 +155,9 @@
         if (!Object.prototype.hasOwnProperty.call(changes, FOLDERS_STORAGE_KEY)) return;
         const raw = changes[FOLDERS_STORAGE_KEY].newValue;
         const accounts = raw && typeof raw === 'object' && raw.accounts ? raw.accounts : {};
-        const next = {};
+        const next = createSafeMap();
         for (const [accKey, accState] of Object.entries(accounts)) {
+          if (!isSafeKey(accKey)) continue;
           next[accKey] = sanitizeAccountState(accState);
         }
         this.allAccountsData = next;
@@ -313,14 +309,18 @@
 
     upsertFolder(existingFolder, { name, icon, badgeStyle, color, instructions, parentId }) {
       const trimmedIcon = sanitizeIconValue(icon);
+      const safeBadgeStyle = sanitizeBadgeStyle(badgeStyle, 'filled');
+      const safeColor = sanitizeHexColor(color, FOLDER_COLORS[0].hex);
+      const safeName = String(name || '').trim().slice(0, 60);
+      const safeInst = String(instructions || '').slice(0, 4000);
       let savedFolder;
 
       if (existingFolder) {
-        existingFolder.name = name;
+        existingFolder.name = safeName;
         existingFolder.icon = trimmedIcon;
-        existingFolder.badgeStyle = badgeStyle;
-        existingFolder.color = color;
-        existingFolder.instructions = instructions;
+        existingFolder.badgeStyle = safeBadgeStyle;
+        existingFolder.color = safeColor;
+        existingFolder.instructions = safeInst;
         if (parentId !== (existingFolder.parentId || null) && this.canMoveFolderUnder(existingFolder.id, parentId)) {
           existingFolder.parentId = parentId;
         }
@@ -329,11 +329,11 @@
         savedFolder = {
           id: generateFolderId(),
           parentId,
-          name,
+          name: safeName,
           icon: trimmedIcon,
-          badgeStyle,
-          color,
-          instructions,
+          badgeStyle: safeBadgeStyle,
+          color: safeColor,
+          instructions: safeInst,
           collapsed: false,
           createdAt: Date.now(),
         };
@@ -346,7 +346,7 @@
     }
 
     restoreFolder(folderObj) {
-      if (!folderObj || !folderObj.id) return false;
+      if (!folderObj || !folderObj.id || !isSafeKey(String(folderObj.id))) return false;
       if (this.getFolderById(folderObj.id)) return true;
 
       let parentId = folderObj.parentId || null;
@@ -357,13 +357,13 @@
       }
 
       this.state.folders.push({
-        id: folderObj.id,
+        id: String(folderObj.id),
         parentId,
-        name: folderObj.name,
-        icon: folderObj.icon || '',
-        badgeStyle: folderObj.badgeStyle || 'filled',
-        color: folderObj.color || FOLDER_COLORS[0].hex,
-        instructions: folderObj.instructions || '',
+        name: String(folderObj.name || 'Folder').trim().slice(0, 60),
+        icon: sanitizeIconValue(folderObj.icon || ''),
+        badgeStyle: sanitizeBadgeStyle(folderObj.badgeStyle, 'filled'),
+        color: sanitizeHexColor(folderObj.color, FOLDER_COLORS[0].hex),
+        instructions: typeof folderObj.instructions === 'string' ? folderObj.instructions.slice(0, 4000) : '',
         collapsed: false,
         createdAt: Number(folderObj.createdAt) || Date.now(),
       });
@@ -388,7 +388,7 @@
           rawId,
           folderId: folder.id,
           title: (conv.title && conv.title.trim()) || 'Untitled conversation',
-          url: conv.url || sel.buildConversationUrl(rawId),
+          url: sel.buildConversationUrl(rawId),
           addedAt: now + count,
         };
         count += 1;

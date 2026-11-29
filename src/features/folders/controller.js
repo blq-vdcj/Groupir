@@ -133,7 +133,7 @@
         this.observer.observe(document.body, { childList: true, subtree: true });
       }
 
-      this.newChat.init();
+      await this.newChat.init();
       syncTheme();
       this.syncUI();
       log('debug', 'FoldersFeature initialized');
@@ -383,6 +383,7 @@
     }
 
     _onKeyDown(event) {
+      if (!event.isTrusted) return;
       if (event.key === 'Escape' && this.modalEl && this.modalEl.isConnected) {
         event.preventDefault();
         this.closeModal();

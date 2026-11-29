@@ -183,12 +183,13 @@
         };
       }
 
+      const dialogsBeforeClick = new Set(sel.getOpenGeminiDialogs());
       robustClick(deleteItem);
 
-      // Wait for either the confirmation dialog button OR immediate deletion
+      // Wait for either a newly opened delete confirmation dialog OR immediate deletion
       const confirmOrGone = await waitFor(
         () => {
-          const confirmBtn = sel.findConfirmDeleteButton();
+          const confirmBtn = sel.findConfirmDeleteButton({ ignoredDialogs: dialogsBeforeClick });
           if (confirmBtn) return { type: 'confirm', btn: confirmBtn };
           if (
             !rowEl.isConnected &&
@@ -245,7 +246,8 @@
 
       return { ok: true };
     } catch (err) {
-      log('error', 'Error deleting conversation:', live.title, err);
+      log('error', 'Error deleting conversation:', err?.message || 'Unexpected error');
+      log('debug', 'Failed conversation target:', live.id, err);
       await dismissStrayOverlays();
       return {
         ok: false,
