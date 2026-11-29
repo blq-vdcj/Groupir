@@ -4,21 +4,23 @@ Lightweight Firefox Manifest V3 extension adding **Quality of Life** features di
 
 ## Features
 
-### Notion-Style Workspaces & Subfolders (toggleable in popup)
-- **Workspaces sidebar tree**: collapsible **Workspaces** section right above **Recent** with Notion-inspired rounded-square initial/emoji badges, vertical indent guide lines, and clean hover action icons (`+` new chat, new subfolder, `⋯` edit).
-- **Full hierarchical CRUD (up to 3 levels)**: create, rename, customize icon/emoji & color, nest/promote via parent selector or Drag & Drop, and safely delete any workspace or subfolder (chats return to *Recent* and child subfolders move up cleanly — nothing is ever lost).
+### Folders & Subfolders (toggleable in popup)
+- **Folders sidebar tree**: collapsible **Folders** section right above **Recent** with rounded-square badges, vertical indent guide lines, and clean hover action icons (`+` new chat, new subfolder, `⋯` edit).
+- **Rich visual customization**: 16 curated colors + custom color picker, 20 built-in vector SVG icons, 24 quick-pick emojis (plus any custom emoji/character), and 3 badge styles (**Filled**, **Soft**, **Outline**).
+- **Full hierarchical CRUD (up to 3 levels)**: create, rename, nest/promote via Location picker or Drag & Drop, delete individually or **bulk delete folders** directly from Selection Mode (with an optional toggle to also permanently delete conversations inside selected folders).
 - **Effortless filing**:
-  - **Drag & Drop** conversations from *Recent* into any workspace/subfolder, between folders, back to *Recent*, or drag folders to nest/promote them.
-  - **Bulk Move** directly from multi-select mode (`Select` → **Move**) with a full indented workspace/subfolder picker.
+  - **Drag & Drop** conversations from *Recent* into any folder/subfolder, between folders, back to *Recent*, or drag folders to nest/promote them.
+  - **Bulk Move** directly from multi-select mode (`Select` → **Move**) with a full indented folder/subfolder picker.
   - **Hide filed chats from Recent** enabled by default (switchable to compact colored badges in the popup).
-- **New chat in workspace/subfolder (`+`) & local default instructions**: opens a fresh `/app` chat, pre-fills local folder instructions (with automatic parent workspace inheritance), and auto-files the new conversation upon creation (zero reliance on Gems).
+- **New chat in folder/subfolder (`+`) & local default instructions**: opens a fresh `/app` chat, pre-fills local folder instructions (with automatic parent folder inheritance), and auto-files the new conversation upon creation (zero reliance on Gems).
 - **Instant access to older chats**: stored locally per Google account in `browser.storage.local`.
 
-### Multi-Select & Silent Bulk Delete for "Recent" Conversations
+### Multi-Select & Silent Bulk Delete (Conversations & Folders)
 - **Native sidebar trigger**: clean **Select** button next to **Recent** (also accessible from the toolbar popup or via `Alt + Shift + S`).
+- **Select both Recent chats and Folders**: check individual folders/subfolders or use the master checkbox on the **Folders** header to bulk delete folders cleanly.
 - **Pinned protection**: pinned conversations are excluded by default (configurable in the popup).
 - **Fast selection**: click anywhere on a row, **`Shift + Click`** for range selection, **All / None**, **Invert**, and **Load more** (`↓`).
-- **Imperceptible background deletion**: scrollable confirmation list of all selected chats, calm progress bar with instant **Stop**, and stealth suppression of Gemini's intermediate menus, dialogs, and snackbars.
+- **Imperceptible background deletion**: scrollable confirmation list of all selected folders & chats, calm progress bar with instant **Stop**, and stealth suppression of Gemini's intermediate menus, dialogs, and snackbars.
 - **Zero data collection**: 100% local (`data_collection_permissions: ["none"]`), minimal permissions (`storage`, `activeTab`).
 
 ## Quick Install in Firefox (Development / Testing)

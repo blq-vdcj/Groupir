@@ -8,18 +8,66 @@
   const FOLDERS_STORAGE_KEY = 'regroupini_folders_v1';
   const PENDING_SESSION_KEY = 'rgi_pending_folder_v1';
   const PENDING_MAX_AGE_MS = 30 * 60 * 1000;
-  const MAX_DEPTH = 2; // 0 = Workspace, 1 = Subfolder, 2 = Sub-subfolder
+  const MAX_DEPTH = 2; // 0 = Folder, 1 = Subfolder, 2 = Sub-subfolder
 
-  const WORKSPACE_COLORS = [
+  const FOLDER_COLORS = [
+    // Row 1 — Vibrant
     { name: 'Blue', hex: '#2e75cc' },
-    { name: 'Purple', hex: '#8957e5' },
-    { name: 'Teal', hex: '#0d9488' },
-    { name: 'Green', hex: '#2e8540' },
+    { name: 'Indigo', hex: '#4f46e5' },
+    { name: 'Violet', hex: '#8957e5' },
+    { name: 'Pink', hex: '#db2777' },
+    { name: 'Rose', hex: '#e11d48' },
+    { name: 'Red', hex: '#dc2626' },
+    { name: 'Orange', hex: '#ea580c' },
     { name: 'Amber', hex: '#d97706' },
-    { name: 'Orange', hex: '#e05d26' },
-    { name: 'Rose', hex: '#d6336c' },
+    // Row 2 — Natural & Cool
+    { name: 'Gold', hex: '#ca8a04' },
+    { name: 'Lime', hex: '#65a30d' },
+    { name: 'Green', hex: '#2e8540' },
+    { name: 'Emerald', hex: '#059669' },
+    { name: 'Teal', hex: '#0d9488' },
+    { name: 'Cyan', hex: '#0891b2' },
     { name: 'Slate', hex: '#64748b' },
+    { name: 'Charcoal', hex: '#475569' },
   ];
+
+  const BADGE_STYLES = [
+    { id: 'filled', label: 'Filled' },
+    { id: 'soft', label: 'Soft' },
+    { id: 'outline', label: 'Outline' },
+  ];
+
+  const QUICK_EMOJIS = [
+    '📁', '🚀', '💻', '🧠', '📚', '💼', '⚡', '🎨',
+    '🔬', '📝', '🎯', '🌍', '💡', '🛠️', '📊', '🔥',
+    '⭐', '❤️', '🎵', '📷', '🏠', '✈️', '🎮', '🔒',
+  ];
+
+  // Curated vector icon library (24x24 Material paths) for crisp custom folder badges
+  const VECTOR_ICONS = [
+    { id: 'folder', label: 'Folder', path: 'M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z' },
+    { id: 'code', label: 'Code', path: 'M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z' },
+    { id: 'terminal', label: 'Terminal', path: 'M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.59-2.59L7.5 9l4 4-4 4z' },
+    { id: 'spark', label: 'Spark', path: 'M12 2 14.4 9.6 22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z' },
+    { id: 'rocket', label: 'Rocket', path: 'M12 2c3.5 2 5 5.5 5 10l2 2v3l-4-1-3 3-3-3-4 1v-3l2-2c0-4.5 1.5-8 5-10zm0 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z' },
+    { id: 'briefcase', label: 'Work', path: 'M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z' },
+    { id: 'book', label: 'Book', path: 'M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z' },
+    { id: 'bulb', label: 'Ideas', path: 'M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z' },
+    { id: 'star', label: 'Star', path: 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' },
+    { id: 'heart', label: 'Favorite', path: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' },
+    { id: 'bolt', label: 'Fast', path: 'M7 2v11h3v9l7-12h-4l4-8z' },
+    { id: 'globe', label: 'Web', path: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z' },
+    { id: 'chart', label: 'Analytics', path: 'M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z' },
+    { id: 'palette', label: 'Design', path: 'M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z' },
+    { id: 'wrench', label: 'Tools', path: 'M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z' },
+    { id: 'lock', label: 'Private', path: 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z' },
+    { id: 'bookmark', label: 'Saved', path: 'M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z' },
+    { id: 'school', label: 'Study', path: 'M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z' },
+    { id: 'music', label: 'Media', path: 'M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z' },
+    { id: 'home', label: 'Home', path: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z' },
+  ];
+
+  const VECTOR_ICON_MAP = new Map(VECTOR_ICONS.map((v) => [v.id, v.path]));
 
   const ICONS = {
     chevronRight: 'M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
@@ -28,11 +76,14 @@
     newFolder: 'M20 6h-8l-2-2H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-1 8h-3v3h-2v-3h-3v-2h3V9h2v3h3v2z',
     more: 'M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
     close: 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
-    folder: 'M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z',
+    folder: VECTOR_ICON_MAP.get('folder'),
     note: 'M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z',
     chat: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2zm-4 4H7v-2h6v2zm4-8H7V7h10v2z',
     trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
     unfile: 'M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-2 9H6v-2h12v2z',
+    check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+    minus: 'M5 11h14v2H5z',
+    pipette: 'M20.71 5.63l-2.34-2.34a1 1 0 0 0-1.41 0l-3.12 3.12-1.93-1.91-1.41 1.41 1.42 1.42L3 16.25V21h4.75l8.92-8.92 1.42 1.42 1.41-1.41-1.92-1.92 3.12-3.12c.4-.4.4-1.03.01-1.42zM6.92 19 5 17.08l8.06-8.06 1.92 1.92L6.92 19z',
   };
 
   function canonicalKey(convIdOrRaw) {
@@ -46,17 +97,21 @@
     return `fld_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
   }
 
-  function firstGrapheme(str) {
+  function sanitizeIconValue(str) {
     const trimmed = String(str || '').trim();
     if (!trimmed) return '';
+    if (trimmed.startsWith('svg:')) {
+      const key = trimmed.slice(4);
+      return VECTOR_ICON_MAP.has(key) ? `svg:${key}` : '';
+    }
     const chars = Array.from(trimmed);
     return chars.slice(0, 2).join('');
   }
 
-  function workspaceInitial(name) {
+  function folderInitial(name) {
     const trimmed = String(name || '').trim();
-    if (!trimmed) return 'W';
-    const first = Array.from(trimmed)[0] || 'W';
+    if (!trimmed) return 'F';
+    const first = Array.from(trimmed)[0] || 'F';
     return first.toUpperCase();
   }
 
@@ -73,6 +128,7 @@
     if (!raw || typeof raw !== 'object') return base;
     base.sectionCollapsed = Boolean(raw.sectionCollapsed);
 
+    const validBadgeStyles = new Set(BADGE_STYLES.map((b) => b.id));
     const byId = new Map();
     if (Array.isArray(raw.folders)) {
       for (const f of raw.folders) {
@@ -83,11 +139,12 @@
           id,
           parentId: f.parentId ? String(f.parentId) : null,
           name: String(f.name).trim().slice(0, 60),
-          icon: typeof f.icon === 'string' ? firstGrapheme(f.icon) : '',
+          icon: typeof f.icon === 'string' ? sanitizeIconValue(f.icon) : '',
+          badgeStyle: validBadgeStyles.has(f.badgeStyle) ? f.badgeStyle : 'filled',
           color:
             typeof f.color === 'string' && /^#[0-9a-f]{6}$/i.test(f.color)
               ? f.color
-              : WORKSPACE_COLORS[0].hex,
+              : FOLDER_COLORS[0].hex,
           instructions: typeof f.instructions === 'string' ? f.instructions.slice(0, 4000) : '',
           collapsed: Boolean(f.collapsed),
           createdAt: Number(f.createdAt) || Date.now(),
@@ -97,7 +154,6 @@
       }
     }
 
-    // Break any invalid parent references, cycles, or excessive nesting depth
     for (const folder of base.folders) {
       if (folder.parentId && (!byId.has(folder.parentId) || folder.parentId === folder.id)) {
         folder.parentId = null;
@@ -148,7 +204,8 @@
       this.modalEl = null;
       this.pendingPillEl = null;
 
-      this.activeDrag = null; // { kind: 'chat', ... } or { kind: 'folder', folderId }
+      this.selectedFolderIds = new Set();
+      this.activeDrag = null;
       this.pendingNewChat = null;
       this.pendingWatcherTimer = null;
 
@@ -192,8 +249,116 @@
       return {
         foldersEnabled: this.isEnabled(),
         folderCount: st.folders.length,
-        workspaceCount: topLevelCount,
+        topFolderCount: topLevelCount,
         filedCount: Object.keys(st.items).length,
+      };
+    }
+
+    // ---- Bulk selection helpers for Folders ----
+
+    getSelectedFolderIds() {
+      // Prune stale IDs before returning
+      const existing = new Set(this.state.folders.map((f) => f.id));
+      for (const id of Array.from(this.selectedFolderIds)) {
+        if (!existing.has(id)) this.selectedFolderIds.delete(id);
+      }
+      return Array.from(this.selectedFolderIds);
+    }
+
+    getSelectedFolders() {
+      const ids = new Set(this.getSelectedFolderIds());
+      return this.getFlattenedTree()
+        .filter(({ folder }) => ids.has(folder.id))
+        .map(({ folder, depth }) => ({ folder, depth }));
+    }
+
+    toggleFolderSelection(folderId) {
+      if (!this.getFolderById(folderId)) return;
+      if (this.selectedFolderIds.has(folderId)) {
+        this.selectedFolderIds.delete(folderId);
+      } else {
+        this.selectedFolderIds.add(folderId);
+      }
+      this.renderSection();
+      root.features?.bulkDelete?.renderToolbarContent?.();
+    }
+
+    selectAllFolders() {
+      for (const f of this.state.folders) {
+        this.selectedFolderIds.add(f.id);
+      }
+      this.renderSection();
+      root.features?.bulkDelete?.renderToolbarContent?.();
+    }
+
+    clearFolderSelection() {
+      if (this.selectedFolderIds.size === 0) return;
+      this.selectedFolderIds.clear();
+      if (this.sectionEl && this.sectionEl.isConnected) {
+        this.renderSection();
+      }
+      root.features?.bulkDelete?.renderToolbarContent?.();
+    }
+
+    getItemsInSelectedFolders(folderIds) {
+      const idSet = new Set(folderIds);
+      return Object.values(this.state.items)
+        .filter((item) => idSet.has(item.folderId))
+        .sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+    }
+
+    async bulkDeleteFolders(folderIds) {
+      if (!Array.isArray(folderIds) || folderIds.length === 0) {
+        return { deletedFolders: 0, returnedChats: 0, promotedSubs: 0 };
+      }
+
+      const toDelete = new Set(folderIds.filter((id) => Boolean(this.getFolderById(id))));
+      if (toDelete.size === 0) {
+        return { deletedFolders: 0, returnedChats: 0, promotedSubs: 0 };
+      }
+
+      if (this.pendingNewChat && toDelete.has(this.pendingNewChat.folderId)) {
+        this.cancelPendingNewChat();
+      }
+
+      // Promote any unselected subfolder whose parent is being deleted up to the nearest surviving ancestor
+      let promotedSubs = 0;
+      for (const folder of this.state.folders) {
+        if (toDelete.has(folder.id)) continue;
+        if (folder.parentId && toDelete.has(folder.parentId)) {
+          let ancestorId = folder.parentId;
+          const seen = new Set();
+          while (ancestorId && toDelete.has(ancestorId) && !seen.has(ancestorId)) {
+            seen.add(ancestorId);
+            ancestorId = this.getFolderById(ancestorId)?.parentId || null;
+          }
+          folder.parentId = ancestorId || null;
+          promotedSubs += 1;
+        }
+      }
+
+      this.state.folders = this.state.folders.filter((f) => !toDelete.has(f.id));
+
+      let returnedChats = 0;
+      for (const [key, item] of Object.entries(this.state.items)) {
+        if (toDelete.has(item.folderId)) {
+          delete this.state.items[key];
+          returnedChats += 1;
+        }
+      }
+
+      for (const id of toDelete) {
+        this.selectedFolderIds.delete(id);
+      }
+
+      await this.saveStore();
+      this.syncUI();
+      root.features?.bulkDelete?.scheduleSync?.();
+
+      return {
+        deletedFolders: toDelete.size,
+        returnedChats,
+        promotedSubs,
       };
     }
 
@@ -332,7 +497,7 @@
         }
         this.allAccountsData = next;
       } catch (err) {
-        log('warn', 'Failed to load workspaces store:', err);
+        log('warn', 'Failed to load folders store:', err);
         this.allAccountsData = {};
       }
     }
@@ -345,7 +510,7 @@
           [FOLDERS_STORAGE_KEY]: { accounts: this.allAccountsData },
         });
       } catch (err) {
-        log('warn', 'Failed to save workspaces store:', err);
+        log('warn', 'Failed to save folders store:', err);
       }
     }
 
@@ -439,7 +604,7 @@
 
       this.syncTheme();
       this.syncUI();
-      log('debug', 'FoldersFeature initialized (Notion Workspaces mode)');
+      log('debug', 'FoldersFeature initialized');
     }
 
     updateSettings(nextSettings) {
@@ -448,6 +613,7 @@
       const nowEnabled = this.isEnabled();
 
       if (wasEnabled && !nowEnabled) {
+        this.clearFolderSelection();
         this.cancelPendingNewChat();
         this.closeModal();
         this.teardownUI();
@@ -591,7 +757,7 @@
               insertTarget.appendChild(badge);
             }
             badge.textContent = '';
-            badge.setAttribute('title', `Workspace: ${this.getFolderPathLabel(folder.id)}`);
+            badge.setAttribute('title', `Folder: ${this.getFolderPathLabel(folder.id)}`);
             badge.appendChild(
               el('span', {
                 className: 'rgi-ws-mini-dot',
@@ -618,7 +784,7 @@
       }
     }
 
-    // ---- Vertical Sidebar Mounting (Never inserts into horizontal flex rows) ----
+    // ---- Vertical Sidebar Mounting ----
 
     isVerticalFlowContainer(container) {
       if (!container || !container.isConnected) return false;
@@ -681,7 +847,7 @@
       if (!this.sectionEl) {
         this.sectionEl = el('section', {
           className: 'rgi-folders-section',
-          attrs: { 'aria-label': 'Workspaces' },
+          attrs: { 'aria-label': 'Folders' },
           dataset: { rgiOwned: 'true' },
         });
       }
@@ -707,54 +873,93 @@
       return true;
     }
 
-    // ---- Notion "Workspaces" Visual Badge Helper ----
+    // ---- Notion-Style Badge Renderer (supports Filled / Soft / Outline + Auto Initial / Vector SVG / Emoji) ----
 
-    buildFolderBadge(folder, depth) {
-      const customIcon = folder.icon && folder.icon.trim();
-      if (depth === 0) {
-        // Notion Teamspace signature: 18x18 rounded square badge with bold initial or custom emoji
-        if (customIcon) {
-          return el('span', {
-            className: 'rgi-ws-badge rgi-ws-badge-emoji',
-            text: customIcon,
-            style: { backgroundColor: `${folder.color}24`, borderColor: `${folder.color}55` },
-            attrs: { 'aria-hidden': 'true' },
-          });
+    buildFolderBadge(folder, depth = 0, size = 'sm') {
+      const iconVal = folder.icon || '';
+      const color = folder.color || FOLDER_COLORS[0].hex;
+      const styleMode = folder.badgeStyle || 'filled';
+      const isLarge = size === 'lg';
+      const svgSize = isLarge ? 18 : depth === 0 ? 12 : 12;
+
+      const isSvg = iconVal.startsWith('svg:') && VECTOR_ICON_MAP.has(iconVal.slice(4));
+      const isCustomEmoji = Boolean(iconVal && !isSvg);
+
+      // Subfolders with no custom icon and default filled style render as crisp tinted folder icon
+      if (depth > 0 && !iconVal && !isLarge) {
+        if (styleMode === 'filled') {
+          return el(
+            'span',
+            {
+              className: 'rgi-sub-folder-icon',
+              style: { color },
+              attrs: { 'aria-hidden': 'true' },
+            },
+            [svgIcon(ICONS.folder, 15)]
+          );
         }
-        return el('span', {
-          className: 'rgi-ws-badge',
-          text: workspaceInitial(folder.name),
-          style: { backgroundColor: folder.color },
-          attrs: { 'aria-hidden': 'true' },
-        });
       }
 
-      // Subfolder icon: custom emoji or crisp color-tinted folder icon
-      if (customIcon) {
-        return el('span', {
-          className: 'rgi-sub-emoji',
-          text: customIcon,
-          attrs: { 'aria-hidden': 'true' },
-        });
+      const badgeClass = isLarge ? 'rgi-ws-preview-badge' : 'rgi-ws-badge';
+      const inlineStyle = {};
+      if (isCustomEmoji) {
+        if (styleMode === 'filled') {
+          inlineStyle.backgroundColor = `${color}28`;
+          inlineStyle.border = `1px solid ${color}55`;
+        } else if (styleMode === 'soft') {
+          inlineStyle.backgroundColor = `${color}1a`;
+          inlineStyle.border = '1px solid transparent';
+        } else {
+          inlineStyle.backgroundColor = 'transparent';
+          inlineStyle.border = `1.5px solid ${color}`;
+        }
+      } else if (styleMode === 'soft') {
+        inlineStyle.backgroundColor = `${color}22`;
+        inlineStyle.color = color;
+        inlineStyle.border = `1px solid ${color}40`;
+      } else if (styleMode === 'outline') {
+        inlineStyle.backgroundColor = 'transparent';
+        inlineStyle.color = color;
+        inlineStyle.border = `1.5px solid ${color}`;
+      } else {
+        inlineStyle.backgroundColor = color;
+        inlineStyle.color = '#ffffff';
+        inlineStyle.border = '1px solid transparent';
       }
+
+      const children = [];
+      let extraClass = '';
+      if (isSvg) {
+        children.push(svgIcon(VECTOR_ICON_MAP.get(iconVal.slice(4)), svgSize));
+      } else if (isCustomEmoji) {
+        extraClass = isLarge ? ' rgi-ws-preview-emoji' : ' rgi-ws-badge-emoji';
+        children.push(iconVal);
+      } else if (depth > 0) {
+        children.push(svgIcon(ICONS.folder, svgSize));
+      } else {
+        children.push(folderInitial(folder.name));
+      }
+
       return el(
         'span',
         {
-          className: 'rgi-sub-folder-icon',
-          style: { color: folder.color },
+          className: `${badgeClass}${extraClass}`,
+          style: inlineStyle,
           attrs: { 'aria-hidden': 'true' },
         },
-        [svgIcon(ICONS.folder, 15)]
+        children
       );
     }
 
-    // ---- Recursive Notion Sidebar Rendering ----
+    // ---- Recursive Notion-Inspired Sidebar Tree ----
 
     renderSection() {
       if (!this.sectionEl) return;
       this.sectionEl.textContent = '';
 
       const st = this.state;
+      const inSelectionMode = Boolean(root.features?.bulkDelete?.selectionMode);
+      const isDeleting = Boolean(root.features?.bulkDelete?.isDeleting);
       const currentInfo = sel.getCurrentConversationInfo();
       const activeKey = currentInfo ? canonicalKey(currentInfo.id) : null;
       const rootFolders = this.getChildFolders(null);
@@ -764,7 +969,7 @@
         dataset: { rgiOwned: 'true' },
       });
 
-      // Allow dropping a subfolder onto the "Workspaces" header to promote it to top-level
+      // Allow dropping a subfolder onto the "Folders" header to promote it to top-level
       headerEl.addEventListener('dragover', (e) => {
         if (!this.activeDrag || this.activeDrag.kind !== 'folder') return;
         if (!this.canMoveFolderUnder(this.activeDrag.folderId, null)) return;
@@ -791,49 +996,102 @@
         }
       });
 
-      const titleBtn = el(
-        'button',
-        {
-          className: 'rgi-ws-section-title-btn',
-          attrs: {
-            type: 'button',
-            'aria-expanded': String(!st.sectionCollapsed),
-          },
-          events: {
-            click: () => {
-              st.sectionCollapsed = !st.sectionCollapsed;
-              this.saveStore();
-              this.renderSection();
+      const leftGroup = el('div', { className: 'rgi-ws-header-left' });
+
+      // In Selection Mode, show a master folder checkbox right on the Folders header
+      if (inSelectionMode && st.folders.length > 0) {
+        const selectedCount = this.getSelectedFolderIds().length;
+        const allFoldersSelected = selectedCount === st.folders.length;
+        const someFoldersSelected = selectedCount > 0 && !allFoldersSelected;
+        const ariaState = allFoldersSelected ? 'true' : someFoldersSelected ? 'mixed' : 'false';
+
+        leftGroup.appendChild(
+          el(
+            'button',
+            {
+              className: `rgi-checkbox rgi-checkbox-sm${
+                allFoldersSelected ? ' rgi-checked' : someFoldersSelected ? ' rgi-mixed' : ''
+              }`,
+              attrs: {
+                type: 'button',
+                role: 'checkbox',
+                'aria-checked': ariaState,
+                'aria-label': allFoldersSelected ? 'Deselect all folders' : 'Select all folders',
+                title: allFoldersSelected ? 'Deselect all folders' : 'Select all folders for bulk delete',
+                disabled: isDeleting,
+              },
+              events: {
+                click: (e) => {
+                  e.stopPropagation();
+                  if (allFoldersSelected) {
+                    this.clearFolderSelection();
+                  } else {
+                    this.selectAllFolders();
+                  }
+                },
+              },
+            },
+            [svgIcon(allFoldersSelected ? ICONS.check : ICONS.minus, 12)]
+          )
+        );
+      }
+
+      leftGroup.appendChild(
+        el(
+          'button',
+          {
+            className: 'rgi-ws-section-title-btn',
+            attrs: {
+              type: 'button',
+              'aria-expanded': String(!st.sectionCollapsed),
+            },
+            events: {
+              click: () => {
+                st.sectionCollapsed = !st.sectionCollapsed;
+                this.saveStore();
+                this.renderSection();
+              },
             },
           },
-        },
-        [
-          svgIcon(st.sectionCollapsed ? ICONS.chevronRight : ICONS.chevronDown, 14),
-          el('span', { className: 'rgi-ws-section-label', text: 'Workspaces' }),
-        ]
+          [
+            svgIcon(st.sectionCollapsed ? ICONS.chevronRight : ICONS.chevronDown, 14),
+            el('span', { className: 'rgi-ws-section-label', text: 'Folders' }),
+          ]
+        )
       );
 
-      const addWorkspaceBtn = el(
-        'button',
-        {
-          className: 'rgi-ws-action-btn rgi-ws-header-add',
-          attrs: {
-            type: 'button',
-            title: 'New workspace',
-            'aria-label': 'Create new workspace',
-          },
-          events: {
-            click: (e) => {
-              e.stopPropagation();
-              this.openFolderEditorModal(null, null);
+      headerEl.appendChild(leftGroup);
+
+      if (!inSelectionMode) {
+        headerEl.appendChild(
+          el(
+            'button',
+            {
+              className: 'rgi-ws-action-btn rgi-ws-header-add',
+              attrs: {
+                type: 'button',
+                title: 'New folder',
+                'aria-label': 'Create new folder',
+              },
+              events: {
+                click: (e) => {
+                  e.stopPropagation();
+                  this.openFolderEditorModal(null, null);
+                },
+              },
             },
-          },
-        },
-        [svgIcon(ICONS.plus, 15)]
-      );
+            [svgIcon(ICONS.plus, 15)]
+          )
+        );
+      } else if (this.getSelectedFolderIds().length > 0) {
+        headerEl.appendChild(
+          el('span', {
+            className: 'rgi-count-pill',
+            text: `${this.getSelectedFolderIds().length}/${st.folders.length}`,
+          })
+        );
+      }
 
-      headerEl.appendChild(titleBtn);
-      headerEl.appendChild(addWorkspaceBtn);
       this.sectionEl.appendChild(headerEl);
 
       if (st.sectionCollapsed) return;
@@ -849,25 +1107,26 @@
               attrs: { type: 'button' },
               events: { click: () => this.openFolderEditorModal(null, null) },
             },
-            [svgIcon(ICONS.plus, 14), el('span', { text: 'New workspace' })]
+            [svgIcon(ICONS.plus, 14), el('span', { text: 'New folder' })]
           )
         );
         this.sectionEl.appendChild(body);
         return;
       }
 
-      for (const workspace of rootFolders) {
-        body.appendChild(this.renderFolderNode(workspace, 0, activeKey));
+      for (const folder of rootFolders) {
+        body.appendChild(this.renderFolderNode(folder, 0, activeKey, inSelectionMode, isDeleting));
       }
 
       this.sectionEl.appendChild(body);
     }
 
-    renderFolderNode(folder, depth, activeKey) {
+    renderFolderNode(folder, depth, activeKey, inSelectionMode, isDeleting) {
       const childFolders = this.getChildFolders(folder.id);
       const directItems = this.getDirectItemsInFolder(folder.id);
       const totalCount = this.getRecursiveItemCount(folder.id);
       const isPendingTarget = this.pendingNewChat?.folderId === folder.id;
+      const isSelected = inSelectionMode && this.selectedFolderIds.has(folder.id);
       const hasOwnInstructions = Boolean(folder.instructions && folder.instructions.trim());
       const canAddSubfolder = depth < MAX_DEPTH;
 
@@ -876,14 +1135,60 @@
         dataset: { rgiOwned: 'true', rgiFolderId: folder.id },
       });
 
+      const chevronBtn = el(
+        'button',
+        {
+          className: 'rgi-ws-chevron-btn',
+          attrs: {
+            type: 'button',
+            title: folder.collapsed ? 'Expand folder' : 'Collapse folder',
+            'aria-label': folder.collapsed ? `Expand ${folder.name}` : `Collapse ${folder.name}`,
+          },
+          events: {
+            click: (e) => {
+              e.stopPropagation();
+              folder.collapsed = !folder.collapsed;
+              this.saveStore();
+              this.renderSection();
+            },
+          },
+        },
+        [svgIcon(folder.collapsed ? ICONS.chevronRight : ICONS.chevronDown, 14)]
+      );
+
+      const selectCheckBtn = inSelectionMode
+        ? el(
+            'button',
+            {
+              className: `rgi-checkbox rgi-checkbox-sm${isSelected ? ' rgi-checked' : ''}`,
+              attrs: {
+                type: 'button',
+                role: 'checkbox',
+                'aria-checked': String(isSelected),
+                'aria-label': `Select folder "${folder.name}"`,
+                disabled: isDeleting,
+              },
+              events: {
+                click: (e) => {
+                  e.stopPropagation();
+                  if (!isDeleting) this.toggleFolderSelection(folder.id);
+                },
+              },
+            },
+            [svgIcon(ICONS.check, 12)]
+          )
+        : null;
+
       const rowEl = el(
         'div',
         {
-          className: `rgi-ws-row${depth === 0 ? ' rgi-ws-row-root' : ' rgi-ws-row-sub'}`,
+          className: `rgi-ws-row${depth === 0 ? ' rgi-ws-row-root' : ' rgi-ws-row-sub'}${
+            isSelected ? ' rgi-ws-row-selected' : ''
+          }${inSelectionMode ? ' rgi-ws-row-selecting' : ''}`,
           attrs: {
             role: 'button',
             tabindex: '0',
-            draggable: 'true',
+            draggable: inSelectionMode ? 'false' : 'true',
             'aria-expanded': String(!folder.collapsed),
             title: hasOwnInstructions
               ? `${folder.name} (has default instructions)`
@@ -892,6 +1197,10 @@
           dataset: { rgiOwned: 'true', rgiDragFolderId: folder.id },
           events: {
             click: () => {
+              if (inSelectionMode) {
+                if (!isDeleting) this.toggleFolderSelection(folder.id);
+                return;
+              }
               folder.collapsed = !folder.collapsed;
               this.saveStore();
               this.renderSection();
@@ -899,6 +1208,10 @@
             keydown: (e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
+                if (inSelectionMode) {
+                  if (!isDeleting) this.toggleFolderSelection(folder.id);
+                  return;
+                }
                 folder.collapsed = !folder.collapsed;
                 this.saveStore();
                 this.renderSection();
@@ -907,12 +1220,11 @@
           },
         },
         [
-          el('span', { className: 'rgi-ws-chevron', attrs: { 'aria-hidden': 'true' } }, [
-            svgIcon(folder.collapsed ? ICONS.chevronRight : ICONS.chevronDown, 14),
-          ]),
-          this.buildFolderBadge(folder, depth),
+          chevronBtn,
+          selectCheckBtn,
+          this.buildFolderBadge(folder, depth, 'sm'),
           el('span', { className: 'rgi-ws-name', text: folder.name }),
-          hasOwnInstructions
+          !inSelectionMode && hasOwnInstructions
             ? el(
                 'span',
                 {
@@ -925,70 +1237,72 @@
           totalCount > 0
             ? el('span', { className: 'rgi-ws-count', text: String(totalCount) })
             : null,
-          el('div', { className: 'rgi-ws-actions' }, [
-            el(
-              'button',
-              {
-                className: 'rgi-ws-action-btn',
-                attrs: {
-                  type: 'button',
-                  title: `New chat in "${folder.name}"`,
-                  'aria-label': `New chat in ${folder.name}`,
-                },
-                events: {
-                  click: (e) => {
-                    e.stopPropagation();
-                    this.startNewChatInFolder(folder.id);
-                  },
-                },
-              },
-              [svgIcon(ICONS.plus, 14)]
-            ),
-            canAddSubfolder
-              ? el(
+          !inSelectionMode
+            ? el('div', { className: 'rgi-ws-actions' }, [
+                el(
                   'button',
                   {
                     className: 'rgi-ws-action-btn',
                     attrs: {
                       type: 'button',
-                      title: `New subfolder in "${folder.name}"`,
-                      'aria-label': `New subfolder in ${folder.name}`,
+                      title: `New chat in "${folder.name}"`,
+                      'aria-label': `New chat in ${folder.name}`,
                     },
                     events: {
                       click: (e) => {
                         e.stopPropagation();
-                        this.openFolderEditorModal(null, folder.id);
+                        this.startNewChatInFolder(folder.id);
                       },
                     },
                   },
-                  [svgIcon(ICONS.newFolder, 13)]
-                )
-              : null,
-            el(
-              'button',
-              {
-                className: 'rgi-ws-action-btn',
-                attrs: {
-                  type: 'button',
-                  title: `Edit "${folder.name}"`,
-                  'aria-label': `Edit ${folder.name}`,
-                },
-                events: {
-                  click: (e) => {
-                    e.stopPropagation();
-                    this.openFolderEditorModal(folder);
+                  [svgIcon(ICONS.plus, 14)]
+                ),
+                canAddSubfolder
+                  ? el(
+                      'button',
+                      {
+                        className: 'rgi-ws-action-btn',
+                        attrs: {
+                          type: 'button',
+                          title: `New subfolder in "${folder.name}"`,
+                          'aria-label': `New subfolder in ${folder.name}`,
+                        },
+                        events: {
+                          click: (e) => {
+                            e.stopPropagation();
+                            this.openFolderEditorModal(null, folder.id);
+                          },
+                        },
+                      },
+                      [svgIcon(ICONS.newFolder, 13)]
+                    )
+                  : null,
+                el(
+                  'button',
+                  {
+                    className: 'rgi-ws-action-btn',
+                    attrs: {
+                      type: 'button',
+                      title: `Edit "${folder.name}"`,
+                      'aria-label': `Edit ${folder.name}`,
+                    },
+                    events: {
+                      click: (e) => {
+                        e.stopPropagation();
+                        this.openFolderEditorModal(folder);
+                      },
+                    },
                   },
-                },
-              },
-              [svgIcon(ICONS.more, 14)]
-            ),
-          ]),
+                  [svgIcon(ICONS.more, 14)]
+                ),
+              ])
+            : null,
         ]
       );
 
-      // Drag-over & drop directly on this folder row (accepts both chats AND folders!)
+      // Drag-over & drop directly on this folder row (accepts both chats AND folders)
       rowEl.addEventListener('dragover', (e) => {
-        if (!this.activeDrag) return;
+        if (!this.activeDrag || inSelectionMode) return;
         if (this.activeDrag.kind === 'folder' && !this.canMoveFolderUnder(this.activeDrag.folderId, folder.id)) {
           return;
         }
@@ -1003,7 +1317,7 @@
         }
       });
       rowEl.addEventListener('drop', (e) => {
-        if (!this.activeDrag) return;
+        if (!this.activeDrag || inSelectionMode) return;
         e.preventDefault();
         e.stopPropagation();
         rowEl.classList.remove('rgi-drop-target-hover');
@@ -1028,12 +1342,12 @@
       if (!folder.collapsed) {
         const childrenWrap = el('div', { className: 'rgi-ws-children' });
 
-        // Render nested subfolders first
         for (const sub of childFolders) {
-          childrenWrap.appendChild(this.renderFolderNode(sub, depth + 1, activeKey));
+          childrenWrap.appendChild(
+            this.renderFolderNode(sub, depth + 1, activeKey, inSelectionMode, isDeleting)
+          );
         }
 
-        // Render direct conversations
         for (const item of directItems) {
           const isActive = activeKey && activeKey === item.key;
           const chatRow = el(
@@ -1043,7 +1357,7 @@
               attrs: {
                 role: 'button',
                 tabindex: '0',
-                draggable: 'true',
+                draggable: inSelectionMode ? 'false' : 'true',
                 title: item.title,
               },
               dataset: {
@@ -1064,24 +1378,26 @@
             [
               svgIcon(ICONS.chat, 13),
               el('span', { className: 'rgi-ws-chat-title', text: item.title }),
-              el(
-                'button',
-                {
-                  className: 'rgi-ws-action-btn rgi-ws-chat-remove',
-                  attrs: {
-                    type: 'button',
-                    title: 'Remove from folder (returns to Recent)',
-                    'aria-label': `Remove ${item.title} from ${folder.name}`,
-                  },
-                  events: {
-                    click: (e) => {
-                      e.stopPropagation();
-                      this.unfileConversations([item.key]);
+              !inSelectionMode
+                ? el(
+                    'button',
+                    {
+                      className: 'rgi-ws-action-btn rgi-ws-chat-remove',
+                      attrs: {
+                        type: 'button',
+                        title: 'Remove from folder (returns to Recent)',
+                        'aria-label': `Remove ${item.title} from ${folder.name}`,
+                      },
+                      events: {
+                        click: (e) => {
+                          e.stopPropagation();
+                          this.unfileConversations([item.key]);
+                        },
+                      },
                     },
-                  },
-                },
-                [svgIcon(ICONS.close, 13)]
-              ),
+                    [svgIcon(ICONS.close, 13)]
+                  )
+                : null,
             ]
           );
           childrenWrap.appendChild(chatRow);
@@ -1128,7 +1444,7 @@
         const parent = this.getFolderById(newParentId);
         showToast(`Moved "${folder.name}" into "${parent?.name || 'folder'}".`, 'success');
       } else {
-        showToast(`Promoted "${folder.name}" to top-level workspace.`, 'success');
+        showToast(`Moved "${folder.name}" to top-level folders.`, 'success');
       }
       return true;
     }
@@ -1215,38 +1531,13 @@
       const folder = this.getFolderById(folderId);
       if (!folder) return;
 
-      if (this.pendingNewChat?.folderId === folderId) {
-        this.cancelPendingNewChat();
-      }
-
-      // Safely promote direct child subfolders up one level so no sub-tree is ever lost
-      const promotedParent = folder.parentId || null;
-      let promotedSubs = 0;
-      for (const child of this.getChildFolders(folderId)) {
-        child.parentId = promotedParent;
-        promotedSubs += 1;
-      }
-
-      this.state.folders = this.state.folders.filter((f) => f.id !== folderId);
-
-      let returnedChats = 0;
-      for (const [key, item] of Object.entries(this.state.items)) {
-        if (item.folderId === folderId) {
-          delete this.state.items[key];
-          returnedChats += 1;
-        }
-      }
-
-      await this.saveStore();
-      this.syncUI();
-      root.features?.bulkDelete?.scheduleSync?.();
-
+      const res = await this.bulkDeleteFolders([folderId]);
       const details = [];
-      if (returnedChats > 0) {
-        details.push(`${returnedChats} chat${returnedChats > 1 ? 's' : ''} returned to Recent`);
+      if (res.returnedChats > 0) {
+        details.push(`${res.returnedChats} chat${res.returnedChats > 1 ? 's' : ''} returned to Recent`);
       }
-      if (promotedSubs > 0) {
-        details.push(`${promotedSubs} subfolder${promotedSubs > 1 ? 's' : ''} moved up`);
+      if (res.promotedSubs > 0) {
+        details.push(`${res.promotedSubs} subfolder${res.promotedSubs > 1 ? 's' : ''} moved up`);
       }
 
       showToast(
@@ -1273,7 +1564,6 @@
       const target = event.target;
       if (!(target instanceof Element)) return;
 
-      // Case 1: Dragging a conversation inside a folder
       const folderChat = target.closest('.rgi-ws-chat[data-rgi-chat-key]');
       if (folderChat) {
         const key = folderChat.dataset.rgiChatKey;
@@ -1296,7 +1586,6 @@
         return;
       }
 
-      // Case 2: Dragging a Workspace / Subfolder row to nest or promote it
       const folderRow = target.closest('.rgi-ws-row[data-rgi-drag-folder-id]');
       if (folderRow) {
         const folderId = folderRow.dataset.rgiDragFolderId;
@@ -1314,7 +1603,6 @@
         return;
       }
 
-      // Case 3: Dragging a conversation row from Recent
       const recentRow = target.closest('[data-rgi-drag-conv-id]');
       if (recentRow) {
         const convId = recentRow.dataset.rgiDragConvId;
@@ -1373,7 +1661,7 @@
       this.unfileConversations([dragged.key]);
     }
 
-    // ---- New chat in folder (+) + Local default instructions (with parent inheritance) ----
+    // ---- New chat in folder (+) + Local default instructions ----
 
     async startNewChatInFolder(folderId) {
       const folder = this.getFolderById(folderId);
@@ -1529,7 +1817,7 @@
           dataset: { rgiOwned: 'true' },
         },
         [
-          this.buildFolderBadge(folder, depth),
+          this.buildFolderBadge(folder, depth, 'sm'),
           el('span', {
             className: 'rgi-pending-pill-text',
             text: `New chat → ${this.getFolderPathLabel(folder.id)}`,
@@ -1559,7 +1847,7 @@
               attrs: {
                 type: 'button',
                 title: 'Cancel auto-filing for this chat',
-                'aria-label': 'Cancel new chat in workspace',
+                'aria-label': 'Cancel new chat in folder',
               },
               events: { click: () => this.cancelPendingNewChat() },
             },
@@ -1578,7 +1866,7 @@
       this.pendingPillEl = null;
     }
 
-    // ---- Modals (Notion-inspired Workspace / Subfolder CRUD + Hierarchical Move Picker) ----
+    // ---- Modals (Rich Folder Editor with 16+ Custom Colors & Icon/Emoji/Style Studio) ----
 
     closeModal() {
       if (this.modalEl && this.modalEl.isConnected) {
@@ -1610,18 +1898,18 @@
       const isEdit = Boolean(folder);
       const initialParentId = isEdit ? folder.parentId || null : defaultParentId || null;
       const initialParent = this.getFolderById(initialParentId);
+
       let selectedColor = folder
         ? folder.color
         : initialParent
           ? initialParent.color
-          : WORKSPACE_COLORS[0].hex;
+          : FOLDER_COLORS[0].hex;
       let selectedParentId = initialParentId;
+      let selectedIcon = folder ? folder.icon || '' : '';
+      let selectedBadgeStyle = folder ? folder.badgeStyle || 'filled' : 'filled';
+      let activeIconTab = selectedIcon && !selectedIcon.startsWith('svg:') ? 'emoji' : 'icons';
 
-      // Live Notion badge preview
-      const previewBadge = el('span', {
-        className: 'rgi-ws-preview-badge',
-        attrs: { 'aria-hidden': 'true' },
-      });
+      const previewHost = el('div', { className: 'rgi-ws-preview-host' });
 
       const nameInput = el('input', {
         className: 'rgi-field-input',
@@ -1634,55 +1922,247 @@
       });
       nameInput.value = folder ? folder.name : '';
 
-      const iconInput = el('input', {
-        className: 'rgi-field-input rgi-field-icon-input',
+      const customEmojiInput = el('input', {
+        className: 'rgi-field-input rgi-emoji-custom-input',
         attrs: {
           type: 'text',
-          placeholder: 'Auto',
+          placeholder: 'Or type any emoji / letter…',
           maxlength: '4',
-          title: 'Optional emoji or 1-letter icon (leave blank for automatic initial)',
         },
       });
-      iconInput.value = folder ? folder.icon || '' : '';
+      customEmojiInput.value = selectedIcon && !selectedIcon.startsWith('svg:') ? selectedIcon : '';
 
       const refreshPreview = () => {
-        const customIcon = firstGrapheme(iconInput.value);
-        const isRoot = !selectedParentId;
-        previewBadge.textContent = '';
-        previewBadge.style.backgroundColor = '';
-        previewBadge.style.borderColor = '';
-        previewBadge.style.color = '';
-        previewBadge.className = 'rgi-ws-preview-badge';
-
-        if (isRoot) {
-          if (customIcon) {
-            previewBadge.classList.add('rgi-ws-preview-emoji');
-            previewBadge.textContent = customIcon;
-            previewBadge.style.backgroundColor = `${selectedColor}24`;
-            previewBadge.style.borderColor = `${selectedColor}55`;
-          } else {
-            previewBadge.textContent = workspaceInitial(nameInput.value || 'W');
-            previewBadge.style.backgroundColor = selectedColor;
-          }
-        } else if (customIcon) {
-          previewBadge.classList.add('rgi-ws-preview-emoji');
-          previewBadge.textContent = customIcon;
-          previewBadge.style.backgroundColor = `${selectedColor}1a`;
-          previewBadge.style.borderColor = `${selectedColor}44`;
-        } else {
-          previewBadge.classList.add('rgi-ws-preview-sub');
-          previewBadge.style.color = selectedColor;
-          previewBadge.style.backgroundColor = `${selectedColor}1a`;
-          previewBadge.appendChild(svgIcon(ICONS.folder, 18));
-        }
+        previewHost.textContent = '';
+        const draftFolder = {
+          name: nameInput.value || 'Folder',
+          icon: selectedIcon,
+          color: selectedColor,
+          badgeStyle: selectedBadgeStyle,
+        };
+        previewHost.appendChild(this.buildFolderBadge(draftFolder, selectedParentId ? 1 : 0, 'lg'));
       };
 
       nameInput.addEventListener('input', refreshPreview);
-      iconInput.addEventListener('input', refreshPreview);
 
-      // Parent folder selector (supports promoting to workspace or nesting cleanly)
+      // ---- Rich Color Picker (16 curated swatches + native custom color picker) ----
+      const swatchesWrap = el('div', {
+        className: 'rgi-color-grid',
+        attrs: { role: 'radiogroup', 'aria-label': 'Folder color' },
+      });
+      const swatchBtns = [];
+
+      const customColorInput = el('input', {
+        className: 'rgi-color-native-input',
+        attrs: {
+          type: 'color',
+          value: selectedColor,
+          title: 'Pick any custom color',
+          'aria-label': 'Custom color',
+        },
+      });
+      customColorInput.value = selectedColor;
+
+      const customColorLabel = el(
+        'label',
+        {
+          className: 'rgi-color-swatch rgi-color-custom-btn',
+          attrs: { title: 'Custom color…' },
+        },
+        [svgIcon(ICONS.pipette, 13), customColorInput]
+      );
+
+      const syncColorSelection = () => {
+        let matchedPreset = false;
+        for (const entry of swatchBtns) {
+          const active = entry.hex.toLowerCase() === selectedColor.toLowerCase();
+          if (active) matchedPreset = true;
+          entry.btn.classList.toggle('rgi-selected', active);
+          entry.btn.setAttribute('aria-checked', String(active));
+        }
+        customColorInput.value = selectedColor;
+        customColorLabel.classList.toggle('rgi-selected', !matchedPreset);
+        if (!matchedPreset) {
+          customColorLabel.style.backgroundColor = selectedColor;
+          customColorLabel.style.color = '#ffffff';
+        } else {
+          customColorLabel.style.backgroundColor = '';
+          customColorLabel.style.color = '';
+        }
+        refreshPreview();
+      };
+
+      for (const c of FOLDER_COLORS) {
+        const btn = el('button', {
+          className: 'rgi-color-swatch',
+          attrs: {
+            type: 'button',
+            role: 'radio',
+            'aria-checked': 'false',
+            'aria-label': c.name,
+            title: c.name,
+          },
+          style: { backgroundColor: c.hex },
+          events: {
+            click: () => {
+              selectedColor = c.hex;
+              syncColorSelection();
+            },
+          },
+        });
+        swatchBtns.push({ hex: c.hex, btn });
+        swatchesWrap.appendChild(btn);
+      }
+
+      customColorInput.addEventListener('input', () => {
+        selectedColor = customColorInput.value;
+        syncColorSelection();
+      });
+      swatchesWrap.appendChild(customColorLabel);
+
+      // ---- Rich Icon Studio (Tabs: Vector Icons | Emojis + Badge Style pills) ----
+      const iconPanelBody = el('div', { className: 'rgi-icon-panel-body' });
+
+      const stylePillsWrap = el('div', { className: 'rgi-style-pills' });
+      const stylePillBtns = [];
+      for (const st of BADGE_STYLES) {
+        const pill = el('button', {
+          className: 'rgi-style-pill',
+          text: st.label,
+          attrs: { type: 'button' },
+          events: {
+            click: () => {
+              selectedBadgeStyle = st.id;
+              syncStylePills();
+              refreshPreview();
+            },
+          },
+        });
+        stylePillBtns.push({ id: st.id, btn: pill });
+        stylePillsWrap.appendChild(pill);
+      }
+      const syncStylePills = () => {
+        for (const p of stylePillBtns) {
+          p.btn.classList.toggle('rgi-active', p.id === selectedBadgeStyle);
+        }
+      };
+
+      const tabIconsBtn = el('button', {
+        className: 'rgi-icon-tab',
+        text: 'Icons',
+        attrs: { type: 'button' },
+        events: {
+          click: () => {
+            activeIconTab = 'icons';
+            renderIconPanel();
+          },
+        },
+      });
+      const tabEmojiBtn = el('button', {
+        className: 'rgi-icon-tab',
+        text: 'Emojis',
+        attrs: { type: 'button' },
+        events: {
+          click: () => {
+            activeIconTab = 'emoji';
+            renderIconPanel();
+          },
+        },
+      });
+
+      const iconHeaderRow = el('div', { className: 'rgi-icon-studio-head' }, [
+        el('div', { className: 'rgi-icon-tabs' }, [tabIconsBtn, tabEmojiBtn]),
+        stylePillsWrap,
+      ]);
+
+      const renderIconPanel = () => {
+        tabIconsBtn.classList.toggle('rgi-active', activeIconTab === 'icons');
+        tabEmojiBtn.classList.toggle('rgi-active', activeIconTab === 'emoji');
+        iconPanelBody.textContent = '';
+
+        if (activeIconTab === 'icons') {
+          const grid = el('div', { className: 'rgi-icon-grid' });
+
+          // "Auto" (letter initial / default folder) button
+          grid.appendChild(
+            el('button', {
+              className: `rgi-icon-choice rgi-icon-choice-auto${selectedIcon === '' ? ' rgi-selected' : ''}`,
+              text: 'Aa',
+              attrs: {
+                type: 'button',
+                title: 'Automatic initial',
+                'aria-label': 'Automatic initial',
+              },
+              events: {
+                click: () => {
+                  selectedIcon = '';
+                  customEmojiInput.value = '';
+                  renderIconPanel();
+                  refreshPreview();
+                },
+              },
+            })
+          );
+
+          for (const vi of VECTOR_ICONS) {
+            const val = `svg:${vi.id}`;
+            grid.appendChild(
+              el(
+                'button',
+                {
+                  className: `rgi-icon-choice${selectedIcon === val ? ' rgi-selected' : ''}`,
+                  attrs: {
+                    type: 'button',
+                    title: vi.label,
+                    'aria-label': vi.label,
+                  },
+                  events: {
+                    click: () => {
+                      selectedIcon = val;
+                      customEmojiInput.value = '';
+                      renderIconPanel();
+                      refreshPreview();
+                    },
+                  },
+                },
+                [svgIcon(vi.path, 15)]
+              )
+            );
+          }
+
+          iconPanelBody.appendChild(grid);
+        } else {
+          const grid = el('div', { className: 'rgi-icon-grid' });
+          for (const emo of QUICK_EMOJIS) {
+            grid.appendChild(
+              el('button', {
+                className: `rgi-icon-choice rgi-emoji-choice${selectedIcon === emo ? ' rgi-selected' : ''}`,
+                text: emo,
+                attrs: { type: 'button', title: emo },
+                events: {
+                  click: () => {
+                    selectedIcon = emo;
+                    customEmojiInput.value = emo;
+                    renderIconPanel();
+                    refreshPreview();
+                  },
+                },
+              })
+            );
+          }
+          iconPanelBody.appendChild(grid);
+          iconPanelBody.appendChild(customEmojiInput);
+        }
+      };
+
+      customEmojiInput.addEventListener('input', () => {
+        selectedIcon = sanitizeIconValue(customEmojiInput.value);
+        refreshPreview();
+      });
+
+      // ---- Parent folder selector ----
       const parentSelect = el('select', { className: 'rgi-field-input rgi-field-select' });
-      const rootOpt = el('option', { text: 'Top-level workspace' });
+      const rootOpt = el('option', { text: 'Top-level folder' });
       rootOpt.value = '';
       parentSelect.appendChild(rootOpt);
 
@@ -1716,38 +2196,6 @@
         updateInstHint();
       });
 
-      const swatchesWrap = el('div', {
-        className: 'rgi-color-row',
-        attrs: { role: 'radiogroup', 'aria-label': 'Workspace color' },
-      });
-      const swatchBtns = [];
-      for (const c of WORKSPACE_COLORS) {
-        const btn = el('button', {
-          className: `rgi-color-swatch${c.hex === selectedColor ? ' rgi-selected' : ''}`,
-          attrs: {
-            type: 'button',
-            role: 'radio',
-            'aria-checked': String(c.hex === selectedColor),
-            'aria-label': c.name,
-            title: c.name,
-          },
-          style: { backgroundColor: c.hex },
-          events: {
-            click: () => {
-              selectedColor = c.hex;
-              for (const entry of swatchBtns) {
-                const active = entry.hex === selectedColor;
-                entry.btn.classList.toggle('rgi-selected', active);
-                entry.btn.setAttribute('aria-checked', String(active));
-              }
-              refreshPreview();
-            },
-          },
-        });
-        swatchBtns.push({ hex: c.hex, btn });
-        swatchesWrap.appendChild(btn);
-      }
-
       const instructionsArea = el('textarea', {
         className: 'rgi-field-textarea',
         attrs: {
@@ -1758,7 +2206,9 @@
       });
       instructionsArea.value = folder ? folder.instructions || '' : '';
 
-      refreshPreview();
+      syncStylePills();
+      syncColorSelection();
+      renderIconPanel();
       updateInstHint();
 
       const errorMsg = el('div', { className: 'rgi-field-error' });
@@ -1766,11 +2216,11 @@
       const submit = async () => {
         const trimmedName = nameInput.value.trim();
         if (!trimmedName) {
-          errorMsg.textContent = 'Please enter a name.';
+          errorMsg.textContent = 'Please enter a folder name.';
           nameInput.focus();
           return;
         }
-        const trimmedIcon = firstGrapheme(iconInput.value);
+        const trimmedIcon = sanitizeIconValue(selectedIcon);
         const trimmedInst = instructionsArea.value.trim();
         const nextParentId = parentSelect.value || null;
 
@@ -1778,6 +2228,7 @@
         if (isEdit) {
           folder.name = trimmedName;
           folder.icon = trimmedIcon;
+          folder.badgeStyle = selectedBadgeStyle;
           folder.color = selectedColor;
           folder.instructions = trimmedInst;
           if (nextParentId !== (folder.parentId || null) && this.canMoveFolderUnder(folder.id, nextParentId)) {
@@ -1790,6 +2241,7 @@
             parentId: nextParentId,
             name: trimmedName,
             icon: trimmedIcon,
+            badgeStyle: selectedBadgeStyle,
             color: selectedColor,
             instructions: trimmedInst,
             collapsed: false,
@@ -1809,7 +2261,7 @@
         showToast(
           isEdit
             ? `Updated "${savedFolder.name}".`
-            : `Created ${savedFolder.parentId ? 'subfolder' : 'workspace'} "${savedFolder.name}".`,
+            : `Created ${savedFolder.parentId ? 'subfolder' : 'folder'} "${savedFolder.name}".`,
           'success'
         );
         if (typeof onSaved === 'function') {
@@ -1818,14 +2270,10 @@
       };
 
       const identityRow = el('div', { className: 'rgi-identity-row' }, [
-        previewBadge,
+        previewHost,
         el('label', { className: 'rgi-field rgi-field-grow' }, [
-          el('span', { className: 'rgi-field-label', text: 'Name' }),
+          el('span', { className: 'rgi-field-label', text: 'Folder name' }),
           nameInput,
-        ]),
-        el('label', { className: 'rgi-field rgi-field-icon' }, [
-          el('span', { className: 'rgi-field-label', text: 'Icon' }),
-          iconInput,
         ]),
       ]);
 
@@ -1845,6 +2293,10 @@
           el('div', { className: 'rgi-field' }, [
             el('span', { className: 'rgi-field-label', text: 'Color' }),
             swatchesWrap,
+          ]),
+          el('div', { className: 'rgi-field' }, [
+            el('span', { className: 'rgi-field-label', text: 'Icon & badge style' }),
+            el('div', { className: 'rgi-icon-studio' }, [iconHeaderRow, iconPanelBody]),
           ]),
           this.state.folders.length > 0
             ? el('label', { className: 'rgi-field' }, [
@@ -1901,15 +2353,15 @@
       const modalHeading = isEdit
         ? folder.parentId
           ? 'Edit subfolder'
-          : 'Edit workspace'
+          : 'Edit folder'
         : initialParentId
           ? 'New subfolder'
-          : 'New workspace';
+          : 'New folder';
 
       const dialog = el(
         'div',
         {
-          className: 'rgi-modal',
+          className: 'rgi-modal rgi-modal-folder',
           attrs: {
             role: 'dialog',
             'aria-modal': 'true',
@@ -1974,7 +2426,7 @@
               },
             },
             [
-              this.buildFolderBadge(folder, depth),
+              this.buildFolderBadge(folder, depth, 'sm'),
               el('span', { className: 'rgi-move-option-name', text: folder.name }),
               el('span', { className: 'rgi-ws-count', text: String(totalCount) }),
             ]
@@ -1999,7 +2451,7 @@
           },
           [
             svgIcon(ICONS.plus, 15),
-            el('span', { className: 'rgi-move-option-name', text: 'New workspace or subfolder…' }),
+            el('span', { className: 'rgi-move-option-name', text: 'New folder or subfolder…' }),
           ]
         )
       );
@@ -2021,7 +2473,7 @@
             },
             [
               svgIcon(ICONS.unfile, 15),
-              el('span', { className: 'rgi-move-option-name', text: 'Remove from workspace (return to Recent)' }),
+              el('span', { className: 'rgi-move-option-name', text: 'Remove from folder (return to Recent)' }),
             ]
           )
         );
@@ -2054,7 +2506,7 @@
           }),
           el('p', {
             className: 'rgi-modal-desc',
-            text: 'Choose a destination workspace or subfolder.',
+            text: 'Choose a destination folder or subfolder.',
           }),
           listEl,
           el('div', { className: 'rgi-modal-actions' }, [cancelBtn]),

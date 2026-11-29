@@ -184,17 +184,21 @@
         this.closeConfirmModal();
         this.cleanupRowDecorations();
         this.removeToolbar();
+        root.features?.folders?.clearFolderSelection?.();
       }
 
       document.documentElement.classList.toggle('rgi-selection-active', this.selectionMode);
       this.syncUI();
-      root.features?.folders?.scheduleSync?.();
+      root.features?.folders?.syncUI?.();
 
       if (this.selectionMode) {
         const eligible = this.getEligibleConversations();
-        if (eligible.length === 0) {
+        const folderCount = root.features?.folders?.isEnabled()
+          ? root.features.folders.getFolders().length
+          : 0;
+        if (eligible.length === 0 && folderCount === 0) {
           this.showToast(
-            'No Recent conversations detected. Open the Gemini sidebar if it is collapsed.',
+            'No conversations or folders detected. Open the Gemini sidebar if it is collapsed.',
             'info'
           );
         }
@@ -635,7 +639,10 @@
         el('div', { className: 'rgi-tb-top-right' }, [counterPill, invertBtn, loadMoreBtn, closeBtn]),
       ]);
 
-      const foldersEnabled = Boolean(root.features?.folders?.isEnabled());
+      const foldersApi = root.features?.folders;
+      const foldersEnabled = Boolean(foldersApi?.isEnabled());
+      const selectedFolderCount = foldersEnabled ? foldersApi.getSelectedFolderIds().length : 0;
+      const totalSelectedCount = selectedCount + selectedFolderCount;
 
       const deleteBtn = el(
         'button',
@@ -643,7 +650,7 @@
           className: 'rgi-btn rgi-btn-danger',
           attrs: {
             type: 'button',
-            disabled: selectedCount === 0,
+            disabled: totalSelectedCount === 0,
           },
           events: { click: () => this.openConfirmModal() },
         },
@@ -651,11 +658,11 @@
           svgIcon(ICONS.trash, 15),
           el('span', {
             text:
-              selectedCount === 0
+              totalSelectedCount === 0
                 ? foldersEnabled
                   ? 'Delete'
                   : 'Delete selected'
-                : `Delete (${selectedCount})`,
+                : `Delete (${totalSelectedCount})`,
           }),
         ]
       );
@@ -675,7 +682,7 @@
               click: () => {
                 const chosen = this.getEligibleConversations().filter((c) => this.selectedIds.has(c.id));
                 if (chosen.length === 0) return;
-                root.features.folders.openMoveModal(chosen, () => {
+                foldersApi.openMoveModal(chosen, () => {
                   this.toggleSelectionMode(false);
                 });
               },
@@ -690,6 +697,9 @@
       }
 
       const hintParts = [];
+      if (selectedFolderCount > 0) {
+        hintParts.push(`${selectedFolderCount} folder${selectedFolderCount > 1 ? 's' : ''} selected`);
+      }
       if (pinnedSkipped > 0) {
         hintParts.push(`${pinnedSkipped} pinned excluded`);
       }
@@ -893,19 +903,102 @@
 
     openConfirmModal() {
       if (this.isDeleting) return;
-      const targets = this.getEligibleConversations().filter((c) => this.selectedIds.has(c.id));
-      if (targets.length === 0) return;
+      const foldersApi = root.features?.folders;
+      const targetConvs = this.getEligibleConversations().filter((c) => this.selectedIds.has(c.id));
+      const targetFolders = foldersApi?.isEnabled() ? foldersApi.getSelectedFolders() : [];
+      if (targetConvs.length === 0 && targetFolders.length === 0) return;
 
       this.closeConfirmModal();
 
-      const count = targets.length;
-      const previewItems = targets.map((item) =>
-        el('li', {
-          className: 'rgi-modal-item',
-          text: item.title,
-          attrs: { title: item.title },
-        })
-      );
+      const fCount = targetFolders.length;
+      const cCount = targetConvs.length;
+      const folderIds = targetFolders.map(({ folder }) => folder.id);
+      const selectedConvIdSet = new Set(targetConvs.map((c) => c.id));
+      const folderFiledItems =
+        fCount > 0
+          ? foldersApi
+              .getItemsInSelectedFolders(folderIds)
+              .filter((item) => !selectedConvIdSet.has(item.id))
+          : [];
+
+      const previewItems = [];
+      for (const { folder, depth } of targetFolders) {
+        const pathLabel = foldersApi.getFolderPathLabel(folder.id);
+        previewItems.push(
+          el(
+            'li',
+            {
+              className: 'rgi-modal-item rgi-modal-folder-item',
+              attrs: { title: pathLabel },
+            },
+            [
+              foldersApi.buildFolderBadge(folder, depth, 'sm'),
+              el('span', { className: 'rgi-modal-folder-name', text: pathLabel }),
+              el('span', { className: 'rgi-modal-folder-tag', text: 'Folder' }),
+            ]
+          )
+        );
+      }
+      for (const item of targetConvs) {
+        previewItems.push(
+          el('li', {
+            className: 'rgi-modal-item',
+            text: item.title,
+            attrs: { title: item.title },
+          })
+        );
+      }
+
+      let alsoDeleteFolderChats = false;
+      let deleteChatsToggleEl = null;
+
+      if (folderFiledItems.length > 0) {
+        const checkBtn = el(
+          'button',
+          {
+            className: 'rgi-checkbox rgi-checkbox-sm',
+            attrs: {
+              type: 'button',
+              role: 'checkbox',
+              'aria-checked': 'false',
+            },
+          },
+          [svgIcon(ICONS.check, 12)]
+        );
+
+        deleteChatsToggleEl = el(
+          'div',
+          {
+            className: 'rgi-modal-opt-check',
+            attrs: { role: 'button', tabindex: '0' },
+            events: {
+              click: () => {
+                alsoDeleteFolderChats = !alsoDeleteFolderChats;
+                checkBtn.setAttribute('aria-checked', String(alsoDeleteFolderChats));
+                checkBtn.classList.toggle('rgi-checked', alsoDeleteFolderChats);
+                updateConfirmLabel();
+              },
+              keydown: (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  alsoDeleteFolderChats = !alsoDeleteFolderChats;
+                  checkBtn.setAttribute('aria-checked', String(alsoDeleteFolderChats));
+                  checkBtn.classList.toggle('rgi-checked', alsoDeleteFolderChats);
+                  updateConfirmLabel();
+                }
+              },
+            },
+          },
+          [
+            checkBtn,
+            el('span', {
+              text: `Also permanently delete ${folderFiledItems.length} conversation${
+                folderFiledItems.length > 1 ? 's' : ''
+              } inside these folders`,
+            }),
+          ]
+        );
+      }
 
       const cancelBtn = el('button', {
         className: 'rgi-btn rgi-btn-secondary',
@@ -913,6 +1006,13 @@
         attrs: { type: 'button' },
         events: { click: () => this.closeConfirmModal() },
       });
+
+      const confirmLabelSpan = el('span');
+      const updateConfirmLabel = () => {
+        const total = fCount + cCount + (alsoDeleteFolderChats ? folderFiledItems.length : 0);
+        confirmLabelSpan.textContent = `Delete (${total})`;
+      };
+      updateConfirmLabel();
 
       const confirmBtn = el(
         'button',
@@ -922,15 +1022,34 @@
           events: {
             click: () => {
               this.closeConfirmModal();
-              this.startBulkDelete(targets);
+              this.startBulkDelete({
+                convs: targetConvs,
+                folderIds,
+                folderItemsToDelete: alsoDeleteFolderChats ? folderFiledItems : [],
+              });
             },
           },
         },
-        [
-          svgIcon(ICONS.trash, 15),
-          el('span', { text: `Delete (${count})` }),
-        ]
+        [svgIcon(ICONS.trash, 15), confirmLabelSpan]
       );
+
+      let titleText;
+      let descText;
+      if (fCount > 0 && cCount > 0) {
+        titleText = `Delete ${fCount} folder${fCount > 1 ? 's' : ''} & ${cCount} conversation${
+          cCount > 1 ? 's' : ''
+        }?`;
+        descText =
+          'Selected conversations will be permanently removed quietly in the background. Deleted folders return unremoved chats to Recent.';
+      } else if (fCount > 0) {
+        titleText = `Delete ${fCount} folder${fCount > 1 ? 's' : ''}?`;
+        descText =
+          'By default, deleting folders only removes the folders — their conversations return safely to Recent (and any unselected subfolders move up).';
+      } else {
+        titleText = `Delete ${cCount} conversation${cCount > 1 ? 's' : ''}?`;
+        descText =
+          'This action is permanent. Selected conversations will be removed quietly in the background.';
+      }
 
       const dialog = el(
         'div',
@@ -950,13 +1069,14 @@
           el('h2', {
             id: 'rgi-modal-title',
             className: 'rgi-modal-title',
-            text: `Delete ${count} conversation${count > 1 ? 's' : ''}?`,
+            text: titleText,
           }),
           el('p', {
             className: 'rgi-modal-desc',
-            text: 'This action is permanent. Selected conversations will be removed quietly in the background.',
+            text: descText,
           }),
           el('ul', { className: 'rgi-modal-list' }, previewItems),
+          deleteChatsToggleEl,
           el('div', { className: 'rgi-modal-actions' }, [cancelBtn, confirmBtn]),
         ]
       );
@@ -984,8 +1104,55 @@
       this.modalEl = null;
     }
 
-    async startBulkDelete(targets) {
-      if (this.isDeleting || targets.length === 0) return;
+    async startBulkDelete({ convs = [], folderIds = [], folderItemsToDelete = [] }) {
+      if (this.isDeleting) return;
+      const foldersApi = root.features?.folders;
+
+      let folderRes = { deletedFolders: 0, returnedChats: 0, promotedSubs: 0 };
+      if (folderIds.length > 0 && foldersApi) {
+        // Delete folders first so any chats inside them are unhidden in Recent if we also delete them
+        folderRes = await foldersApi.bulkDeleteFolders(folderIds);
+      }
+
+      // Build unified deduplicated conversation deletion queue
+      const queueById = new Map();
+      for (const c of convs) {
+        queueById.set(c.id, c);
+      }
+      let unloadedFromFolders = 0;
+      for (const item of folderItemsToDelete) {
+        const live = sel.findConversationById(item.id, { includeHiddenByFolders: true });
+        if (live) {
+          queueById.set(live.id, live);
+        } else {
+          unloadedFromFolders += 1;
+        }
+      }
+
+      const targets = Array.from(queueById.values());
+
+      // Case: Folders-only deletion (instant!)
+      if (targets.length === 0) {
+        if (folderRes.deletedFolders > 0) {
+          const extras = [];
+          if (folderRes.returnedChats > 0 && folderItemsToDelete.length === 0) {
+            extras.push(`${folderRes.returnedChats} chat${folderRes.returnedChats > 1 ? 's' : ''} returned to Recent`);
+          }
+          if (unloadedFromFolders > 0) {
+            extras.push(`${unloadedFromFolders} older chat${unloadedFromFolders > 1 ? 's' : ''} not loaded in sidebar`);
+          }
+          this.showToast(
+            `Deleted ${folderRes.deletedFolders} folder${folderRes.deletedFolders > 1 ? 's' : ''}${
+              extras.length > 0 ? ` (${extras.join(', ')})` : ''
+            }.`,
+            'success'
+          );
+          if (this.selectedIds.size === 0 && (foldersApi?.getSelectedFolderIds().length || 0) === 0) {
+            this.toggleSelectionMode(false);
+          }
+        }
+        return;
+      }
 
       this.isDeleting = true;
       this.abortRequested = false;
@@ -997,7 +1164,6 @@
         failed: 0,
       };
 
-      // Optimistically hide all targeted rows in one clean pass
       this.syncUI();
 
       let summary;
@@ -1023,7 +1189,6 @@
         this.pendingDeleteIds.clear();
         this.isDeleting = false;
         this.abortRequested = false;
-        // Restore any remaining undeleted rows cleanly
         document.querySelectorAll('.rgi-row-pending-delete').forEach((node) => {
           node.classList.remove('rgi-row-pending-delete');
         });
@@ -1034,7 +1199,7 @@
       }
 
       if (summary.deletedIds.length > 0) {
-        root.features?.folders?.onConversationsDeleted?.(summary.deletedIds);
+        foldersApi?.onConversationsDeleted?.(summary.deletedIds);
       }
 
       this.syncUI();
@@ -1043,28 +1208,42 @@
         log('warn', 'Bulk delete errors:', summary.errors);
       }
 
+      const folderPrefix =
+        folderRes.deletedFolders > 0
+          ? `${folderRes.deletedFolders} folder${folderRes.deletedFolders > 1 ? 's' : ''} and `
+          : '';
+
       if (summary.cancelled) {
         this.showToast(
-          `Deletion stopped: ${summary.succeeded} deleted${
-            summary.failed > 0 ? `, ${summary.failed} failed` : ''
-          }.`,
+          `Deletion stopped: ${folderPrefix}${summary.succeeded} conversation${
+            summary.succeeded > 1 ? 's' : ''
+          } deleted${summary.failed > 0 ? `, ${summary.failed} failed` : ''}.`,
           'info'
         );
-      } else if (summary.failed === 0) {
+      } else if (summary.failed === 0 && unloadedFromFolders === 0) {
         this.showToast(
-          `Deleted ${summary.succeeded} conversation${summary.succeeded > 1 ? 's' : ''}.`,
+          `Deleted ${folderPrefix}${summary.succeeded} conversation${
+            summary.succeeded > 1 ? 's' : ''
+          }.`,
           'success'
         );
-        if (this.selectedIds.size === 0) {
+        if (this.selectedIds.size === 0 && (foldersApi?.getSelectedFolderIds().length || 0) === 0) {
           this.toggleSelectionMode(false);
         }
       } else {
-        const firstReason = summary.errors[0]?.reason || '';
+        const noteParts = [];
+        if (summary.failed > 0) {
+          const firstReason = summary.errors[0]?.reason || '';
+          noteParts.push(`${summary.failed} failed${firstReason ? `: ${firstReason}` : ''}`);
+        }
+        if (unloadedFromFolders > 0) {
+          noteParts.push(`${unloadedFromFolders} older chat${unloadedFromFolders > 1 ? 's' : ''} not loaded`);
+        }
         this.showToast(
-          `${summary.succeeded} deleted, ${summary.failed} failed${
-            firstReason ? ` (${firstReason})` : ''
-          }`,
-          'error',
+          `Deleted ${folderPrefix}${summary.succeeded} conversation${
+            summary.succeeded > 1 ? 's' : ''
+          } (${noteParts.join('; ')}).`,
+          summary.failed > 0 ? 'error' : 'info',
           6500
         );
       }

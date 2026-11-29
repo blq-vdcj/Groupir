@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ReGroupIni — Gemini QoL</title>
   <link rel="stylesheet" href="popup.css">
 </head>
+
 <body>
   <div class="popup-shell">
     <header class="popup-header">
@@ -14,7 +16,7 @@
         <h1>ReGroupIni</h1>
         <p class="subtitle">Quality of Life · Gemini</p>
       </div>
-      <span class="version-badge" id="version-badge">v0.3.0</span>
+      <span class="version-badge" id="version-badge">v0.4.0</span>
     </header>
 
     <section class="status-card" id="status-card">
@@ -29,7 +31,7 @@
         </button>
         <div class="status-actions-row" id="secondary-actions-row" hidden>
           <button type="button" class="btn btn-secondary" id="btn-new-folder" hidden>
-            New workspace
+            New folder
           </button>
           <button type="button" class="btn btn-secondary" id="btn-secondary-action" hidden>
             Load more
@@ -39,12 +41,12 @@
     </section>
 
     <section class="settings-section">
-      <h2>Workspaces &amp; Subfolders</h2>
+      <h2>Folders &amp; Subfolders</h2>
 
       <label class="setting-row">
         <span class="setting-copy">
-          <span class="setting-title">Enable workspaces</span>
-          <span class="setting-hint">Notion-style workspaces, subfolders &amp; local instructions</span>
+          <span class="setting-title">Enable folders</span>
+          <span class="setting-hint">Notion-style folders, subfolders, custom icons &amp; local instructions</span>
         </span>
         <input type="checkbox" id="opt-enable-folders" class="switch">
       </label>
@@ -107,4 +109,5 @@
   <script src="../shared/settings.js"></script>
   <script src="popup.js"></script>
 </body>
+
 </html>
