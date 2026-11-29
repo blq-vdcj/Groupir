@@ -1,0 +1,75 @@
+(() => {
+  'use strict';
+
+  const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
+  const { el, canonicalKey } = root.dom;
+  const sel = root.selectors;
+
+  // Synchronizes Recent sidebar rows with filed folders (hide filed chats or show pill badges, toggle drag)
+  function syncRecentRowsWithFolders(ctrl, sidebar) {
+    const store = ctrl.store;
+    const all = sel.getConversations({
+      excludePinned: false,
+      includeHiddenByFolders: true,
+      sidebarRoot: sidebar,
+    });
+    const inSelectionMode = Boolean(root.features?.bulkDelete?.selectionMode);
+    const hideFiled = Boolean(ctrl.settings.hideFolderedFromRecent);
+    let titlesUpdated = false;
+
+    for (const conv of all) {
+      const key = canonicalKey(conv.id);
+      const item = key ? store.state.items[key] : null;
+      const folder = item ? store.getFolderById(item.folderId) : null;
+
+      if (item && folder) {
+        if (conv.title && conv.title !== 'Untitled conversation' && item.title !== conv.title) {
+          item.title = conv.title;
+          titlesUpdated = true;
+        }
+        if (conv.url && item.url !== conv.url) {
+          item.url = conv.url;
+          titlesUpdated = true;
+        }
+      }
+
+      if (folder && hideFiled) {
+        conv.rowEl.classList.add('rgi-row-in-folder-hidden');
+        const oldBadge = conv.rowEl.querySelector('.rgi-recent-folder-badge[data-rgi-owned="true"]');
+        if (oldBadge) oldBadge.remove();
+      } else {
+        conv.rowEl.classList.remove('rgi-row-in-folder-hidden');
+        let badge = conv.rowEl.querySelector('.rgi-recent-folder-badge[data-rgi-owned="true"]');
+        if (folder && !hideFiled) {
+          if (!badge) {
+            badge = el('span', {
+              className: 'rgi-recent-folder-badge',
+              dataset: { rgiOwned: 'true' },
+            });
+            (conv.linkEl || conv.rowEl).appendChild(badge);
+          }
+          badge.textContent = '';
+          badge.setAttribute('title', `Folder: ${store.getFolderPathLabel(folder.id)}`);
+          badge.appendChild(
+            el('span', { className: 'rgi-recent-folder-dot', style: { backgroundColor: folder.color } })
+          );
+          badge.appendChild(el('span', { className: 'rgi-recent-folder-badge-name', text: folder.name }));
+        } else if (badge) {
+          badge.remove();
+        }
+      }
+
+      if (!inSelectionMode && !conv.rowEl.classList.contains('rgi-row-in-folder-hidden')) {
+        conv.rowEl.dataset.rgiDragConvId = conv.id;
+        conv.rowEl.setAttribute('draggable', 'true');
+      } else {
+        delete conv.rowEl.dataset.rgiDragConvId;
+        conv.rowEl.removeAttribute('draggable');
+      }
+    }
+
+    if (titlesUpdated) store.save({ sync: false });
+  }
+
+  root.folders = Object.assign(root.folders || {}, { syncRecentRowsWithFolders });
+})();

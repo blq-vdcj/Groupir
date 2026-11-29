@@ -69,6 +69,7 @@
         "src/features/folders/badge.js",
         "src/features/folders/new-chat.js",
         "src/features/folders/drag-drop.js",
+        "src/features/folders/recent-sync.js",
         "src/features/folders/tree-view.js",
         "src/features/folders/studio-controls.js",
         "src/features/folders/editor-modal.js",

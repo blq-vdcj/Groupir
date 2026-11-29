@@ -79,7 +79,8 @@ ReGroupIni/
     │   │   ├── badge.js              # Rounded-square badge renderer (Filled/Soft/Outline)
     │   │   ├── new-chat.js           # "+" new chat in folder, local instructions & floating pill
     │   │   ├── drag-drop.js          # Conversation & folder drag-and-drop wiring
-    │   │   ├── tree-view.js          # Recursive sidebar tree & Recent badge/hiding sync
+    │   │   ├── recent-sync.js        # Recent list sync (hide filed chats / pill badges / drag)
+    │   │   ├── tree-view.js          # Recursive Material 3 sidebar folder tree
     │   │   ├── studio-controls.js    # Color picker & Icon/Emoji/Style studio controls
     │   │   ├── editor-modal.js       # Create/Edit folder modal (name, parent, instructions)
     │   │   ├── move-modal.js         # Move selected conversations to folder picker

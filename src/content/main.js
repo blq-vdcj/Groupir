@@ -126,7 +126,12 @@
 
     window.addEventListener('popstate', handleRouteChange);
     window.addEventListener('hashchange', handleRouteChange);
-    setInterval(handleRouteChange, 800);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) handleRouteChange();
+    });
+    setInterval(() => {
+      if (!document.hidden) handleRouteChange();
+    }, 800);
 
     log('debug', 'ReGroupIni ready on', window.location.href);
   }

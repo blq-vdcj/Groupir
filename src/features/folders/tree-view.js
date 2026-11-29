@@ -5,7 +5,7 @@
   const { el, svgIcon, canonicalKey } = root.dom;
   const UI_ICONS = root.icons.UI;
   const sel = root.selectors;
-  const { MAX_DEPTH, buildFolderBadge, FoldersDragDrop } = root.folders;
+  const { MAX_DEPTH, buildFolderBadge, FoldersDragDrop, syncRecentRowsWithFolders } = root.folders;
 
   class FoldersTreeView {
     constructor(controller) {
@@ -41,67 +41,7 @@
     // ---- Sync Recent rows (hide filed chats or attach folder pill badge, enable drag) ----
 
     syncRecentRows(sidebar) {
-      const all = sel.getConversations({
-        excludePinned: false,
-        includeHiddenByFolders: true,
-        sidebarRoot: sidebar,
-      });
-      const inSelectionMode = Boolean(root.features?.bulkDelete?.selectionMode);
-      const hideFiled = Boolean(this.ctrl.settings.hideFolderedFromRecent);
-      let titlesUpdated = false;
-
-      for (const conv of all) {
-        const key = canonicalKey(conv.id);
-        const item = key ? this.store.state.items[key] : null;
-        const folder = item ? this.store.getFolderById(item.folderId) : null;
-
-        if (item && folder) {
-          if (conv.title && conv.title !== 'Untitled conversation' && item.title !== conv.title) {
-            item.title = conv.title;
-            titlesUpdated = true;
-          }
-          if (conv.url && item.url !== conv.url) {
-            item.url = conv.url;
-            titlesUpdated = true;
-          }
-        }
-
-        if (folder && hideFiled) {
-          conv.rowEl.classList.add('rgi-row-in-folder-hidden');
-          const oldBadge = conv.rowEl.querySelector('.rgi-recent-folder-badge[data-rgi-owned="true"]');
-          if (oldBadge) oldBadge.remove();
-        } else {
-          conv.rowEl.classList.remove('rgi-row-in-folder-hidden');
-          let badge = conv.rowEl.querySelector('.rgi-recent-folder-badge[data-rgi-owned="true"]');
-          if (folder && !hideFiled) {
-            if (!badge) {
-              badge = el('span', {
-                className: 'rgi-recent-folder-badge',
-                dataset: { rgiOwned: 'true' },
-              });
-              (conv.linkEl || conv.rowEl).appendChild(badge);
-            }
-            badge.textContent = '';
-            badge.setAttribute('title', `Folder: ${this.store.getFolderPathLabel(folder.id)}`);
-            badge.appendChild(
-              el('span', { className: 'rgi-recent-folder-dot', style: { backgroundColor: folder.color } })
-            );
-            badge.appendChild(el('span', { className: 'rgi-recent-folder-badge-name', text: folder.name }));
-          } else if (badge) {
-            badge.remove();
-          }
-        }
-
-        if (!inSelectionMode && !conv.rowEl.classList.contains('rgi-row-in-folder-hidden')) {
-          conv.rowEl.dataset.rgiDragConvId = conv.id;
-          conv.rowEl.setAttribute('draggable', 'true');
-        } else {
-          delete conv.rowEl.dataset.rgiDragConvId;
-          conv.rowEl.removeAttribute('draggable');
-        }
-      }
-
-      if (titlesUpdated) this.store.save({ sync: false });
+      syncRecentRowsWithFolders(this.ctrl, sidebar);
     }
 
     // ---- Sidebar Mounting (directly above Trash when mounted, else above Recent) ----

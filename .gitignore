@@ -1,0 +1,12 @@
+# Build artifacts (generated locally for AMO / testing)
+dist/*.zip
+dist/*.xpi
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
