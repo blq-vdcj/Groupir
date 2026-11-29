@@ -2,16 +2,17 @@
   'use strict';
 
   const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
-  const { el, svgIcon, showToast } = root.dom;
+  const { el, svgIcon, showToast, createModalDialog, buildModalHeader } = root.dom;
   const { UI: UI_ICONS, FOLDER_COLORS } = root.icons;
   const { MAX_DEPTH, buildFolderBadge, buildColorPicker, buildIconStudio } = root.folders;
 
-  // Builds the Create / Edit Folder modal dialog
+  // Builds the Create / Edit Folder modal dialog using shared Material 3 modal primitives
   function buildFolderEditorModal(ctrl, { folder = null, defaultParentId = null, onSaved = null } = {}) {
     const store = ctrl.store;
     const isEdit = Boolean(folder);
     const initialParentId = isEdit ? folder.parentId || null : defaultParentId || null;
     const initialParent = store.getFolderById(initialParentId);
+    const trashEnabled = Boolean(root.features?.trash?.isEnabled());
 
     let selectedColor = folder
       ? folder.color
@@ -22,10 +23,10 @@
     let selectedIcon = folder ? folder.icon || '' : '';
     let selectedBadgeStyle = folder ? folder.badgeStyle || 'filled' : 'filled';
 
-    const previewHost = el('div', { className: 'rgi-ws-preview-host' });
+    const previewHost = el('div', { className: 'rgi-folder-preview-host' });
 
     const nameInput = el('input', {
-      className: 'rgi-field-input',
+      className: 'rgi-field-input rgi-folder-name-input',
       attrs: {
         type: 'text',
         placeholder: selectedParentId ? 'e.g. Frontend, Research…' : 'e.g. Work, Coding, Personal…',
@@ -156,7 +157,7 @@
     const form = el(
       'form',
       {
-        className: 'rgi-modal-form',
+        className: 'rgi-modal-form rgi-scroll-list',
         events: {
           submit: (e) => {
             e.preventDefault();
@@ -165,7 +166,7 @@
         },
       },
       [
-        el('div', { className: 'rgi-identity-row' }, [
+        el('div', { className: 'rgi-panel rgi-identity-card' }, [
           previewHost,
           el('label', { className: 'rgi-field rgi-field-grow' }, [
             el('span', { className: 'rgi-field-label', text: 'Folder name' }),
@@ -204,7 +205,9 @@
             className: 'rgi-btn rgi-btn-danger-ghost',
             attrs: {
               type: 'button',
-              title: 'Deletes only the folder — chats return safely to Recent',
+              title: trashEnabled
+                ? 'Moves only the folder to Trash — chats return safely to Recent'
+                : 'Deletes only the folder — chats return safely to Recent',
             },
             events: {
               click: async () => {
@@ -213,7 +216,7 @@
               },
             },
           },
-          [svgIcon(UI_ICONS.trash, 14), el('span', { text: 'Delete' })]
+          [svgIcon(UI_ICONS.trash, 14), el('span', { text: trashEnabled ? 'Move to Trash' : 'Delete' })]
         )
       );
     }
@@ -226,20 +229,25 @@
         ? 'New subfolder'
         : 'New folder';
 
-    const dialog = el(
-      'div',
-      {
-        className: 'rgi-modal rgi-modal-folder',
-        attrs: {
-          role: 'dialog',
-          'aria-modal': 'true',
-          'aria-labelledby': 'rgi-folder-modal-title',
-        },
-        dataset: { rgiOwned: 'true' },
-        events: { click: (e) => e.stopPropagation() },
-      },
-      [
-        el('h2', { id: 'rgi-folder-modal-title', className: 'rgi-modal-title', text: modalHeading }),
+    const modalSubtitle = isEdit
+      ? 'Customize badge appearance, location, or local prompt instructions.'
+      : initialParent
+        ? `Nested inside "${initialParent.name}".`
+        : 'Organize Gemini conversations with custom badges and local instructions.';
+
+    const { backdrop } = createModalDialog({
+      titleId: 'rgi-folder-modal-title',
+      dialogClass: 'rgi-modal-folder',
+      onClose: () => ctrl.closeModal(),
+      children: [
+        buildModalHeader({
+          titleId: 'rgi-folder-modal-title',
+          title: modalHeading,
+          subtitle: modalSubtitle,
+          icon: isEdit ? UI_ICONS.folder : UI_ICONS.newFolder,
+          badgeVariant: 'accent',
+          onClose: () => ctrl.closeModal(),
+        }),
         form,
         el('div', { className: 'rgi-modal-actions rgi-modal-actions-split' }, [
           el('div', { className: 'rgi-modal-actions-left' }, leftActions),
@@ -258,18 +266,8 @@
             }),
           ]),
         ]),
-      ]
-    );
-
-    const backdrop = el(
-      'div',
-      {
-        className: 'rgi-modal-backdrop',
-        dataset: { rgiOwned: 'true' },
-        events: { click: () => ctrl.closeModal() },
-      },
-      [dialog]
-    );
+      ],
+    });
 
     return {
       backdrop,

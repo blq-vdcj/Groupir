@@ -2,7 +2,7 @@
   'use strict';
 
   const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
-  const { el, svgIcon } = root.dom;
+  const { el, svgIcon, createModalDialog, buildModalHeader } = root.dom;
   const UI_ICONS = root.icons.UI;
 
   // Builds the scrollable confirmation modal for both Trash soft-delete and Direct permanent delete
@@ -152,36 +152,23 @@
       descText = 'This action is permanent. Selected conversations will be removed quietly in the background.';
     }
 
-    const dialog = el(
-      'div',
-      {
-        className: 'rgi-modal',
-        attrs: {
-          role: 'dialog',
-          'aria-modal': 'true',
-          'aria-labelledby': 'rgi-modal-title',
-        },
-        dataset: { rgiOwned: 'true' },
-        events: { click: (e) => e.stopPropagation() },
-      },
-      [
-        el('h2', { id: 'rgi-modal-title', className: 'rgi-modal-title', text: titleText }),
+    const { backdrop } = createModalDialog({
+      titleId: 'rgi-modal-title',
+      onClose: () => ctrl.closeConfirmModal(),
+      children: [
+        buildModalHeader({
+          titleId: 'rgi-modal-title',
+          title: titleText,
+          icon: useTrash ? UI_ICONS.trashOutline : UI_ICONS.trash,
+          badgeVariant: 'danger',
+          onClose: () => ctrl.closeConfirmModal(),
+        }),
         el('p', { className: 'rgi-modal-desc', text: descText }),
-        el('ul', { className: 'rgi-modal-list' }, previewItems),
+        el('ul', { className: 'rgi-modal-list rgi-scroll-list' }, previewItems),
         deleteChatsToggleEl,
         el('div', { className: 'rgi-modal-actions' }, [cancelBtn, confirmBtn]),
-      ]
-    );
-
-    const backdrop = el(
-      'div',
-      {
-        className: 'rgi-modal-backdrop',
-        dataset: { rgiOwned: 'true' },
-        events: { click: () => ctrl.closeConfirmModal() },
-      },
-      [dialog]
-    );
+      ],
+    });
 
     return {
       backdrop,

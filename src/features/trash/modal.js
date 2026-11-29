@@ -2,7 +2,7 @@
   'use strict';
 
   const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
-  const { el, svgIcon, showToast } = root.dom;
+  const { el, svgIcon, showToast, createModalDialog, buildModalHeader } = root.dom;
   const UI_ICONS = root.icons.UI;
   const sel = root.selectors;
   const { formatRemaining } = root.trash;
@@ -33,30 +33,13 @@
       this.close();
       document.addEventListener('keydown', this._onKeyDown, true);
 
-      this.modalEl = el(
-        'div',
-        {
-          className: 'rgi-modal-backdrop',
-          dataset: { rgiOwned: 'true' },
-          events: {
-            click: () => {
-              if (!this.ctrl.isPurging) this.close();
-            },
-          },
-        },
-        [
-          el('div', {
-            className: 'rgi-modal rgi-modal-trash',
-            attrs: {
-              role: 'dialog',
-              'aria-modal': 'true',
-              'aria-labelledby': 'rgi-trash-modal-title',
-            },
-            dataset: { rgiOwned: 'true' },
-            events: { click: (e) => e.stopPropagation() },
-          }),
-        ]
-      );
+      const { backdrop } = createModalDialog({
+        titleId: 'rgi-trash-modal-title',
+        dialogClass: 'rgi-modal-trash',
+        onClose: () => this.close(),
+        canDismiss: () => !this.ctrl.isPurging,
+      });
+      this.modalEl = backdrop;
 
       document.body.appendChild(this.modalEl);
       this.render();
@@ -148,17 +131,17 @@
       );
       policySelect.value = policy;
 
-      return el('div', { className: 'rgi-trash-modal-head' }, [
-        el('div', { className: 'rgi-trash-modal-title-wrap' }, [
-          svgIcon(UI_ICONS.trashOutline, 20),
-          el('h2', {
-            id: 'rgi-trash-modal-title',
-            className: 'rgi-modal-title rgi-trash-title',
-            text: total > 0 ? `Trash (${total})` : 'Trash',
-          }),
-        ]),
-        policySelect,
-      ]);
+      return buildModalHeader({
+        titleId: 'rgi-trash-modal-title',
+        title: total > 0 ? `Trash (${total})` : 'Trash',
+        icon: UI_ICONS.trashOutline,
+        badgeVariant: total > 0 ? 'danger' : 'neutral',
+        rightSlot: policySelect,
+        onClose: () => {
+          if (!this.ctrl.isPurging) this.close();
+        },
+        closeDisabled: ctrl.isPurging,
+      });
     }
 
     _buildProgressBox() {
@@ -166,7 +149,7 @@
       const { completed, total, failed } = ctrl.purgeProgress;
       const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
 
-      return el('div', { className: 'rgi-trash-progress-box' }, [
+      return el('div', { className: 'rgi-panel rgi-trash-progress-box' }, [
         el('div', { className: 'rgi-tb-progress-head' }, [
           el('span', {
             className: 'rgi-tb-progress-label',
@@ -198,7 +181,7 @@
     }
 
     _buildEmptyState(policy) {
-      return el('div', { className: 'rgi-trash-empty' }, [
+      return el('div', { className: 'rgi-panel rgi-trash-empty' }, [
         svgIcon(UI_ICONS.trashOutline, 32),
         el('p', { className: 'rgi-trash-empty-title', text: 'Trash is empty' }),
         el('p', {
@@ -212,7 +195,7 @@
     }
 
     _buildItemList(st, policy) {
-      const listEl = el('div', { className: 'rgi-trash-list' });
+      const listEl = el('div', { className: 'rgi-trash-list rgi-scroll-list' });
       const foldersApi = root.features?.folders;
       const combined = [
         ...st.folders.map((f) => ({ kind: 'folder', trashedAt: f.trashedAt, data: f })),
@@ -241,7 +224,7 @@
       const badge = foldersApi?.buildFolderBadge
         ? foldersApi.buildFolderBadge(f, f.parentId ? 1 : 0, 'sm')
         : el('span', {
-            className: 'rgi-ws-badge',
+            className: 'rgi-folder-badge',
             text: f.name[0]?.toUpperCase() || 'F',
             style: { backgroundColor: f.color },
           });

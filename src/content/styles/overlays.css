@@ -1,0 +1,237 @@
+/* Shared Material 3 overlays: modal dialogs (src/shared/modal.js) & toast pills (src/shared/feedback.js) */
+
+@keyframes rgi-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.rgi-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483640;
+  background: rgba(0, 0, 0, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  backdrop-filter: blur(2px);
+}
+
+.rgi-modal {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 22px;
+  padding: 20px 22px 18px;
+  background: var(--rgi-surface-elevated);
+  color: var(--rgi-text);
+  border: 1px solid var(--rgi-border);
+  box-shadow: var(--rgi-shadow);
+  font-family: "Google Sans", Roboto, Arial, sans-serif;
+  box-sizing: border-box;
+  animation: rgi-modal-in 140ms ease-out;
+}
+
+.rgi-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.rgi-modal-head-main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.rgi-modal-head-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  flex-shrink: 0;
+}
+
+.rgi-modal-head-icon-accent {
+  background: var(--rgi-accent-soft);
+  color: var(--rgi-accent);
+}
+
+.rgi-modal-head-icon-danger {
+  background: var(--rgi-danger-soft);
+  color: var(--rgi-danger);
+}
+
+.rgi-modal-head-icon-neutral {
+  background: var(--rgi-surface);
+  color: var(--rgi-text-muted);
+  border: 1px solid var(--rgi-border);
+}
+
+.rgi-modal-head-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rgi-modal-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rgi-modal-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--rgi-text);
+}
+
+.rgi-modal-subtitle {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--rgi-text-muted);
+}
+
+.rgi-modal-desc {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--rgi-text-muted);
+}
+
+.rgi-modal-list {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  list-style: none;
+  border-radius: 14px;
+  background: var(--rgi-surface);
+  border: 1px solid var(--rgi-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: min(165px, 36vh);
+}
+
+.rgi-modal-item {
+  flex: 0 0 auto;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rgi-modal-item::before {
+  content: "• ";
+  color: var(--rgi-text-muted);
+}
+
+.rgi-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rgi-modal-actions .rgi-btn {
+  width: auto;
+  padding: 8px 16px;
+}
+
+.rgi-modal-actions-split {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rgi-modal-actions-left,
+.rgi-modal-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Toast notification — Material 3 pill */
+@keyframes rgi-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.rgi-toast {
+  position: fixed !important;
+  bottom: 22px !important;
+  left: 50% !important;
+  transform: translateX(-50%);
+  z-index: 2147483645 !important;
+  max-width: min(460px, calc(100vw - 32px));
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 8px 10px 8px 12px !important;
+  border-radius: 999px !important;
+  background: var(--rgi-surface) !important;
+  color: var(--rgi-text) !important;
+  border: 1px solid var(--rgi-border) !important;
+  box-shadow: var(--rgi-shadow) !important;
+  font-family: "Google Sans", Roboto, Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  box-sizing: border-box !important;
+  animation: rgi-toast-in 160ms ease-out;
+}
+
+.rgi-toast-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 50% !important;
+  flex-shrink: 0 !important;
+}
+
+.rgi-toast-badge-success {
+  background: var(--rgi-success-soft) !important;
+  color: var(--rgi-success) !important;
+}
+
+.rgi-toast-badge-error {
+  background: var(--rgi-danger-soft) !important;
+  color: var(--rgi-danger) !important;
+}
+
+.rgi-toast-badge-info {
+  background: var(--rgi-accent-soft) !important;
+  color: var(--rgi-accent) !important;
+}
+
+.rgi-toast-text {
+  color: var(--rgi-text) !important;
+  min-width: 0;
+}
+
+.rgi-toast-close {
+  width: 26px !important;
+  height: 26px !important;
+}

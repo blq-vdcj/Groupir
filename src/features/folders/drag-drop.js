@@ -107,7 +107,7 @@
       const target = event.target;
       if (!(target instanceof Element)) return;
 
-      const folderChat = target.closest('.rgi-ws-chat[data-rgi-chat-key]');
+      const folderChat = target.closest('.rgi-folder-chat[data-rgi-chat-key]');
       if (folderChat) {
         const item = this.store.state.items[folderChat.dataset.rgiChatKey];
         if (!item) return;
@@ -128,7 +128,7 @@
         return;
       }
 
-      const folderRow = target.closest('.rgi-ws-row[data-rgi-drag-folder-id]');
+      const folderRow = target.closest('.rgi-folder-row[data-rgi-drag-folder-id]');
       if (folderRow) {
         const folder = this.store.getFolderById(folderRow.dataset.rgiDragFolderId);
         if (!folder) return;

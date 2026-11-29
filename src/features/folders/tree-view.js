@@ -38,7 +38,7 @@
       });
     }
 
-    // ---- Sync Recent rows (hide filed chats or attach folder badge, enable drag) ----
+    // ---- Sync Recent rows (hide filed chats or attach folder pill badge, enable drag) ----
 
     syncRecentRows(sidebar) {
       const all = sel.getConversations({
@@ -84,7 +84,7 @@
             badge.textContent = '';
             badge.setAttribute('title', `Folder: ${this.store.getFolderPathLabel(folder.id)}`);
             badge.appendChild(
-              el('span', { className: 'rgi-ws-mini-dot', style: { backgroundColor: folder.color } })
+              el('span', { className: 'rgi-recent-folder-dot', style: { backgroundColor: folder.color } })
             );
             badge.appendChild(el('span', { className: 'rgi-recent-folder-badge-name', text: folder.name }));
           } else if (badge) {
@@ -146,7 +146,7 @@
       return true;
     }
 
-    // ---- Recursive Tree Rendering ----
+    // ---- Recursive Tree Rendering (Material 3 surface card + pill rows) ----
 
     render() {
       if (!this.sectionEl) return;
@@ -159,39 +159,44 @@
       const activeKey = currentInfo ? canonicalKey(currentInfo.id) : null;
       const rootFolders = this.store.getChildFolders(null);
 
-      this.sectionEl.appendChild(this._buildSectionHeader(st, inSelectionMode, isDeleting));
-      if (st.sectionCollapsed) return;
+      const card = el('div', {
+        className: `rgi-panel rgi-folders-card${st.sectionCollapsed ? ' rgi-folders-collapsed' : ''}`,
+      });
+      card.appendChild(this._buildSectionHeader(st, inSelectionMode, isDeleting));
 
-      const body = el('div', { className: 'rgi-ws-tree' });
-      if (rootFolders.length === 0) {
-        body.appendChild(
-          el(
-            'button',
-            {
-              className: 'rgi-ws-empty-btn',
-              attrs: { type: 'button' },
-              events: { click: () => this.ctrl.openFolderEditorModal(null, null) },
-            },
-            [svgIcon(UI_ICONS.plus, 14), el('span', { text: 'New folder' })]
-          )
-        );
-      } else {
-        for (const folder of rootFolders) {
-          body.appendChild(this._buildFolderNode(folder, 0, activeKey, inSelectionMode, isDeleting));
+      if (!st.sectionCollapsed) {
+        const body = el('div', { className: 'rgi-folder-tree' });
+        if (rootFolders.length === 0) {
+          body.appendChild(
+            el(
+              'button',
+              {
+                className: 'rgi-folder-empty-btn',
+                attrs: { type: 'button' },
+                events: { click: () => this.ctrl.openFolderEditorModal(null, null) },
+              },
+              [svgIcon(UI_ICONS.plus, 14), el('span', { text: 'New folder' })]
+            )
+          );
+        } else {
+          for (const folder of rootFolders) {
+            body.appendChild(this._buildFolderNode(folder, 0, activeKey, inSelectionMode, isDeleting));
+          }
         }
+        card.appendChild(body);
       }
 
-      this.sectionEl.appendChild(body);
+      this.sectionEl.appendChild(card);
     }
 
     _buildSectionHeader(st, inSelectionMode, isDeleting) {
       const headerEl = el('div', {
-        className: 'rgi-ws-section-header',
+        className: 'rgi-folder-section-header',
         dataset: { rgiOwned: 'true' },
       });
       this.dragDrop.attachHeaderDropTarget(headerEl);
 
-      const leftGroup = el('div', { className: 'rgi-ws-header-left' });
+      const leftGroup = el('div', { className: 'rgi-folder-header-left' });
 
       if (inSelectionMode && st.folders.length > 0) {
         const selectedCount = this.ctrl.getSelectedFolderIds().length;
@@ -233,7 +238,7 @@
         el(
           'button',
           {
-            className: 'rgi-ws-section-title-btn',
+            className: 'rgi-folder-section-title-btn',
             attrs: { type: 'button', 'aria-expanded': String(!st.sectionCollapsed) },
             events: {
               click: () => {
@@ -245,7 +250,7 @@
           },
           [
             svgIcon(st.sectionCollapsed ? UI_ICONS.chevronRight : UI_ICONS.chevronDown, 14),
-            el('span', { className: 'rgi-ws-section-label', text: 'Folders' }),
+            el('span', { className: 'rgi-folder-section-label', text: 'Folders' }),
           ]
         )
       );
@@ -257,7 +262,7 @@
           el(
             'button',
             {
-              className: 'rgi-ws-action-btn rgi-ws-header-add',
+              className: 'rgi-icon-btn rgi-icon-btn-sm rgi-folder-header-add',
               attrs: { type: 'button', title: 'New folder', 'aria-label': 'Create new folder' },
               events: {
                 click: (e) => {
@@ -291,14 +296,14 @@
       const canAddSubfolder = depth < MAX_DEPTH;
 
       const nodeEl = el('div', {
-        className: `rgi-ws-node rgi-ws-depth-${depth}${isPendingTarget ? ' rgi-ws-node-pending' : ''}`,
+        className: `rgi-folder-node rgi-folder-depth-${depth}${isPendingTarget ? ' rgi-folder-node-pending' : ''}`,
         dataset: { rgiOwned: 'true', rgiFolderId: folder.id },
       });
 
       const chevronBtn = el(
         'button',
         {
-          className: 'rgi-ws-chevron-btn',
+          className: 'rgi-icon-btn rgi-icon-btn-sm rgi-folder-chevron-btn',
           attrs: {
             type: 'button',
             title: folder.collapsed ? 'Expand folder' : 'Collapse folder',
@@ -352,9 +357,9 @@
       const rowEl = el(
         'div',
         {
-          className: `rgi-ws-row${depth === 0 ? ' rgi-ws-row-root' : ' rgi-ws-row-sub'}${
-            isSelected ? ' rgi-ws-row-selected' : ''
-          }${inSelectionMode ? ' rgi-ws-row-selecting' : ''}`,
+          className: `rgi-folder-row${depth === 0 ? ' rgi-folder-row-root' : ' rgi-folder-row-sub'}${
+            isSelected ? ' rgi-folder-row-selected' : ''
+          }${inSelectionMode ? ' rgi-folder-row-selecting' : ''}`,
           attrs: {
             role: 'button',
             tabindex: '0',
@@ -377,18 +382,18 @@
           chevronBtn,
           selectCheckBtn,
           buildFolderBadge(folder, depth, 'sm'),
-          el('span', { className: 'rgi-ws-name', text: folder.name }),
+          el('span', { className: 'rgi-folder-name', text: folder.name }),
           !inSelectionMode && hasOwnInstructions
             ? el(
                 'span',
                 {
-                  className: 'rgi-ws-inst-dot',
+                  className: 'rgi-folder-inst-dot',
                   attrs: { title: 'Has local default instructions', 'aria-hidden': 'true' },
                 },
                 [svgIcon(UI_ICONS.note, 11)]
               )
             : null,
-          totalCount > 0 ? el('span', { className: 'rgi-ws-count', text: String(totalCount) }) : null,
+          totalCount > 0 ? el('span', { className: 'rgi-pill-muted rgi-folder-count', text: String(totalCount) }) : null,
           !inSelectionMode ? this._buildRowActions(folder, canAddSubfolder) : null,
         ]
       );
@@ -397,7 +402,7 @@
       nodeEl.appendChild(rowEl);
 
       if (!folder.collapsed) {
-        const childrenWrap = el('div', { className: 'rgi-ws-children' });
+        const childrenWrap = el('div', { className: 'rgi-folder-children' });
         for (const sub of childFolders) {
           childrenWrap.appendChild(
             this._buildFolderNode(sub, depth + 1, activeKey, inSelectionMode, isDeleting)
@@ -408,7 +413,7 @@
         }
         if (childFolders.length === 0 && directItems.length === 0) {
           childrenWrap.appendChild(
-            el('div', { className: 'rgi-ws-empty-hint', text: 'Drop chats here or click +' })
+            el('div', { className: 'rgi-folder-empty-hint', text: 'Drop chats here or click +' })
           );
         }
         nodeEl.appendChild(childrenWrap);
@@ -418,11 +423,11 @@
     }
 
     _buildRowActions(folder, canAddSubfolder) {
-      return el('div', { className: 'rgi-ws-actions' }, [
+      return el('div', { className: 'rgi-folder-actions' }, [
         el(
           'button',
           {
-            className: 'rgi-ws-action-btn',
+            className: 'rgi-icon-btn rgi-icon-btn-sm rgi-folder-action-btn',
             attrs: {
               type: 'button',
               title: `New chat in "${folder.name}"`,
@@ -441,7 +446,7 @@
           ? el(
               'button',
               {
-                className: 'rgi-ws-action-btn',
+                className: 'rgi-icon-btn rgi-icon-btn-sm rgi-folder-action-btn',
                 attrs: {
                   type: 'button',
                   title: `New subfolder in "${folder.name}"`,
@@ -460,7 +465,7 @@
         el(
           'button',
           {
-            className: 'rgi-ws-action-btn',
+            className: 'rgi-icon-btn rgi-icon-btn-sm rgi-folder-action-btn',
             attrs: {
               type: 'button',
               title: `Edit "${folder.name}"`,
@@ -483,7 +488,7 @@
       return el(
         'div',
         {
-          className: `rgi-ws-chat${isActive ? ' rgi-ws-chat-active' : ''}`,
+          className: `rgi-folder-chat${isActive ? ' rgi-folder-chat-active' : ''}`,
           attrs: {
             role: 'button',
             tabindex: '0',
@@ -503,12 +508,12 @@
         },
         [
           svgIcon(UI_ICONS.chat, 13),
-          el('span', { className: 'rgi-ws-chat-title', text: item.title }),
+          el('span', { className: 'rgi-folder-chat-title', text: item.title }),
           !inSelectionMode
             ? el(
                 'button',
                 {
-                  className: 'rgi-ws-action-btn rgi-ws-chat-remove',
+                  className: 'rgi-icon-btn rgi-icon-btn-sm rgi-folder-action-btn rgi-folder-chat-remove',
                   attrs: {
                     type: 'button',
                     title: 'Remove from folder (returns to Recent)',

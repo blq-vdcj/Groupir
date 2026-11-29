@@ -2,7 +2,7 @@
   'use strict';
 
   const root = (globalThis.ReGroupIni = globalThis.ReGroupIni || {});
-  const { el, svgIcon, canonicalKey } = root.dom;
+  const { el, svgIcon, canonicalKey, createModalDialog, buildModalHeader } = root.dom;
   const UI_ICONS = root.icons.UI;
   const { buildFolderBadge } = root.folders;
 
@@ -12,7 +12,7 @@
     const count = conversations.length;
     const anyCurrentlyFiled = conversations.some((c) => Boolean(store.state.items[canonicalKey(c.id)]));
 
-    const listEl = el('div', { className: 'rgi-move-list' });
+    const listEl = el('div', { className: 'rgi-move-list rgi-scroll-list' });
 
     for (const { folder, depth } of store.getFlattenedTree()) {
       const totalCount = store.getRecursiveItemCount(folder.id);
@@ -21,7 +21,7 @@
           'button',
           {
             className: `rgi-move-option${depth > 0 ? ' rgi-move-option-sub' : ''}`,
-            style: depth > 0 ? { paddingLeft: `${12 + depth * 18}px` } : undefined,
+            style: depth > 0 ? { '--rgi-depth': String(depth) } : undefined,
             attrs: { type: 'button' },
             events: {
               click: async () => {
@@ -34,7 +34,7 @@
           [
             buildFolderBadge(folder, depth, 'sm'),
             el('span', { className: 'rgi-move-option-name', text: folder.name }),
-            el('span', { className: 'rgi-ws-count', text: String(totalCount) }),
+            el('span', { className: 'rgi-pill-muted', text: String(totalCount) }),
           ]
         )
       );
@@ -56,7 +56,7 @@
           },
         },
         [
-          svgIcon(UI_ICONS.plus, 15),
+          svgIcon(UI_ICONS.plus, 16),
           el('span', { className: 'rgi-move-option-name', text: 'New folder or subfolder…' }),
         ]
       )
@@ -78,7 +78,7 @@
             },
           },
           [
-            svgIcon(UI_ICONS.unfile, 15),
+            svgIcon(UI_ICONS.unfile, 16),
             el('span', { className: 'rgi-move-option-name', text: 'Remove from folder (return to Recent)' }),
           ]
         )
@@ -92,42 +92,23 @@
       events: { click: () => ctrl.closeModal() },
     });
 
-    const dialog = el(
-      'div',
-      {
-        className: 'rgi-modal',
-        attrs: {
-          role: 'dialog',
-          'aria-modal': 'true',
-          'aria-labelledby': 'rgi-move-modal-title',
-        },
-        dataset: { rgiOwned: 'true' },
-        events: { click: (e) => e.stopPropagation() },
-      },
-      [
-        el('h2', {
-          id: 'rgi-move-modal-title',
-          className: 'rgi-modal-title',
-          text: `Move ${count} conversation${count > 1 ? 's' : ''}`,
-        }),
-        el('p', {
-          className: 'rgi-modal-desc',
-          text: 'Choose a destination folder or subfolder.',
+    const { backdrop } = createModalDialog({
+      titleId: 'rgi-move-modal-title',
+      dialogClass: 'rgi-modal-move',
+      onClose: () => ctrl.closeModal(),
+      children: [
+        buildModalHeader({
+          titleId: 'rgi-move-modal-title',
+          title: `Move ${count} conversation${count > 1 ? 's' : ''}`,
+          subtitle: 'Choose a destination folder or subfolder.',
+          icon: UI_ICONS.folderMove,
+          badgeVariant: 'accent',
+          onClose: () => ctrl.closeModal(),
         }),
         listEl,
         el('div', { className: 'rgi-modal-actions' }, [cancelBtn]),
-      ]
-    );
-
-    const backdrop = el(
-      'div',
-      {
-        className: 'rgi-modal-backdrop',
-        dataset: { rgiOwned: 'true' },
-        events: { click: () => ctrl.closeModal() },
-      },
-      [dialog]
-    );
+      ],
+    });
 
     return {
       backdrop,

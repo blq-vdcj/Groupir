@@ -12,11 +12,11 @@
     sanitizeIconValue,
   } = root.icons;
 
-  // Builds the 16 curated color swatches + native custom color pipette
+  // Builds the 16 curated circular color swatches + native custom color wheel inside a Material 3 panel
   function buildColorPicker({ initialColor, onChange }) {
     let selectedColor = initialColor;
     const swatchesWrap = el('div', {
-      className: 'rgi-color-grid',
+      className: 'rgi-panel rgi-color-panel rgi-color-grid',
       attrs: { role: 'radiogroup', 'aria-label': 'Folder color' },
     });
     const swatchBtns = [];
@@ -48,7 +48,7 @@
       }
       customColorInput.value = selectedColor;
       customColorLabel.classList.toggle('rgi-selected', !matchedPreset);
-      customColorLabel.style.backgroundColor = matchedPreset ? '' : selectedColor;
+      customColorLabel.style.background = matchedPreset ? '' : selectedColor;
       customColorLabel.style.color = matchedPreset ? '' : '#ffffff';
       onChange(selectedColor);
     };
@@ -85,14 +85,14 @@
     return swatchesWrap;
   }
 
-  // Builds the Icon & Badge Style Studio (Vector Icons tab, Emojis + custom text tab, Filled/Soft/Outline pills)
+  // Builds the Icon & Badge Style Studio using shared Material 3 segmented pill controls
   function buildIconStudio({ initialIcon, initialStyle, onIconChange, onStyleChange }) {
     let selectedIcon = initialIcon || '';
     let selectedStyle = initialStyle || 'filled';
     let activeTab = selectedIcon && !selectedIcon.startsWith('svg:') ? 'emoji' : 'icons';
 
     const panelBody = el('div', { className: 'rgi-icon-panel-body' });
-    const stylePillsWrap = el('div', { className: 'rgi-style-pills' });
+    const stylePillsWrap = el('div', { className: 'rgi-segmented' });
     const stylePillBtns = [];
 
     const customEmojiInput = el('input', {
@@ -113,7 +113,7 @@
 
     for (const st of BADGE_STYLES) {
       const pill = el('button', {
-        className: 'rgi-style-pill',
+        className: 'rgi-segmented-btn',
         text: st.label,
         attrs: { type: 'button' },
         events: {
@@ -129,7 +129,7 @@
     }
 
     const tabIconsBtn = el('button', {
-      className: 'rgi-icon-tab',
+      className: 'rgi-segmented-btn',
       text: 'Icons',
       attrs: { type: 'button' },
       events: {
@@ -140,7 +140,7 @@
       },
     });
     const tabEmojiBtn = el('button', {
-      className: 'rgi-icon-tab',
+      className: 'rgi-segmented-btn',
       text: 'Emojis',
       attrs: { type: 'button' },
       events: {
@@ -191,7 +191,7 @@
                   },
                 },
               },
-              [svgIcon(vi.path, 15)]
+              [svgIcon(vi.path, 16)]
             )
           );
         }
@@ -227,9 +227,9 @@
     syncStylePills();
     renderPanel();
 
-    return el('div', { className: 'rgi-icon-studio' }, [
+    return el('div', { className: 'rgi-panel rgi-icon-studio' }, [
       el('div', { className: 'rgi-icon-studio-head' }, [
-        el('div', { className: 'rgi-icon-tabs' }, [tabIconsBtn, tabEmojiBtn]),
+        el('div', { className: 'rgi-segmented' }, [tabIconsBtn, tabEmojiBtn]),
         stylePillsWrap,
       ]),
       panelBody,

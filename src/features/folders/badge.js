@@ -42,7 +42,7 @@
       );
     }
 
-    const badgeClass = isLarge ? 'rgi-ws-preview-badge' : 'rgi-ws-badge';
+    const badgeClass = isLarge ? 'rgi-folder-preview-badge' : 'rgi-folder-badge';
     const inlineStyle = {};
 
     if (isCustomEmoji) {
@@ -75,7 +75,7 @@
     if (isSvg) {
       children.push(svgIcon(VECTOR_ICON_MAP.get(iconVal.slice(4)), svgSize));
     } else if (isCustomEmoji) {
-      extraClass = isLarge ? ' rgi-ws-preview-emoji' : ' rgi-ws-badge-emoji';
+      extraClass = isLarge ? ' rgi-folder-preview-emoji' : ' rgi-folder-badge-emoji';
       children.push(iconVal);
     } else if (depth > 0) {
       children.push(svgIcon(UI_ICONS.folder, svgSize));

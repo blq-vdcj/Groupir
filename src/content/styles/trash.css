@@ -1,4 +1,4 @@
-/* Trash / Recycle Bin module: hidden rows, sidebar trigger & Trash modal */
+/* Trash / Recycle Bin module: hidden rows, Material 3 sidebar pill trigger & Trash modal */
 
 .rgi-row-in-trash-hidden {
   display: none !important;
@@ -10,7 +10,7 @@
   max-width: 100%;
   flex: 0 0 auto;
   margin: 0 0 8px;
-  padding: 0 10px;
+  padding: 0 8px;
   box-sizing: border-box;
   font-family: "Google Sans", Roboto, Arial, sans-serif;
 }
@@ -20,18 +20,19 @@
   align-items: center !important;
   gap: 8px !important;
   width: 100%;
-  padding: 5px 8px !important;
+  padding: 7px 11px !important;
   margin: 0 !important;
-  border: none !important;
-  border-radius: 6px !important;
-  background: transparent !important;
+  border: 1px solid var(--rgi-border) !important;
+  border-radius: 999px !important;
+  background: var(--rgi-surface) !important;
   box-shadow: none !important;
   color: var(--rgi-text-muted) !important;
   font-family: inherit !important;
   font-size: 12.5px !important;
   font-weight: 500 !important;
   cursor: pointer !important;
-  transition: background-color 110ms ease, color 110ms ease;
+  box-sizing: border-box;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
 .rgi-trash-trigger:hover {
@@ -61,36 +62,17 @@
 
 .rgi-trash-policy-tag {
   font-size: 10.5px;
+  font-weight: 500;
   color: var(--rgi-text-muted);
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
-/* Trash Modal */
+/* Trash Modal (shell, header, panel & scrollbar shared in components.css) */
 .rgi-modal-trash {
-  max-width: 480px;
+  max-width: 492px;
   max-height: 85vh;
   display: flex;
   flex-direction: column;
-}
-
-.rgi-trash-modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-
-.rgi-trash-modal-title-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--rgi-text);
-}
-
-.rgi-trash-title {
-  margin: 0 !important;
 }
 
 .rgi-trash-policy-select {
@@ -100,9 +82,20 @@
   background: var(--rgi-surface);
   color: var(--rgi-text);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.rgi-trash-policy-select:hover:not(:disabled) {
+  background: var(--rgi-surface-hover);
+}
+
+.rgi-trash-policy-select:focus {
+  outline: none;
+  border-color: var(--rgi-accent);
+  box-shadow: 0 0 0 3px var(--rgi-accent-soft);
 }
 
 .rgi-trash-progress-box {
@@ -110,9 +103,6 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border-radius: 14px;
-  background: var(--rgi-surface);
-  border: 1px solid var(--rgi-border);
 }
 
 .rgi-trash-empty {
@@ -122,9 +112,6 @@
   text-align: center;
   padding: 28px 16px;
   margin-bottom: 16px;
-  border-radius: 14px;
-  background: var(--rgi-surface);
-  border: 1px solid var(--rgi-border);
   color: var(--rgi-text-muted);
   gap: 6px;
 }
@@ -149,19 +136,14 @@
   gap: 6px;
   margin-bottom: 14px;
   max-height: min(320px, 48vh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rgi-text-muted) transparent;
 }
 
 .rgi-trash-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
   background: var(--rgi-surface);
   border: 1px solid var(--rgi-border);
   flex: 0 0 auto;
@@ -171,8 +153,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   color: var(--rgi-text-muted);
   flex-shrink: 0;
 }
@@ -220,15 +202,15 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 14px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
   background: var(--rgi-accent-soft);
   color: var(--rgi-text);
   font-size: 12px;
 }
 
 .rgi-link-btn {
-  padding: 3px 9px !important;
+  padding: 4px 10px !important;
   border-radius: 999px !important;
   border: 1px solid var(--rgi-accent) !important;
   background: transparent !important;
@@ -239,6 +221,7 @@
   cursor: pointer !important;
   white-space: nowrap;
   flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .rgi-link-btn:hover {

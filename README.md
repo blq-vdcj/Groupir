@@ -37,10 +37,10 @@ Lightweight Firefox Manifest V3 extension adding **Quality of Life** features di
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/regroupini-v0.6.1.zip manifest.json icons src
+mkdir -p dist && zip -r dist/regroupini-v0.6.2.zip manifest.json icons src
 ```
 
-Upload `dist/regroupini-v0.6.1.zip` (containing only `manifest.json`, `icons/`, and `src/`) to Mozilla AMO.
+Upload `dist/regroupini-v0.6.2.zip` (containing only `manifest.json`, `icons/`, and `src/`) to Mozilla AMO.
 
 ## Project Architecture
 
@@ -54,6 +54,7 @@ ReGroupIni/
     │   ├── icons.js                  # Shared SVG paths, color/icon catalogs & visual validators
     │   ├── dom.js                    # Safe DOM builders, waitFor, hover, click, canonicalKey
     │   ├── feedback.js               # Light/dark theme sync & Material 3 Toast notifications
+    │   ├── modal.js                  # Shared Material 3 modal shell & header builder
     │   └── schema.js                 # Single source of truth for storage keys, sanitizers & hierarchy
     ├── sync/                         # Firefox Sync & Portable JSON Backup layer
     │   ├── compression.js            # UTF-8 byte counter, FNV-1a hash, chunked Base64 & native gzip
@@ -93,7 +94,8 @@ ReGroupIni/
     │   ├── main.js                   # SPA bootstrap, route watcher, sync init & popup bridge
     │   └── styles/                   # Modular Material 3 stylesheets
     │       ├── tokens.css            # Light & dark theme CSS custom properties
-    │       ├── components.css        # Shared buttons, checkboxes, modals & toasts
+    │       ├── components.css        # Shared pills, buttons, checkboxes, panels & form controls
+    │       ├── overlays.css          # Shared Material 3 modal shell/headers & toast pills
     │       ├── stealth.css           # Stealth deletion overlay suppression rules
     │       ├── bulk-delete.css       # Select trigger, selection toolbar & row states
     │       ├── folders-tree.css      # Folder tree, badges, hover actions & pending pill
