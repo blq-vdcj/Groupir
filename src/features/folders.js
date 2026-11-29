@@ -837,7 +837,9 @@
       }
 
       if (listContainer && this.isVerticalFlowContainer(listContainer)) {
-        return { parent: listContainer, beforeNode: listContainer.firstChild };
+        const firstNonOwned =
+          Array.from(listContainer.children).find((ch) => !sel.isOwnedByExtension(ch)) || null;
+        return { parent: listContainer, beforeNode: firstNonOwned };
       }
 
       return null;

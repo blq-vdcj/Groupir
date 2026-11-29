@@ -241,7 +241,7 @@
     }
 
     ensureSidebarTrigger(sidebar) {
-      if (!this.settings.showSidebarTrigger) {
+      if (!this.settings.showSidebarTrigger || this.selectionMode) {
         this.removeSidebarTrigger();
         return;
       }
@@ -351,10 +351,23 @@
           className: 'rgi-toolbar',
           attrs: {
             role: 'region',
-            'aria-label': 'Bulk select Recent conversations',
+            'aria-label': 'Bulk select folders and conversations',
           },
           dataset: { rgiOwned: 'true' },
         });
+      }
+
+      // Priority 1: Always place the selection toolbar directly ABOVE the Folders section when visible
+      const foldersSection = sidebar.querySelector('.rgi-folders-section[data-rgi-owned="true"]');
+      if (foldersSection && foldersSection.parentElement) {
+        const alreadyAboveFolders =
+          this.toolbarEl.isConnected &&
+          this.toolbarEl.parentElement === foldersSection.parentElement &&
+          this.toolbarEl.nextElementSibling === foldersSection;
+        if (!alreadyAboveFolders) {
+          foldersSection.parentElement.insertBefore(this.toolbarEl, foldersSection);
+        }
+        return;
       }
 
       if (this.toolbarEl.isConnected && sidebar.contains(this.toolbarEl)) {
