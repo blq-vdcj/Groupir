@@ -12,6 +12,7 @@
   const sel = root.selectors;
 
   const TRASH_STORAGE_KEY = 'regroupini_trash_v1';
+  const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
   const POLICY_LABELS = {
     '30m': '30 min',
@@ -21,10 +22,31 @@
   };
 
   function emptyAccountTrash() {
-    return { folders: [], conversations: [] };
+    return {
+      folders: [],
+      conversations: [],
+      tombstones: {
+        folders: createSafeMap(),
+        conversations: createSafeMap(),
+      },
+    };
   }
 
-  function sanitizeAccountTrash(raw) {
+  function sanitizeTombstoneMap(raw, keyValidator) {
+    const out = createSafeMap();
+    if (!raw || typeof raw !== 'object') return out;
+    const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+    for (const [k, ts] of Object.entries(raw)) {
+      const safeKey = keyValidator(k);
+      const num = Number(ts);
+      if (safeKey && Number.isFinite(num) && num > cutoff) {
+        out[safeKey] = num;
+      }
+    }
+    return out;
+  }
+
+  function sanitizeAccountTrash(raw, accKey = 'default') {
     const base = emptyAccountTrash();
     if (!raw || typeof raw !== 'object') return base;
 
@@ -35,6 +57,7 @@
         const id = String(f.id);
         if (!isSafeKey(id) || seenFolders.has(id)) continue;
         seenFolders.add(id);
+        const trashedAt = Number(f.trashedAt) || Date.now();
         base.folders.push({
           id,
           parentId: f.parentId && isSafeKey(String(f.parentId)) ? String(f.parentId) : null,
@@ -44,8 +67,9 @@
           color: sanitizeHexColor(f.color, FOLDER_COLORS[0].hex),
           instructions: typeof f.instructions === 'string' ? f.instructions.slice(0, 4000) : '',
           collapsed: Boolean(f.collapsed),
-          createdAt: Number(f.createdAt) || Date.now(),
-          trashedAt: Number(f.trashedAt) || Date.now(),
+          createdAt: Number(f.createdAt) || trashedAt,
+          trashedAt,
+          updatedAt: Number(f.updatedAt) || trashedAt,
         });
       }
     }
@@ -58,17 +82,30 @@
         if (!key || seenConvs.has(key)) continue;
         seenConvs.add(key);
         const rawId = String(c.rawId || key).replace(/^c_/, '');
+        const trashedAt = Number(c.trashedAt) || Date.now();
         base.conversations.push({
           key,
           id: String(c.id || `href:${rawId}`),
           rawId,
           title: String(c.title || 'Untitled conversation').trim() || 'Untitled conversation',
-          url: sel.buildConversationUrl(rawId),
+          url: sel.buildConversationUrl(rawId, accKey),
           originalFolderId: c.originalFolderId && isSafeKey(String(c.originalFolderId)) ? String(c.originalFolderId) : null,
           originalFolderName: c.originalFolderName ? String(c.originalFolderName).slice(0, 180) : null,
-          trashedAt: Number(c.trashedAt) || Date.now(),
+          trashedAt,
+          updatedAt: Number(c.updatedAt) || trashedAt,
         });
       }
+    }
+
+    if (raw.tombstones && typeof raw.tombstones === 'object') {
+      base.tombstones.folders = sanitizeTombstoneMap(
+        raw.tombstones.folders,
+        (k) => (isSafeKey(k) ? k : '')
+      );
+      base.tombstones.conversations = sanitizeTombstoneMap(
+        raw.tombstones.conversations,
+        canonicalKey
+      );
     }
 
     return base;
@@ -127,7 +164,7 @@
         const next = createSafeMap();
         for (const [accKey, accState] of Object.entries(accounts)) {
           if (!isSafeKey(accKey)) continue;
-          next[accKey] = sanitizeAccountTrash(accState);
+          next[accKey] = sanitizeAccountTrash(accState, accKey);
         }
         this.allAccountsTrash = next;
       } catch (err) {
@@ -136,7 +173,8 @@
       }
     }
 
-    async save() {
+    async save(options = {}) {
+      const { sync = true } = options;
       const api = root.extApi;
       if (!api || !api.storage || !api.storage.local) return;
       try {
@@ -145,6 +183,9 @@
         });
       } catch (err) {
         log('warn', 'Failed to save trash store:', err);
+      }
+      if (sync && root.syncEngine && typeof root.syncEngine.schedulePush === 'function') {
+        root.syncEngine.schedulePush();
       }
     }
 
@@ -159,7 +200,7 @@
         const next = createSafeMap();
         for (const [accKey, accState] of Object.entries(accounts)) {
           if (!isSafeKey(accKey)) continue;
-          next[accKey] = sanitizeAccountTrash(accState);
+          next[accKey] = sanitizeAccountTrash(accState, accKey);
         }
         this.allAccountsTrash = next;
         if (typeof onChange === 'function') onChange();
@@ -175,8 +216,9 @@
       for (const f of folders) {
         if (!f || !f.id || !isSafeKey(String(f.id)) || existingFolderIds.has(f.id)) continue;
         existingFolderIds.add(f.id);
+        const id = String(f.id);
         this.state.folders.unshift({
-          id: String(f.id),
+          id,
           parentId: f.parentId && isSafeKey(String(f.parentId)) ? String(f.parentId) : null,
           name: String(f.name || 'Folder').trim().slice(0, 60),
           icon: sanitizeIconValue(f.icon || ''),
@@ -186,7 +228,9 @@
           collapsed: Boolean(f.collapsed),
           createdAt: Number(f.createdAt) || now,
           trashedAt: now,
+          updatedAt: now,
         });
+        delete this.state.tombstones.folders[id];
         addedFolders += 1;
       }
 
@@ -201,11 +245,13 @@
           id: c.id || `href:${rawId}`,
           rawId,
           title: (c.title && c.title.trim()) || 'Untitled conversation',
-          url: sel.buildConversationUrl(rawId),
+          url: sel.buildConversationUrl(rawId, this.accountKey),
           originalFolderId: c.originalFolderId || null,
           originalFolderName: c.originalFolderName || null,
           trashedAt: now,
+          updatedAt: now,
         });
+        delete this.state.tombstones.conversations[key];
         addedConvs += 1;
       }
 
@@ -215,25 +261,47 @@
     takeFolder(folderId) {
       const idx = this.state.folders.findIndex((f) => f.id === folderId);
       if (idx === -1) return null;
-      return this.state.folders.splice(idx, 1)[0];
+      const [taken] = this.state.folders.splice(idx, 1);
+      if (isSafeKey(taken.id)) {
+        this.state.tombstones.folders[taken.id] = Date.now();
+      }
+      return taken;
     }
 
     takeConversation(key) {
       const normKey = canonicalKey(key);
       const idx = this.state.conversations.findIndex((c) => c.key === normKey);
       if (idx === -1) return null;
-      return this.state.conversations.splice(idx, 1)[0];
+      const [taken] = this.state.conversations.splice(idx, 1);
+      if (taken.key) {
+        this.state.tombstones.conversations[taken.key] = Date.now();
+      }
+      return taken;
     }
 
     removeFolders(idSet) {
+      const now = Date.now();
       const before = this.state.folders.length;
-      this.state.folders = this.state.folders.filter((f) => !idSet.has(f.id));
+      this.state.folders = this.state.folders.filter((f) => {
+        if (idSet.has(f.id)) {
+          if (isSafeKey(f.id)) this.state.tombstones.folders[f.id] = now;
+          return false;
+        }
+        return true;
+      });
       return before - this.state.folders.length;
     }
 
     removeConversations(keySet) {
+      const now = Date.now();
       const before = this.state.conversations.length;
-      this.state.conversations = this.state.conversations.filter((c) => !keySet.has(c.key));
+      this.state.conversations = this.state.conversations.filter((c) => {
+        if (keySet.has(c.key)) {
+          if (c.key) this.state.tombstones.conversations[c.key] = now;
+          return false;
+        }
+        return true;
+      });
       return before - this.state.conversations.length;
     }
 

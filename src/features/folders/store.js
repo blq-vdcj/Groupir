@@ -13,16 +13,39 @@
 
   const FOLDERS_STORAGE_KEY = 'regroupini_folders_v1';
   const MAX_DEPTH = 2; // 0 = Folder, 1 = Subfolder, 2 = Sub-subfolder
+  const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
   function generateFolderId() {
     return `fld_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
   }
 
   function emptyAccountState() {
-    return { sectionCollapsed: false, folders: [], items: createSafeMap() };
+    return {
+      sectionCollapsed: false,
+      folders: [],
+      items: createSafeMap(),
+      tombstones: {
+        folders: createSafeMap(),
+        items: createSafeMap(),
+      },
+    };
   }
 
-  function sanitizeAccountState(raw) {
+  function sanitizeTombstoneMap(raw, keyValidator) {
+    const out = createSafeMap();
+    if (!raw || typeof raw !== 'object') return out;
+    const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+    for (const [k, ts] of Object.entries(raw)) {
+      const safeKey = keyValidator(k);
+      const num = Number(ts);
+      if (safeKey && Number.isFinite(num) && num > cutoff) {
+        out[safeKey] = num;
+      }
+    }
+    return out;
+  }
+
+  function sanitizeAccountState(raw, accKey = 'default') {
     const base = emptyAccountState();
     if (!raw || typeof raw !== 'object') return base;
     base.sectionCollapsed = Boolean(raw.sectionCollapsed);
@@ -34,6 +57,7 @@
         if (!f || typeof f !== 'object' || !f.id || !f.name) continue;
         const id = String(f.id);
         if (!isSafeKey(id) || byId.has(id)) continue;
+        const createdAt = Number(f.createdAt) || Date.now();
         const folder = {
           id,
           parentId: f.parentId ? String(f.parentId) : null,
@@ -43,7 +67,8 @@
           color: sanitizeHexColor(f.color, FOLDER_COLORS[0].hex),
           instructions: typeof f.instructions === 'string' ? f.instructions.slice(0, 4000) : '',
           collapsed: Boolean(f.collapsed),
-          createdAt: Number(f.createdAt) || Date.now(),
+          createdAt,
+          updatedAt: Number(f.updatedAt) || createdAt,
         };
         byId.set(id, folder);
         base.folders.push(folder);
@@ -77,16 +102,26 @@
         const key = canonicalKey(k);
         if (!key) continue;
         const rawId = String(item.rawId || key).replace(/^c_/, '');
+        const addedAt = Number(item.addedAt) || Date.now();
         base.items[key] = {
           key,
           id: String(item.id || `href:${rawId}`),
           rawId,
           folderId: String(item.folderId),
           title: String(item.title || 'Untitled conversation').trim() || 'Untitled conversation',
-          url: sel.buildConversationUrl(rawId),
-          addedAt: Number(item.addedAt) || Date.now(),
+          url: sel.buildConversationUrl(rawId, accKey),
+          addedAt,
+          updatedAt: Number(item.updatedAt) || addedAt,
         };
       }
+    }
+
+    if (raw.tombstones && typeof raw.tombstones === 'object') {
+      base.tombstones.folders = sanitizeTombstoneMap(
+        raw.tombstones.folders,
+        (k) => (isSafeKey(k) ? k : '')
+      );
+      base.tombstones.items = sanitizeTombstoneMap(raw.tombstones.items, canonicalKey);
     }
 
     return base;
@@ -126,7 +161,7 @@
         const next = createSafeMap();
         for (const [accKey, accState] of Object.entries(accounts)) {
           if (!isSafeKey(accKey)) continue;
-          next[accKey] = sanitizeAccountState(accState);
+          next[accKey] = sanitizeAccountState(accState, accKey);
         }
         this.allAccountsData = next;
       } catch (err) {
@@ -135,7 +170,8 @@
       }
     }
 
-    async save() {
+    async save(options = {}) {
+      const { sync = true } = options;
       const api = root.extApi;
       if (!api || !api.storage || !api.storage.local) return;
       try {
@@ -144,6 +180,9 @@
         });
       } catch (err) {
         log('warn', 'Failed to save folders store:', err);
+      }
+      if (sync && root.syncEngine && typeof root.syncEngine.schedulePush === 'function') {
+        root.syncEngine.schedulePush();
       }
     }
 
@@ -158,7 +197,7 @@
         const next = createSafeMap();
         for (const [accKey, accState] of Object.entries(accounts)) {
           if (!isSafeKey(accKey)) continue;
-          next[accKey] = sanitizeAccountState(accState);
+          next[accKey] = sanitizeAccountState(accState, accKey);
         }
         this.allAccountsData = next;
         if (typeof onChange === 'function') onChange();
@@ -308,6 +347,7 @@
     // ---- State Mutations ----
 
     upsertFolder(existingFolder, { name, icon, badgeStyle, color, instructions, parentId }) {
+      const now = Date.now();
       const trimmedIcon = sanitizeIconValue(icon);
       const safeBadgeStyle = sanitizeBadgeStyle(badgeStyle, 'filled');
       const safeColor = sanitizeHexColor(color, FOLDER_COLORS[0].hex);
@@ -321,6 +361,7 @@
         existingFolder.badgeStyle = safeBadgeStyle;
         existingFolder.color = safeColor;
         existingFolder.instructions = safeInst;
+        existingFolder.updatedAt = now;
         if (parentId !== (existingFolder.parentId || null) && this.canMoveFolderUnder(existingFolder.id, parentId)) {
           existingFolder.parentId = parentId;
         }
@@ -335,11 +376,13 @@
           color: safeColor,
           instructions: safeInst,
           collapsed: false,
-          createdAt: Date.now(),
+          createdAt: now,
+          updatedAt: now,
         };
         this.state.folders.push(savedFolder);
       }
 
+      delete this.state.tombstones.folders[savedFolder.id];
       if (savedFolder.parentId) this.expandAncestors(savedFolder.parentId);
       this.state.sectionCollapsed = false;
       return savedFolder;
@@ -356,8 +399,10 @@
         if (!parentExists || depth > MAX_DEPTH) parentId = null;
       }
 
+      const now = Date.now();
+      const id = String(folderObj.id);
       this.state.folders.push({
-        id: String(folderObj.id),
+        id,
         parentId,
         name: String(folderObj.name || 'Folder').trim().slice(0, 60),
         icon: sanitizeIconValue(folderObj.icon || ''),
@@ -365,8 +410,10 @@
         color: sanitizeHexColor(folderObj.color, FOLDER_COLORS[0].hex),
         instructions: typeof folderObj.instructions === 'string' ? folderObj.instructions.slice(0, 4000) : '',
         collapsed: false,
-        createdAt: Number(folderObj.createdAt) || Date.now(),
+        createdAt: Number(folderObj.createdAt) || now,
+        updatedAt: now,
       });
+      delete this.state.tombstones.folders[id];
       this.state.sectionCollapsed = false;
       if (parentId) this.expandAncestors(parentId);
       return true;
@@ -388,9 +435,11 @@
           rawId,
           folderId: folder.id,
           title: (conv.title && conv.title.trim()) || 'Untitled conversation',
-          url: sel.buildConversationUrl(rawId),
+          url: sel.buildConversationUrl(rawId, this.accountKey),
           addedAt: now + count,
+          updatedAt: now + count,
         };
+        delete this.state.tombstones.items[key];
         count += 1;
       }
       if (count > 0) this.expandAncestors(folder.id);
@@ -399,11 +448,13 @@
 
     removeConversations(keysOrIds) {
       if (!Array.isArray(keysOrIds) || keysOrIds.length === 0) return 0;
+      const now = Date.now();
       let removed = 0;
       for (const id of keysOrIds) {
         const key = canonicalKey(id);
-        if (this.state.items[key]) {
+        if (key && this.state.items[key]) {
           delete this.state.items[key];
+          this.state.tombstones.items[key] = now;
           removed += 1;
         }
       }
@@ -418,6 +469,7 @@
         return { deletedFolders: 0, returnedChats: 0, promotedSubs: 0, deletedSnapshots: [], toDelete };
       }
 
+      const now = Date.now();
       const deletedSnapshots = this.state.folders
         .filter((f) => toDelete.has(f.id))
         .map((f) => ({ ...f }));
@@ -434,16 +486,21 @@
             ancestorId = this.getFolderById(ancestorId)?.parentId || null;
           }
           folder.parentId = ancestorId || null;
+          folder.updatedAt = now;
           promotedSubs += 1;
         }
       }
 
       this.state.folders = this.state.folders.filter((f) => !toDelete.has(f.id));
+      for (const id of toDelete) {
+        this.state.tombstones.folders[id] = now;
+      }
 
       let returnedChats = 0;
       for (const [key, item] of Object.entries(this.state.items)) {
         if (toDelete.has(item.folderId)) {
           delete this.state.items[key];
+          this.state.tombstones.items[key] = now;
           returnedChats += 1;
         }
       }

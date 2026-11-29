@@ -243,6 +243,7 @@
       if (!folder) return false;
 
       folder.parentId = newParentId || null;
+      folder.updatedAt = Date.now();
       if (newParentId) this.store.expandAncestors(newParentId);
       await this.store.save();
       this.syncUI();
@@ -350,8 +351,7 @@
             ? ` · ${res.returnedChats} chat${res.returnedChats > 1 ? 's' : ''} returned to Recent`
             : '';
         showToast(
-          `Moved "${folder.name}" to Trash (${
-            policy === 'manual' ? 'manual purge' : `auto-purge: ${trashApi.getPolicyLabel()}`
+          `Moved "${folder.name}" to Trash (${policy === 'manual' ? 'manual purge' : `auto-purge: ${trashApi.getPolicyLabel()}`
           }${extra}).`,
           'info'
         );

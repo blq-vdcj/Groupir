@@ -266,7 +266,7 @@
   async function deleteConversations(targets, options = {}) {
     const {
       delayMs = 450,
-      onProgress = () => {},
+      onProgress = () => { },
       shouldAbort = () => false,
     } = options;
 

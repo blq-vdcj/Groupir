@@ -59,8 +59,13 @@
 
   const SAFE_RAW_ID_RE = /^[a-zA-Z0-9_-]{4,128}$/;
 
-  function buildConversationUrl(rawId, urlString = window.location.href) {
-    const prefix = getAccountPrefix(urlString);
+  function buildConversationUrl(rawId, urlOrAccountKey = window.location.href) {
+    let prefix = '';
+    if (typeof urlOrAccountKey === 'string' && /^u\/\d+$/.test(urlOrAccountKey)) {
+      prefix = `/${urlOrAccountKey}`;
+    } else if (urlOrAccountKey !== 'default') {
+      prefix = getAccountPrefix(urlOrAccountKey);
+    }
     if (!rawId) return `${prefix}/app`;
     const clean = String(rawId).trim().replace(/^c_/, '');
     if (!SAFE_RAW_ID_RE.test(clean)) {

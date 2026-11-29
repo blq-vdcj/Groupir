@@ -18,10 +18,12 @@
     excludePinned: true,
     deleteDelayMs: 450,
     showSidebarTrigger: true,
+    enableSync: true,
     debugLogs: false,
   });
 
   const STORAGE_KEY = 'regroupini_settings_v1';
+  const SETTINGS_META_KEY = 'regroupini_settings_ts_v1';
 
   function getExtApi() {
     if (typeof browser !== 'undefined' && browser && browser.storage) {
@@ -46,6 +48,7 @@
       : DEFAULTS.trashAutoPurge;
     merged.excludePinned = Boolean(merged.excludePinned);
     merged.showSidebarTrigger = Boolean(merged.showSidebarTrigger);
+    merged.enableSync = Boolean(merged.enableSync);
     merged.debugLogs = Boolean(merged.debugLogs);
     const delay = Number(merged.deleteDelayMs);
     merged.deleteDelayMs = Number.isFinite(delay)
@@ -67,15 +70,25 @@
     }
   }
 
-  async function save(partial) {
+  async function save(partial, options = {}) {
+    const { fromSync = false } = options;
     const current = await load();
     const next = sanitize({ ...current, ...partial });
     const api = getExtApi();
     if (api && api.storage && api.storage.local) {
       try {
-        await api.storage.local.set({ [STORAGE_KEY]: next });
+        const payload = { [STORAGE_KEY]: next };
+        if (!fromSync) {
+          payload[SETTINGS_META_KEY] = Date.now();
+        }
+        await api.storage.local.set(payload);
       } catch {
         // Ignore storage write errors in restricted contexts
+      }
+    }
+    if (!fromSync && root.syncEngine && typeof root.syncEngine.schedulePush === 'function') {
+      if (next.enableSync) {
+        root.syncEngine.schedulePush();
       }
     }
     return next;
@@ -106,6 +119,7 @@
     DEFAULTS,
     TRASH_PURGE_POLICIES,
     STORAGE_KEY,
+    SETTINGS_META_KEY,
     sanitize,
     load,
     save,

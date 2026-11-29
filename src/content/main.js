@@ -8,6 +8,7 @@
 
   const { log, setDebug } = root.dom;
   const sel = root.selectors;
+  const syncEngine = root.syncEngine;
   const bulkDelete = root.features.bulkDelete;
   const folders = root.features.folders;
   const trash = root.features.trash;
@@ -26,6 +27,7 @@
   }
 
   function applySettings(next) {
+    const wasSyncEnabled = Boolean(currentSettings.enableSync);
     currentSettings = root.settings.sanitize(next);
     setDebug(currentSettings.debugLogs);
     if (trash) {
@@ -35,6 +37,9 @@
       folders.updateSettings(currentSettings);
     }
     bulkDelete.updateSettings(currentSettings);
+    if (!wasSyncEnabled && currentSettings.enableSync && syncEngine) {
+      syncEngine.syncNow();
+    }
   }
 
   function handleRouteChange() {
@@ -109,6 +114,9 @@
       await folders.init(currentSettings);
     }
     bulkDelete.init(currentSettings);
+    if (syncEngine) {
+      await syncEngine.init();
+    }
 
     root.settings.onChange((next) => {
       applySettings(next);

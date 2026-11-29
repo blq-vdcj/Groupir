@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "ReGroupIni — Gemini Quality of Life",
   "short_name": "ReGroupIni",
-  "version": "0.5.2",
-  "description": "Quality of life enhancements for gemini.google.com/app: Notion-style folders & subfolders, Trash with configurable auto-purge, multi-select, and silent bulk delete.",
+  "version": "0.6.0",
+  "description": "Quality of life enhancements for gemini.google.com/app: Notion-style folders & subfolders, Trash with auto-purge, Firefox Sync & JSON backup, multi-select, and silent bulk delete.",
   "browser_specific_settings": {
     "gecko": {
       "id": "regroupini@local.extension",
@@ -33,6 +33,10 @@
       "96": "icons/icon-96.png"
     }
   },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  },
   "content_scripts": [
     {
       "matches": [
@@ -46,6 +50,8 @@
         "src/shared/dom.js",
         "src/shared/feedback.js",
         "src/gemini/routes.js",
+        "src/shared/sync-codec.js",
+        "src/shared/sync-engine.js",
         "src/gemini/sidebar.js",
         "src/gemini/overlays.js",
         "src/gemini/deleter.js",

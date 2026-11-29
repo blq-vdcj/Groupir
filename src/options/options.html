@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReGroupIni — Sync &amp; Backup</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="page-header">
+      <div class="brand-wrap">
+        <img class="brand-icon" src="../../icons/icon-96.png" alt="ReGroupIni" width="40" height="40">
+        <div>
+          <h1>ReGroupIni — Sync &amp; Backup</h1>
+          <p class="subtitle">Multi-device Firefox Sync &amp; portable JSON backups</p>
+        </div>
+      </div>
+      <span class="version-badge" id="version-badge">v0.6.0</span>
+    </header>
+
+    <div class="banner" id="feedback-banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- Card 1: Firefox Sync -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Firefox Sync</h2>
+          <p class="card-sub">Automatically sync settings, folders, filed chats, and Trash across your Firefox devices.</p>
+        </div>
+        <label class="switch-wrap" title="Enable or disable Firefox Sync on this device">
+          <input type="checkbox" id="opt-enable-sync" class="switch">
+        </label>
+      </div>
+
+      <div class="sync-status-panel">
+        <div class="sync-status-row">
+          <span class="status-dot" id="sync-dot"></span>
+          <span class="sync-status-text" id="sync-status-text">Checking Firefox Sync…</span>
+          <span class="sync-meta-pill" id="sync-meta-pill">0 KB / 100 KB</span>
+        </div>
+
+        <div class="quota-track" aria-label="Firefox Sync storage usage">
+          <div class="quota-fill" id="sync-quota-fill"></div>
+        </div>
+
+        <div class="sync-details-row">
+          <span class="muted" id="sync-details">Waiting for status…</span>
+          <button type="button" class="btn btn-primary" id="btn-sync-now">Sync now</button>
+        </div>
+      </div>
+
+      <p class="info-note">
+        Uses Firefox's built-in end-to-end encrypted Sync storage (zero external servers, zero data collection).
+        Make sure you are signed in to your Firefox Account with <strong>Add-ons</strong> enabled in Firefox Sync settings.
+      </p>
+    </section>
+
+    <!-- Card 2: Export JSON Backup -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Export Backup</h2>
+          <p class="card-sub">Download a portable JSON snapshot of your folders, local instructions, filed chats, and settings.</p>
+        </div>
+      </div>
+
+      <div class="summary-grid" id="local-summary">
+        <div class="stat-box">
+          <span class="stat-value" id="stat-folders">0</span>
+          <span class="stat-label">Folders</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-value" id="stat-chats">0</span>
+          <span class="stat-label">Filed chats</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-value" id="stat-trash">0</span>
+          <span class="stat-label">In Trash</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-value" id="stat-accounts">0</span>
+          <span class="stat-label">Accounts</span>
+        </div>
+      </div>
+
+      <div class="card-actions-row">
+        <label class="check-row">
+          <input type="checkbox" id="opt-export-trash" checked>
+          <span>Include Trash items</span>
+        </label>
+        <button type="button" class="btn btn-primary" id="btn-export-json">Download JSON backup</button>
+      </div>
+    </section>
+
+    <!-- Card 3: Import JSON Backup -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Import Backup</h2>
+          <p class="card-sub">Restore from a ReGroupIni JSON backup file (validated locally, max 5 MB).</p>
+        </div>
+      </div>
+
+      <div class="import-picker-row">
+        <input type="file" id="import-file-input" accept=".json,application/json" class="file-input">
+      </div>
+
+      <div class="import-preview" id="import-preview" hidden></div>
+
+      <fieldset class="mode-fieldset">
+        <legend class="sr-only">Import mode</legend>
+        <label class="radio-card">
+          <input type="radio" name="import-mode" value="merge" checked>
+          <span class="radio-copy">
+            <strong>Merge with existing data (Recommended)</strong>
+            <span class="muted">Combines imported folders, chats, and Trash without wiping current items.</span>
+          </span>
+        </label>
+        <label class="radio-card">
+          <input type="radio" name="import-mode" value="replace">
+          <span class="radio-copy">
+            <strong>Replace existing data</strong>
+            <span class="muted">Overwrites local folders and Trash (and Firefox Sync copy if enabled).</span>
+          </span>
+        </label>
+      </fieldset>
+
+      <div class="card-actions-row card-actions-end">
+        <button type="button" class="btn btn-primary" id="btn-import-json" disabled>Import backup</button>
+      </div>
+    </section>
+
+    <!-- Card 4: Data Management -->
+    <section class="card card-danger-zone">
+      <div class="card-head">
+        <div>
+          <h2>Data Management</h2>
+          <p class="card-sub">Reset extension storage independently. Never deletes conversations on Gemini.</p>
+        </div>
+      </div>
+
+      <div class="danger-rows">
+        <div class="danger-row">
+          <div>
+            <strong>Clear local extension data</strong>
+            <p class="muted">Removes saved folders and Trash on this device only.</p>
+          </div>
+          <button type="button" class="btn btn-danger-outline" id="btn-clear-local">Clear local</button>
+        </div>
+
+        <div class="danger-row">
+          <div>
+            <strong>Clear Firefox Sync cloud copy</strong>
+            <p class="muted">Deletes synced ReGroupIni chunks from Firefox Sync (keeps local data intact).</p>
+          </div>
+          <button type="button" class="btn btn-danger-outline" id="btn-clear-sync">Clear cloud sync</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../shared/settings.js"></script>
+  <script src="../shared/icons.js"></script>
+  <script src="../shared/dom.js"></script>
+  <script src="../gemini/routes.js"></script>
+  <script src="../shared/sync-codec.js"></script>
+  <script src="../shared/sync-engine.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

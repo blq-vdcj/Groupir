@@ -109,7 +109,7 @@
         }
       }
 
-      if (titlesUpdated) this.store.save();
+      if (titlesUpdated) this.store.save({ sync: false });
     }
 
     // ---- Sidebar Mounting (directly above Trash when mounted, else above Recent) ----
@@ -272,7 +272,7 @@
             events: {
               click: () => {
                 st.sectionCollapsed = !st.sectionCollapsed;
-                this.store.save();
+                this.store.save({ sync: false });
                 this.render();
               },
             },
@@ -342,7 +342,7 @@
             click: (e) => {
               e.stopPropagation();
               folder.collapsed = !folder.collapsed;
-              this.store.save();
+              this.store.save({ sync: false });
               this.render();
             },
           },
@@ -379,7 +379,7 @@
           return;
         }
         folder.collapsed = !folder.collapsed;
-        this.store.save();
+        this.store.save({ sync: false });
         this.render();
       };
 

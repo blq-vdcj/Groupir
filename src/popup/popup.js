@@ -1,8 +1,10 @@
 (() => {
   'use strict';
 
-  const api = typeof browser !== 'undefined' ? browser : chrome;
-  const settingsApi = globalThis.ReGroupIni.settings;
+  const root = globalThis.ReGroupIni;
+  const api = root.extApi || (typeof browser !== 'undefined' ? browser : chrome);
+  const settingsApi = root.settings;
+  const syncEngine = root.syncEngine;
 
   const statusDot = document.getElementById('status-dot');
   const statusText = document.getElementById('status-text');
@@ -20,17 +22,22 @@
   const optEnableTrash = document.getElementById('opt-enable-trash');
   const optTrashPurge = document.getElementById('opt-trash-purge');
   const rowTrashPurge = document.getElementById('row-trash-purge');
+  const optEnableSync = document.getElementById('opt-enable-sync');
+  const syncHint = document.getElementById('sync-hint');
+  const btnSyncNow = document.getElementById('btn-sync-now');
+  const btnOpenBackup = document.getElementById('btn-open-backup');
   const optExcludePinned = document.getElementById('opt-exclude-pinned');
   const optSidebarTrigger = document.getElementById('opt-sidebar-trigger');
   const optDelay = document.getElementById('opt-delay');
   const optDebug = document.getElementById('opt-debug');
-  const btnClearData = document.getElementById('btn-clear-data');
 
   let activeTab = null;
   let currentStatus = null;
   let secondaryMode = null;
-  let clearConfirmTimer = null;
-  let confirmingClear = false;
+
+  function formatKb(bytes) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
 
   function setStatus(state, text, meta = '') {
     statusDot.className = `status-dot${state ? ` ${state}` : ''}`;
@@ -46,6 +53,27 @@
     const trashOn = optEnableTrash.checked;
     optTrashPurge.disabled = !trashOn;
     rowTrashPurge.classList.toggle('is-disabled', !trashOn);
+
+    btnSyncNow.disabled = !optEnableSync.checked || !syncEngine.hasSyncApi();
+  }
+
+  async function refreshSyncSummary() {
+    if (!syncEngine) return;
+    const st = await syncEngine.getSyncStatus();
+    optEnableSync.disabled = !st.available;
+    btnSyncNow.disabled = !st.available || !st.enabled;
+
+    if (!st.available) {
+      syncHint.textContent = 'Unavailable in this context';
+    } else if (!st.enabled) {
+      syncHint.textContent = 'Paused on this device (local only)';
+    } else if (st.lastError === 'quota_exceeded') {
+      syncHint.textContent = `Quota exceeded (${formatKb(st.bytesUsed)} / 100 KB)`;
+    } else if (st.lastError) {
+      syncHint.textContent = `Sync warning: ${st.lastError}`;
+    } else {
+      syncHint.textContent = `${st.lastSyncAt ? 'Synced' : 'Active'} · ${formatKb(st.bytesUsed)} / ${formatKb(st.quotaBytes)} (${st.percentUsed}%)`;
+    }
   }
 
   function renderConnectedState(status) {
@@ -126,7 +154,7 @@
         return;
       }
     } catch {
-      // Content script not yet injected (e.g. tab was already open before install)
+      // Content script not yet injected
     }
 
     setStatus(
@@ -170,13 +198,13 @@
     optHideFoldered.checked = s.hideFolderedFromRecent;
     optEnableTrash.checked = s.enableTrash;
     optTrashPurge.value = s.trashAutoPurge;
+    optEnableSync.checked = s.enableSync;
     optExcludePinned.checked = s.excludePinned;
     optSidebarTrigger.checked = s.showSidebarTrigger;
-    optDelay.value = String(
-      [300, 450, 800].includes(s.deleteDelayMs) ? s.deleteDelayMs : 450
-    );
+    optDelay.value = String([300, 450, 800].includes(s.deleteDelayMs) ? s.deleteDelayMs : 450);
     optDebug.checked = s.debugLogs;
     updateDependentControls();
+    await refreshSyncSummary();
   }
 
   async function handleSettingChange() {
@@ -186,12 +214,14 @@
       hideFolderedFromRecent: optHideFoldered.checked,
       enableTrash: optEnableTrash.checked,
       trashAutoPurge: optTrashPurge.value,
+      enableSync: optEnableSync.checked,
       excludePinned: optExcludePinned.checked,
       showSidebarTrigger: optSidebarTrigger.checked,
       deleteDelayMs: Number(optDelay.value),
       debugLogs: optDebug.checked,
     });
     await syncSettingsToTab(next);
+    await refreshSyncSummary();
   }
 
   btnToggleSelect.addEventListener('click', async () => {
@@ -209,14 +239,10 @@
 
     if (!activeTab) return;
     try {
-      const resp = await api.tabs.sendMessage(activeTab.id, {
-        type: 'RGI_TOGGLE_SELECTION',
-      });
+      const resp = await api.tabs.sendMessage(activeTab.id, { type: 'RGI_TOGGLE_SELECTION' });
       if (resp && resp.ok) {
         renderConnectedState(resp);
-        if (resp.selectionMode) {
-          window.close();
-        }
+        if (resp.selectionMode) window.close();
       }
     } catch {
       await refreshTabStatus();
@@ -249,11 +275,29 @@
     btnSecondary.textContent = 'Loading…';
     try {
       const resp = await api.tabs.sendMessage(activeTab.id, { type: 'RGI_LOAD_MORE' });
-      if (resp && resp.ok) {
-        renderConnectedState(resp);
-      }
+      if (resp && resp.ok) renderConnectedState(resp);
     } catch {
       await refreshTabStatus();
+    }
+  });
+
+  btnSyncNow.addEventListener('click', async () => {
+    btnSyncNow.disabled = true;
+    btnSyncNow.textContent = 'Syncing…';
+    const res = await syncEngine.syncNow();
+    btnSyncNow.textContent = res.ok ? 'Synced' : 'Failed';
+    await refreshSyncSummary();
+    await refreshTabStatus();
+    setTimeout(() => {
+      btnSyncNow.textContent = 'Sync now';
+      updateDependentControls();
+    }, 1500);
+  });
+
+  btnOpenBackup.addEventListener('click', async () => {
+    if (api.runtime && typeof api.runtime.openOptionsPage === 'function') {
+      await api.runtime.openOptionsPage();
+      window.close();
     }
   });
 
@@ -261,48 +305,17 @@
   optHideFoldered.addEventListener('change', handleSettingChange);
   optEnableTrash.addEventListener('change', handleSettingChange);
   optTrashPurge.addEventListener('change', handleSettingChange);
+  optEnableSync.addEventListener('change', async () => {
+    await handleSettingChange();
+    if (optEnableSync.checked) {
+      await syncEngine.syncNow();
+      await refreshSyncSummary();
+    }
+  });
   optExcludePinned.addEventListener('change', handleSettingChange);
   optSidebarTrigger.addEventListener('change', handleSettingChange);
   optDelay.addEventListener('change', handleSettingChange);
   optDebug.addEventListener('change', handleSettingChange);
-
-  function resetClearConfirm() {
-    confirmingClear = false;
-    if (clearConfirmTimer) {
-      clearTimeout(clearConfirmTimer);
-      clearConfirmTimer = null;
-    }
-    btnClearData.classList.remove('is-confirming');
-    btnClearData.textContent = 'Clear';
-  }
-
-  btnClearData.addEventListener('click', async () => {
-    if (!confirmingClear) {
-      confirmingClear = true;
-      btnClearData.classList.add('is-confirming');
-      btnClearData.textContent = 'Confirm?';
-      clearConfirmTimer = setTimeout(resetClearConfirm, 4000);
-      return;
-    }
-    resetClearConfirm();
-    btnClearData.disabled = true;
-    try {
-      await api.storage.local.remove([
-        'regroupini_folders_v1',
-        'regroupini_trash_v1',
-        'regroupini_pending_chat_v1',
-      ]);
-      btnClearData.textContent = 'Cleared';
-      setTimeout(() => {
-        btnClearData.textContent = 'Clear';
-        btnClearData.disabled = false;
-      }, 1500);
-      await refreshTabStatus();
-    } catch {
-      btnClearData.disabled = false;
-      btnClearData.textContent = 'Clear';
-    }
-  });
 
   (async () => {
     await loadSettingsUI();

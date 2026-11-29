@@ -14,7 +14,7 @@
         <h1>ReGroupIni</h1>
         <p class="subtitle">Quality of Life · Gemini</p>
       </div>
-      <span class="version-badge" id="version-badge">v0.5.2</span>
+      <span class="version-badge" id="version-badge">v0.6.0</span>
     </header>
 
     <section class="status-card" id="status-card">
@@ -87,6 +87,23 @@
     </section>
 
     <section class="settings-section">
+      <h2>Firefox Sync &amp; Backup</h2>
+
+      <label class="setting-row">
+        <span class="setting-copy">
+          <span class="setting-title">Enable Firefox Sync</span>
+          <span class="setting-hint" id="sync-hint">Checking Firefox Sync…</span>
+        </span>
+        <input type="checkbox" id="opt-enable-sync" class="switch">
+      </label>
+
+      <div class="sync-bar-row">
+        <button type="button" class="btn-mini" id="btn-sync-now">Sync now</button>
+        <button type="button" class="btn-mini" id="btn-open-backup">Backup / Import…</button>
+      </div>
+    </section>
+
+    <section class="settings-section">
       <h2>Selection &amp; Deletion</h2>
 
       <label class="setting-row">
@@ -124,14 +141,6 @@
         </span>
         <input type="checkbox" id="opt-debug" class="switch">
       </label>
-
-      <div class="setting-row setting-row-select">
-        <span class="setting-copy">
-          <span class="setting-title">Local extension data</span>
-          <span class="setting-hint">Clear saved folders &amp; Trash locally (never deletes Gemini chats)</span>
-        </span>
-        <button type="button" class="btn-clear-data" id="btn-clear-data">Clear</button>
-      </div>
     </section>
 
     <footer class="popup-footer">
@@ -141,6 +150,11 @@
   </div>
 
   <script src="../shared/settings.js"></script>
+  <script src="../shared/icons.js"></script>
+  <script src="../shared/dom.js"></script>
+  <script src="../gemini/routes.js"></script>
+  <script src="../shared/sync-codec.js"></script>
+  <script src="../shared/sync-engine.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
