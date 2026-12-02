@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Groupir — Gemini Quality of Life",
+  "name": "Groupir - Gemini Quality of Life",
   "short_name": "Groupir",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "Quality of life enhancements for gemini.google.com/app: Notion-style folders & subfolders, Trash with auto-purge, Firefox Sync & JSON backup, multi-select, and silent bulk delete.",
   "browser_specific_settings": {
     "gecko": {
@@ -28,7 +28,7 @@
     "activeTab"
   ],
   "action": {
-    "default_title": "Groupir — Gemini Quality of Life",
+    "default_title": "Groupir - Gemini Quality of Life",
     "default_popup": "src/popup/popup.html",
     "default_icon": {
       "48": "icons/icon-48.png",

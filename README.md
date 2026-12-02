@@ -1,12 +1,12 @@
 <div align="center">
   <img src="icons/icon-96.png" alt="Groupir Logo" width="84" height="84" />
-  <h1>Groupir — Gemini Quality of Life</h1>
+  <h1>Groupir - Gemini Quality of Life</h1>
   <p>
     <strong>Groupir</strong> turns Google Gemini (<code>gemini.google.com/app</code>) into a clean, organized workspace with Material 3 folders &amp; subfolders, auto-purge Trash, silent bulk delete, and native Firefox Sync — 100% private, zero data collection.
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.6.3-0b57d0" alt="Version 0.6.3" />
+    <img src="https://img.shields.io/badge/Version-0.6.4-0b57d0" alt="Version 0.6.4" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -112,10 +112,10 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.6.3.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.6.4.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.6.3.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.6.4.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
 
 ---
 
