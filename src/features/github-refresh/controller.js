@@ -142,7 +142,7 @@
       }
 
       if (!resp || !resp.ok || !resp.markdown) {
-        return { ok: false, reason: resp?.reason || 'fetch_failed' };
+        return { ok: false, reason: resp?.reason || 'fetch_failed', error: resp?.error || '' };
       }
 
       const attached = await attachTextFileToPrompt({

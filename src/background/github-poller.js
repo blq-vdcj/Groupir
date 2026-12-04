@@ -165,27 +165,35 @@
       ? `https://api.github.com/repos/${encodedOwner}/${encodedRepo}/zipball/${encodeURIComponent(cleanBranch)}`
       : `https://api.github.com/repos/${encodedOwner}/${encodedRepo}/zipball`;
 
-    const headers = {
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-    };
+    const headers = {};
     if (token) headers.Authorization = `Bearer ${token}`;
 
+    let resp;
     try {
-      const resp = await fetch(url, {
+      resp = await fetch(url, {
         method: 'GET',
         headers,
         redirect: 'follow',
         cache: 'no-store',
         credentials: 'omit',
       });
+    } catch (err) {
+      return { ok: false, reason: 'fetch_error', error: String(err?.message || err || '') };
+    }
 
-      if (resp.status === 401) return { ok: false, status: 401, reason: 'invalid_token' };
-      if (resp.status === 403) return { ok: false, status: 403, reason: 'rate_limited_or_forbidden' };
-      if (resp.status === 404) return { ok: false, status: 404, reason: 'not_found_or_private' };
-      if (!resp.ok) return { ok: false, status: resp.status, reason: `http_${resp.status}` };
+    if (resp.status === 401) return { ok: false, status: 401, reason: 'invalid_token' };
+    if (resp.status === 403) return { ok: false, status: 403, reason: 'rate_limited_or_forbidden' };
+    if (resp.status === 404) return { ok: false, status: 404, reason: 'not_found_or_private' };
+    if (!resp.ok) return { ok: false, status: resp.status, reason: `http_${resp.status}` };
 
-      const zipBytes = await readResponseBytesWithCap(resp, root.bgZip.MAX_ZIP_BYTES);
+    let zipBytes;
+    try {
+      zipBytes = await readResponseBytesWithCap(resp, root.bgZip.MAX_ZIP_BYTES);
+    } catch (err) {
+      return { ok: false, reason: 'read_error', error: String(err?.message || err || '') };
+    }
+
+    try {
       const bundle = await root.bgZip.unpackGithubZipToMarkdown(zipBytes, {
         owner: cleanOwner,
         repo: cleanRepo,
@@ -196,7 +204,7 @@
       }
       return { ok: true, ...bundle };
     } catch (err) {
-      return { ok: false, reason: 'unpack_or_network_error', error: err?.message || '' };
+      return { ok: false, reason: 'unpack_error', error: String(err?.message || err || '') };
     }
   }
 
