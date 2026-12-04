@@ -274,3 +274,7 @@
   background: var(--rgi-surface-hover) !important;
   color: var(--rgi-text) !important;
 }
+
+.rgi-folder-gh-btn.rgi-active {
+  color: var(--rgi-accent) !important;
+}

@@ -31,6 +31,7 @@
 
     const syncCfg = { ...root.settings.sanitize(snap.settings) };
     delete syncCfg.enableSync;
+    delete syncCfg.enableGithubAutoRefresh;
 
     const accKeys = Array.from(
       new Set([

@@ -28,6 +28,7 @@
     deleteDelayMs: 450,
     showSidebarTrigger: true,
     enableSync: true,
+    enableGithubAutoRefresh: false,
     debugLogs: false,
   });
 
@@ -64,6 +65,7 @@
     merged.excludePinned = Boolean(merged.excludePinned);
     merged.showSidebarTrigger = Boolean(merged.showSidebarTrigger);
     merged.enableSync = Boolean(merged.enableSync);
+    merged.enableGithubAutoRefresh = Boolean(merged.enableGithubAutoRefresh);
     merged.debugLogs = Boolean(merged.debugLogs);
     const delay = Number(merged.deleteDelayMs);
     merged.deleteDelayMs = Number.isFinite(delay)

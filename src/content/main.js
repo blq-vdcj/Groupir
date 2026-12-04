@@ -13,6 +13,7 @@
   const folders = root.features.folders;
   const trash = root.features.trash;
   const handoff = root.features.handoff;
+  const githubRefresh = root.features.githubRefresh;
 
   let currentSettings = { ...root.settings.DEFAULTS };
   let lastUrl = window.location.href;
@@ -41,6 +42,9 @@
     if (handoff) {
       handoff.scheduleSync();
     }
+    if (githubRefresh) {
+      githubRefresh.updateSettings(currentSettings);
+    }
     if (!wasSyncEnabled && currentSettings.enableSync && syncEngine) {
       syncEngine.syncNow();
     }
@@ -56,6 +60,7 @@
       if (folders) folders.onRouteChange();
       bulkDelete.scheduleSync();
       if (handoff) handoff.onRouteChange();
+      if (githubRefresh) githubRefresh.onRouteChange();
     }
   }
 
@@ -118,6 +123,9 @@
     currentSettings = loaded;
     setDebug(currentSettings.debugLogs);
 
+    if (githubRefresh) {
+      await githubRefresh.init(currentSettings);
+    }
     if (trash) {
       await trash.init(currentSettings);
     }

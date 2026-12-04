@@ -17,6 +17,8 @@
     TRASH: 'regroupini_trash_v1',
     PENDING_CHAT: 'regroupini_pending_chat_v1',
     SYNC_LOCAL_META: 'regroupini_sync_meta_v1',
+    GITHUB_LINKS: 'regroupini_github_links_v1',
+    GITHUB_TOKEN: 'regroupini_github_token_v1',
   });
 
   const MAX_DEPTH = 2; // 0 = Folder, 1 = Subfolder, 2 = Sub-subfolder

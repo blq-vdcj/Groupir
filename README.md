@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.7.3-0b57d0" alt="Version 0.7.3" />
+    <img src="https://img.shields.io/badge/Version-0.7.4-0b57d0" alt="Version 0.7.4" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -86,6 +86,14 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 
 ---
 
+### GitHub Refresh & Auto-Refresh on Push
+- **1-click refresh next to Folders & Antigravity**: refresh Gemini's native GitHub repository import directly from the `↻` icon on each folder row or the floating `↻ GitHub` pill next to `✦ Antigravity` (`Shift + Click` to edit or unlink the repository URL & branch).
+- **Automatic repo capture**: manually importing a repository through Gemini's native `+ → Import code` dialog automatically saves the GitHub link for the active conversation and its folder.
+- **Optional Auto-Refresh on Push**: enable **Auto-refresh on push** in the toolbar popup to detect new commits via `api.github.com` ETag checks (`304 Not Modified` uses zero quota) on tab focus and every 45 seconds.
+- **Private repositories (optional)**: create a free GitHub Fine-grained Personal Access Token with **Contents: Read-only** (plus GitHub's required **Metadata: Read-only**) and paste it in the popup — stored locally only, never synced or exported.
+
+---
+
 ## Keyboard Shortcuts
 
 | Shortcut | Action |
@@ -101,9 +109,9 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 ## Privacy & Security
 
 - **Zero data collection**: declares `data_collection_permissions: { required: ["none"] }`.
-- **Zero external servers & zero third-party dependencies**: 100% plain JavaScript, CSS, and HTML — no bundler, no minifier, no analytics, no network calls.
-- **Minimal permissions**: only `storage` and `activeTab`, with content scripts strictly scoped to `https://gemini.google.com/`, `/app*`, and `/u/*/app*`.
-- **Hardened DOM & storage**: zero `innerHTML`/`eval`, `Object.create(null)` safe maps, `event.isTrusted` input guards, and isolated extension storage.
+- **Zero third-party dependencies & opt-in network only**: 100% plain JavaScript, CSS, and HTML — no bundler, no analytics, and zero network calls by default. Only if you explicitly enable **GitHub Auto-Refresh**, Firefox requests `optional_host_permissions` for `https://api.github.com/*` to check commit SHAs directly from your browser.
+- **Minimal permissions & strict CSP**: only `storage` and `activeTab` required at install, explicit strict `content_security_policy` on extension pages, and content scripts strictly scoped to `https://gemini.google.com/`, `/app*`, and `/u/*/app*`.
+- **Hardened DOM & isolated storage**: zero `innerHTML`/`eval`, `Object.create(null)` safe maps, `event.isTrusted` input guards, streaming 2 MiB decompression cap, and local-only GitHub tokens isolated in the background script (never synced, backed up, or exposed to `gemini.google.com`).
 
 ---
 
@@ -123,15 +131,18 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.7.3.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.7.4.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.7.3.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.7.4.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
 
 ---
 
 ## Changelog
 
+- **`v0.7.4`**: Added **GitHub Refresh & Auto-Refresh on Push**:
+  - 1-click `↻` refresh button next to each folder and `↻ GitHub` pill next to the floating `✦ Antigravity` button (automates Gemini's native *Import code* flow in EN/FR, with automatic capture of manually imported repos).
+  - Optional **Auto-refresh on push** in the toolbar popup (`optional_host_permissions` for `https://api.github.com/*` only when enabled): checks latest commit SHA on tab focus & every 45 s using ETag (`304 Not Modified` uses zero quota), with local-only read-only PAT support for private repositories.
 - **`v0.7.3`**: Streamlined **Send to Antigravity** triggers — kept only the floating bottom-right `✦ Antigravity` chat button, the toolbar popup action, and `Alt + Shift + H` (removed redundant sidebar & Folders header triggers), and refreshed all project showcase screenshots.
 - **`v0.7.2`**:
   - **Full Modular Refactoring**: split all large modules into single-responsibility files (86 packaged files: 65 JS, 15 CSS, 0 files over 350 lines).
@@ -161,6 +172,8 @@ Groupir/
 ├── icons/                            # PNG icons (48, 96, 128)
 ├── docs/screenshots/                 # README & AMO showcase screenshots (not packaged in .zip)
 └── src/
+    ├── background/                   # MV3 event-page background scripts
+    │   └── github-poller.js          # Opt-in ETag commit checker for api.github.com (isolated PAT)
     ├── shared/                       # Reusable primitives & canonical data schemas
     │   ├── settings.js               # Persistent preferences (browser.storage.local)
     │   ├── icons.js                  # Shared SVG paths, color/icon catalogs & visual validators
@@ -182,6 +195,7 @@ Groupir/
     │   ├── conversations.js          # Conversation ID/title/pinned extraction & actions lookup
     │   ├── overlays.js               # Overlay menus, dialogs, new-chat button, prompt editor
     │   ├── transcript.js             # Clean DOM-to-Markdown chat extractor & prompt pre-fill
+    │   ├── github-import.js          # Gemini native GitHub code import automation (EN/FR)
     │   ├── deleter-stealth.js        # Stealth overlay suppression & single-chat DOM deleter
     │   └── deleter.js                # Bulk deletion runner (Pause/Resume, ETA, abort)
     ├── features/
@@ -221,12 +235,17 @@ Groupir/
     │   │   ├── confirm-modal.js      # Scrollable confirmation modal (Trash vs Direct mode)
     │   │   ├── executor.js           # Trash soft-delete & permanent stealth deletion runners
     │   │   └── controller.js         # Selection state coordinator & public API
-    │   └── handoff/                  # Antigravity Markdown Handoff & Rules/Skills bridge
-    │       ├── markdown.js           # Handoff brief, Rule/Skill .md formatters & parser
-    │       ├── turn-picker.js        # Scope tabs & per-turn selection checklist
-    │       ├── modal.js              # Material 3 Handoff modal (preview, copy, download)
-    │       ├── quick-triggers.js     # Sidebar pill above Folders & floating chat pill
-    │       └── controller.js         # Lifecycle, Alt+Shift+H shortcut & consolidation helper
+    │   ├── handoff/                  # Antigravity Markdown Handoff & Rules/Skills bridge
+    │   │   ├── markdown.js           # Handoff brief, Rule/Skill .md formatters & parser
+    │   │   ├── turn-picker.js        # Scope tabs & per-turn selection checklist
+    │   │   ├── modal.js              # Material 3 Handoff modal (preview, copy, download)
+    │   │   ├── quick-triggers.js     # Floating bottom-right dock (GitHub Refresh + Antigravity)
+    │   │   └── controller.js         # Lifecycle, Alt+Shift+H shortcut & consolidation helper
+    │   └── github-refresh/           # 1-click GitHub Refresh & Auto-Refresh on Push
+    │       ├── store.js              # Account-scoped repo links, folder inheritance & SHA/ETag state
+    │       ├── watcher.js            # Tab-focus & 45 s ETag commit watcher
+    │       ├── modal.js              # Material 3 GitHub repository URL & branch modal
+    │       └── controller.js         # Native dialog auto-capture, manual & auto refresh coordinator
     ├── content/
     │   ├── main.js                   # SPA bootstrap, route watcher, sync init & popup bridge
     │   └── styles/                   # Modular Material 3 stylesheets
@@ -241,7 +260,7 @@ Groupir/
     │       ├── folders-modals.css    # Folder editor, color/icon studio & move modals
     │       ├── trash.css             # Hidden trashed rows, Trash trigger & Trash modal
     │       ├── handoff-modal.css     # Antigravity Handoff modal & Rule/Skill .md chips
-    │       └── handoff-triggers.css  # Sidebar & floating Send to Antigravity pills
+    │       └── handoff-triggers.css  # Bottom-right floating dock (GitHub + Antigravity) & modal
     ├── options/                      # Dedicated Sync & Backup page (options_ui tab)
     │   ├── options.html
     │   ├── options.css               # Layout, header, cards, banner & buttons
@@ -254,6 +273,7 @@ Groupir/
         ├── popup.css
         ├── tab-bridge.js             # Active Gemini tab status & message dispatch
         ├── settings-panel.js         # Popup settings controls & Sync summary
+        ├── github-panel.js           # Opt-in GitHub Auto-Refresh permission & local PAT UI
         └── popup.js                  # Popup bootstrapper
 ```
 
