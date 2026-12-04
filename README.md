@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.8.1-0b57d0" alt="Version 0.8.1" />
+    <img src="https://img.shields.io/badge/Version-0.8.2-0b57d0" alt="Version 0.8.2" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -137,15 +137,16 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.8.1.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.8.2.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.8.1.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, and `tools/` are excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.8.2.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, and `tools/` are excluded) to Mozilla AMO.
 
 ---
 
 ## Changelog
 
+- **`v0.8.2`**: Fixed Firefox Xray content-script `DataTransfer` / `File` / `DragEvent` / `ClipboardEvent` dispatch via `window.wrappedJSObject` + `cloneInto` and targeted Gemini's `[xapfileselectordropzone]` so direct `.md` repository snapshots attach reliably, with explicit fallback diagnostics in the toast.
 - **`v0.8.1`**:
   - **Direct Full-Source `.md` GitHub Import (Zero ZIP Truncation)**: downloads the repository zipball in 1 request (`optional_host_permissions`: `api.github.com` + `codeload.github.com`), unpacks it in memory with zero dependencies (`DecompressionStream('deflate-raw')` + strict 10 MB / 2 MB anti-zip-bomb caps), skips binaries & lockfiles, and attaches a single `<repo>-<branch>-<sha>.md` file directly into Gemini's prompt composer so Gemini reads 100% of the code (with automatic fallback to Gemini's native *Import code* dialog when permissions are not granted).
 - **`v0.8.0`**:
