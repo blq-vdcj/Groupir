@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.8.4-0b57d0" alt="Version 0.8.4" />
+    <img src="https://img.shields.io/badge/Version-0.8.5-0b57d0" alt="Version 0.8.5" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -137,15 +137,16 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.8.4.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.8.5.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.8.4.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, and `tools/` are excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.8.5.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, and `tools/` are excluded) to Mozilla AMO.
 
 ---
 
 ## Changelog
 
+- **`v0.8.5`**: Fixed Firefox `NetworkError` on cross-origin GitHub `zipball` redirects by resolving the commit SHA via `api.github.com` first and fetching the archive directly from `https://codeload.github.com/<owner>/<repo>/zip/<sha>` with zero redirects or custom headers.
 - **`v0.8.4`**: Removed custom API headers on GitHub `zipball` fetch to prevent CORS preflight rejection on the `302` redirect to `codeload.github.com`, and forwarded granular `fetch_error` / `read_error` / `unpack_error` details to debug logs.
 - **`v0.8.3`**: Fixed Firefox Xray `Permission denied` when constructing page-realm `DragEvent` / `ClipboardEvent` / `Event` init dictionaries (now allocated via `new pageWin.Object()`) and broadened attached-chip detection in `file-attach.js`.
 - **`v0.8.2`**: Fixed Firefox Xray content-script `DataTransfer` / `File` / `DragEvent` / `ClipboardEvent` dispatch via `window.wrappedJSObject` + `cloneInto` and targeted Gemini's `[xapfileselectordropzone]` so direct `.md` repository snapshots attach reliably, with explicit fallback diagnostics in the toast.

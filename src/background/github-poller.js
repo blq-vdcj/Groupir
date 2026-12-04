@@ -158,22 +158,27 @@
       return { ok: false, reason: 'permission_missing' };
     }
 
-    const token = await readLocalToken();
+    const commitInfo = await checkLatestCommit({
+      owner: cleanOwner,
+      repo: cleanRepo,
+      branch: cleanBranch,
+    });
+    if (!commitInfo.ok || !commitInfo.sha) {
+      return {
+        ok: false,
+        status: commitInfo.status,
+        reason: commitInfo.reason || 'commit_lookup_failed',
+      };
+    }
+
     const encodedOwner = encodeURIComponent(cleanOwner);
     const encodedRepo = encodeURIComponent(cleanRepo);
-    const url = cleanBranch
-      ? `https://api.github.com/repos/${encodedOwner}/${encodedRepo}/zipball/${encodeURIComponent(cleanBranch)}`
-      : `https://api.github.com/repos/${encodedOwner}/${encodedRepo}/zipball`;
-
-    const headers = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
+    const directZipUrl = `https://codeload.github.com/${encodedOwner}/${encodedRepo}/zip/${encodeURIComponent(commitInfo.sha)}`;
 
     let resp;
     try {
-      resp = await fetch(url, {
+      resp = await fetch(directZipUrl, {
         method: 'GET',
-        headers,
-        redirect: 'follow',
         cache: 'no-store',
         credentials: 'omit',
       });
@@ -181,8 +186,6 @@
       return { ok: false, reason: 'fetch_error', error: String(err?.message || err || '') };
     }
 
-    if (resp.status === 401) return { ok: false, status: 401, reason: 'invalid_token' };
-    if (resp.status === 403) return { ok: false, status: 403, reason: 'rate_limited_or_forbidden' };
     if (resp.status === 404) return { ok: false, status: 404, reason: 'not_found_or_private' };
     if (!resp.ok) return { ok: false, status: resp.status, reason: `http_${resp.status}` };
 
@@ -202,7 +205,7 @@
       if (!bundle.fileCount) {
         return { ok: false, reason: 'no_text_files' };
       }
-      return { ok: true, ...bundle };
+      return { ok: true, ...bundle, sha: bundle.sha || commitInfo.sha };
     } catch (err) {
       return { ok: false, reason: 'unpack_error', error: String(err?.message || err || '') };
     }
