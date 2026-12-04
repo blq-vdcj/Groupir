@@ -2,31 +2,20 @@
   'use strict';
 
   const api = typeof browser !== 'undefined' ? browser : chrome;
-  const root = (globalThis.Groupir = globalThis.Groupir || {});
   const GITHUB_ORIGIN = 'https://api.github.com/*';
-  const CODELOAD_ORIGIN = 'https://codeload.github.com/*';
-  const BUNDLE_ORIGINS = [GITHUB_ORIGIN, CODELOAD_ORIGIN];
   const TOKEN_STORAGE_KEY = 'regroupini_github_token_v1';
   const SETTINGS_STORAGE_KEY = 'regroupini_settings_v1';
 
   const OWNER_REPO_RE = /^[a-zA-Z0-9_.-]{1,100}$/;
   const BRANCH_RE = /^[a-zA-Z0-9_./-]{0,128}$/;
 
-  async function hasOrigins(origins) {
+  async function hasGithubPermission() {
     if (!api?.permissions?.contains) return false;
     try {
-      return await api.permissions.contains({ origins });
+      return await api.permissions.contains({ origins: [GITHUB_ORIGIN] });
     } catch {
       return false;
     }
-  }
-
-  async function hasGithubPermission() {
-    return hasOrigins([GITHUB_ORIGIN]);
-  }
-
-  async function hasBundlePermissions() {
-    return hasOrigins(BUNDLE_ORIGINS);
   }
 
   async function readLocalToken() {
@@ -117,100 +106,6 @@
     }
   }
 
-  async function readResponseBytesWithCap(resp, maxBytes) {
-    if (!resp.body || typeof resp.body.getReader !== 'function') {
-      const buf = await resp.arrayBuffer();
-      if (buf.byteLength > maxBytes) throw new Error('Archive exceeds 10 MB limit');
-      return new Uint8Array(buf);
-    }
-    const reader = resp.body.getReader();
-    const chunks = [];
-    let total = 0;
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel().catch(() => {});
-        throw new Error('Archive exceeds 10 MB limit');
-      }
-      chunks.push(value);
-    }
-    const out = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-      out.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return out;
-  }
-
-  async function fetchRepoMarkdownBundle({ owner, repo, branch = '' }) {
-    const cleanOwner = String(owner || '').trim();
-    const cleanRepo = String(repo || '').trim().replace(/\.git$/i, '');
-    const cleanBranch = String(branch || '').trim();
-
-    if (!OWNER_REPO_RE.test(cleanOwner) || !OWNER_REPO_RE.test(cleanRepo) || !BRANCH_RE.test(cleanBranch)) {
-      return { ok: false, reason: 'invalid_repo' };
-    }
-
-    if (!(await hasBundlePermissions())) {
-      return { ok: false, reason: 'permission_missing' };
-    }
-
-    const commitInfo = await checkLatestCommit({
-      owner: cleanOwner,
-      repo: cleanRepo,
-      branch: cleanBranch,
-    });
-    if (!commitInfo.ok || !commitInfo.sha) {
-      return {
-        ok: false,
-        status: commitInfo.status,
-        reason: commitInfo.reason || 'commit_lookup_failed',
-      };
-    }
-
-    const encodedOwner = encodeURIComponent(cleanOwner);
-    const encodedRepo = encodeURIComponent(cleanRepo);
-    const directZipUrl = `https://codeload.github.com/${encodedOwner}/${encodedRepo}/zip/${encodeURIComponent(commitInfo.sha)}`;
-
-    let resp;
-    try {
-      resp = await fetch(directZipUrl, {
-        method: 'GET',
-        cache: 'no-store',
-        credentials: 'omit',
-      });
-    } catch (err) {
-      return { ok: false, reason: 'fetch_error', error: String(err?.message || err || '') };
-    }
-
-    if (resp.status === 404) return { ok: false, status: 404, reason: 'not_found_or_private' };
-    if (!resp.ok) return { ok: false, status: resp.status, reason: `http_${resp.status}` };
-
-    let zipBytes;
-    try {
-      zipBytes = await readResponseBytesWithCap(resp, root.bgZip.MAX_ZIP_BYTES);
-    } catch (err) {
-      return { ok: false, reason: 'read_error', error: String(err?.message || err || '') };
-    }
-
-    try {
-      const bundle = await root.bgZip.unpackGithubZipToMarkdown(zipBytes, {
-        owner: cleanOwner,
-        repo: cleanRepo,
-        branch: cleanBranch,
-      });
-      if (!bundle.fileCount) {
-        return { ok: false, reason: 'no_text_files' };
-      }
-      return { ok: true, ...bundle, sha: bundle.sha || commitInfo.sha };
-    } catch (err) {
-      return { ok: false, reason: 'unpack_error', error: String(err?.message || err || '') };
-    }
-  }
-
   if (api?.permissions?.onAdded) {
     api.permissions.onAdded.addListener(async (perms) => {
       const origins = Array.isArray(perms?.origins) ? perms.origins : [];
@@ -243,9 +138,6 @@
 
       if (message.type === 'RGI_GITHUB_CHECK_COMMIT') {
         return checkLatestCommit(message);
-      }
-      if (message.type === 'RGI_GITHUB_FETCH_BUNDLE') {
-        return fetchRepoMarkdownBundle(message);
       }
       return undefined;
     });

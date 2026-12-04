@@ -15,7 +15,11 @@
     if (!raw || typeof raw !== 'object') return null;
     const repoUrl = String(raw.repoUrl || '').trim().slice(0, 300);
     if (!GITHUB_URL_RE.test(repoUrl)) return null;
-    const rawBranch = String(raw.branch || '').trim().slice(0, 128);
+    let rawBranch = String(raw.branch || '').trim().slice(0, 128);
+    if (!rawBranch) {
+      const treeMatch = repoUrl.match(/\/tree\/([a-zA-Z0-9_./-]{1,128})/i);
+      if (treeMatch) rawBranch = treeMatch[1];
+    }
     const branch = rawBranch && BRANCH_RE.test(rawBranch) ? rawBranch : '';
     const rawSha = String(raw.lastSha || '').trim();
     const lastSha = rawSha && SHA_RE.test(rawSha) ? rawSha : '';

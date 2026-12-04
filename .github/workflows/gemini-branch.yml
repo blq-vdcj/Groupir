@@ -1,0 +1,40 @@
+name: Update Gemini Codebase Branch
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gemini-branch-sync
+  cancel-in-progress: true
+
+jobs:
+  pack-gemini-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Pack text source files into CODEBASE.md
+        run: |
+          python3 tools/pack-codebase.py \
+            --repo-label "${{ github.repository }}" \
+            --branch "${{ github.ref_name }}" \
+            --output /tmp/CODEBASE.md
+
+      - name: Force-update lightweight orphan branch "gemini"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan gemini
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/CODEBASE.md CODEBASE.md
+          git add CODEBASE.md
+          SHORT_SHA="${GITHUB_SHA::7}"
+          git commit -m "Snapshot CODEBASE.md from main@${SHORT_SHA}"
+          git push --force origin gemini
