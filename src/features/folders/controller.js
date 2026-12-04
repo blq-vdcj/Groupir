@@ -227,14 +227,103 @@
       return this.newChat.startInFolder(folderId);
     }
 
-    openFiledConversation(item) {
-      this.newChat.cancel();
-      const live = sel.findConversationById(item.id, { includeHiddenByFolders: true });
-      if (live && live.linkEl && live.linkEl.isConnected) {
-        live.linkEl.click();
+    _resolveConversationTargetUrl(item, live) {
+      const validConvUrlRe = /^(?:https:\/\/gemini\.google\.com)?(?:\/u\/\d+)?\/app\/[a-zA-Z0-9_-]{4,}(?:[/?#]|$)/;
+
+      const liveAnchor =
+        (live?.linkEl?.matches?.('a[href*="/app/"]') ? live.linkEl : null) ||
+        live?.linkEl?.querySelector?.('a[href*="/app/"]') ||
+        live?.rowEl?.querySelector?.('a[href*="/app/"]');
+      const liveHref = liveAnchor?.getAttribute('href');
+      if (liveHref && validConvUrlRe.test(liveHref)) {
+        return liveHref;
+      }
+
+      if (live?.url && validConvUrlRe.test(live.url)) {
+        return live.url;
+      }
+      if (item?.url && validConvUrlRe.test(item.url)) {
+        return item.url;
+      }
+
+      const built = sel.buildConversationUrl(item?.rawId || item?.key);
+      return validConvUrlRe.test(built) ? built : null;
+    }
+
+    openFiledConversation(item, event = null) {
+      if (!item) return;
+      if (this.newChat.pending) {
+        this.newChat.cancel();
+      }
+
+      const live = sel.findConversationById(item.id || item.rawId || item.key, {
+        includeHiddenByFolders: true,
+      });
+      const targetUrl = this._resolveConversationTargetUrl(item, live);
+
+      // Ctrl/Cmd+Click or middle-click opens the conversation in a new tab
+      if (event && (event.ctrlKey || event.metaKey || event.button === 1)) {
+        if (targetUrl) {
+          window.open(targetUrl, '_blank', 'noopener');
+        }
         return;
       }
-      window.location.assign(sel.buildConversationUrl(item.rawId || item.key));
+
+      // Already viewing this exact conversation
+      const currentInfo = sel.getCurrentConversationInfo();
+      const currentKey = currentInfo ? root.dom.canonicalKey(currentInfo.id) : null;
+      if (currentKey && item.key && currentKey === item.key) {
+        return;
+      }
+
+      const beforeHref = window.location.href;
+
+      if (live && live.rowEl && live.rowEl.isConnected) {
+        const clickTarget =
+          (live.linkEl?.matches?.('a[href*="/app/"]') ? live.linkEl : null) ||
+          live.linkEl?.querySelector?.('a[href*="/app/"]') ||
+          live.rowEl.querySelector('a[href*="/app/"], [data-test-id="conversation"]') ||
+          live.linkEl ||
+          live.rowEl;
+
+        const wasHidden = live.rowEl.classList.contains('rgi-row-in-folder-hidden');
+        if (wasHidden) {
+          live.rowEl.classList.remove('rgi-row-in-folder-hidden');
+          live.rowEl.classList.add('rgi-row-offscreen-click');
+        }
+
+        try {
+          clickTarget.click();
+        } finally {
+          if (wasHidden) {
+            setTimeout(() => {
+              live.rowEl.classList.remove('rgi-row-offscreen-click');
+              if (this.settings.hideFolderedFromRecent && this.store.state.items[item.key]) {
+                live.rowEl.classList.add('rgi-row-in-folder-hidden');
+              }
+            }, 60);
+          }
+        }
+
+        // Verified fallback: if Gemini's SPA did not navigate after the click, navigate directly by URL
+        if (targetUrl) {
+          setTimeout(() => {
+            if (window.location.href === beforeHref) {
+              window.location.assign(targetUrl);
+            }
+          }, 250);
+        }
+        return;
+      }
+
+      if (targetUrl) {
+        window.location.assign(targetUrl);
+      } else {
+        showToast(
+          'Unable to locate this conversation. Click "Load more" in Recent or remove it from the folder.',
+          'info'
+        );
+      }
     }
 
     async moveFolderToParent(folderId, newParentId) {

@@ -205,20 +205,42 @@
 
       if (!inSelectionMode) {
         headerEl.appendChild(
-          el(
-            'button',
-            {
-              className: 'rgi-icon-btn rgi-icon-btn-sm rgi-folder-header-add',
-              attrs: { type: 'button', title: 'New folder', 'aria-label': 'Create new folder' },
-              events: {
-                click: (e) => {
-                  e.stopPropagation();
-                  this.ctrl.openFolderEditorModal(null, null);
+          el('div', { className: 'rgi-folder-header-right' }, [
+            root.features?.handoff
+              ? el(
+                  'button',
+                  {
+                    className: 'rgi-icon-btn rgi-icon-btn-sm rgi-folder-header-add',
+                    attrs: {
+                      type: 'button',
+                      title: 'Send current chat to Antigravity (Alt+Shift+H)',
+                      'aria-label': 'Send current chat to Antigravity',
+                    },
+                    events: {
+                      click: (e) => {
+                        e.stopPropagation();
+                        root.features.handoff.openModal();
+                      },
+                    },
+                  },
+                  [svgIcon(UI_ICONS.spark, 13)]
+                )
+              : null,
+            el(
+              'button',
+              {
+                className: 'rgi-icon-btn rgi-icon-btn-sm rgi-folder-header-add',
+                attrs: { type: 'button', title: 'New folder', 'aria-label': 'Create new folder' },
+                events: {
+                  click: (e) => {
+                    e.stopPropagation();
+                    this.ctrl.openFolderEditorModal(null, null);
+                  },
                 },
               },
-            },
-            [svgIcon(UI_ICONS.plus, 15)]
-          )
+              [svgIcon(UI_ICONS.plus, 15)]
+            ),
+          ])
         );
       } else if (this.ctrl.getSelectedFolderIds().length > 0) {
         headerEl.appendChild(
@@ -443,11 +465,22 @@
           },
           dataset: { rgiOwned: 'true', rgiChatKey: item.key, rgiFolderId: folder.id },
           events: {
-            click: () => this.ctrl.openFiledConversation(item),
+            click: (e) => {
+              e.stopPropagation();
+              this.ctrl.openFiledConversation(item, e);
+            },
+            auxclick: (e) => {
+              if (e.button === 1) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.ctrl.openFiledConversation(item, e);
+              }
+            },
             keydown: (e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                this.ctrl.openFiledConversation(item);
+                e.stopPropagation();
+                this.ctrl.openFiledConversation(item, e);
               }
             },
           },

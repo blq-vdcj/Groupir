@@ -10,6 +10,7 @@
   const statusText = document.getElementById('status-text');
   const statusMeta = document.getElementById('status-meta');
   const btnToggleSelect = document.getElementById('btn-toggle-select');
+  const btnHandoff = document.getElementById('btn-handoff');
   const secondaryActionsRow = document.getElementById('secondary-actions-row');
   const btnNewFolder = document.getElementById('btn-new-folder');
   const btnOpenTrash = document.getElementById('btn-open-trash');
@@ -107,6 +108,8 @@
         : 'Enable multi-select';
 
     secondaryMode = 'load-more';
+    btnHandoff.hidden = false;
+    btnHandoff.disabled = busy;
     secondaryActionsRow.hidden = false;
     btnNewFolder.hidden = !foldersOn;
     btnNewFolder.disabled = busy;
@@ -139,6 +142,7 @@
       btnToggleSelect.disabled = false;
       btnToggleSelect.textContent = 'Open gemini.google.com/app';
       secondaryMode = null;
+      btnHandoff.hidden = true;
       secondaryActionsRow.hidden = true;
       btnNewFolder.hidden = true;
       btnOpenTrash.hidden = true;
@@ -165,6 +169,7 @@
     btnToggleSelect.disabled = false;
     btnToggleSelect.textContent = 'Reload Gemini tab';
     secondaryMode = null;
+    btnHandoff.hidden = true;
     secondaryActionsRow.hidden = true;
     btnNewFolder.hidden = true;
     btnOpenTrash.hidden = true;
@@ -244,6 +249,16 @@
         renderConnectedState(resp);
         if (resp.selectionMode) window.close();
       }
+    } catch {
+      await refreshTabStatus();
+    }
+  });
+
+  btnHandoff.addEventListener('click', async () => {
+    if (!activeTab) return;
+    try {
+      await api.tabs.sendMessage(activeTab.id, { type: 'RGI_OPEN_HANDOFF' });
+      window.close();
     } catch {
       await refreshTabStatus();
     }

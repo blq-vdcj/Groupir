@@ -203,9 +203,11 @@
     }
 
     cancel() {
+      const hadState = Boolean(this.pending || this.watcherTimer || this.pillEl);
       this._stopWatcher();
-      this._savePending(null);
       this.removePill();
+      if (!hadState) return;
+      this._savePending(null);
       this.ctrl.renderSection();
     }
 

@@ -5,6 +5,15 @@
   display: none !important;
 }
 
+/* Temporarily renders a hidden Recent row off-screen during a programmatic SPA click */
+.rgi-row-offscreen-click {
+  position: fixed !important;
+  left: -9999px !important;
+  top: 0 !important;
+  opacity: 0 !important;
+  pointer-events: auto !important;
+}
+
 /* Optional folder pill badge shown in Recent when "Hide filed chats" is OFF */
 .rgi-recent-folder-badge {
   display: inline-flex;

@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.6.4-0b57d0" alt="Version 0.6.4" />
+    <img src="https://img.shields.io/badge/Version-0.7.0-0b57d0" alt="Version 0.7.0" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -82,7 +82,9 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 | Shortcut | Action |
 | :--- | :--- |
 | `Alt + Shift + S` | Toggle Multi-Select mode |
+| `Alt + Shift + H` | Open **Send to Antigravity** Markdown handoff modal |
 | `Shift + Click` | Select a range of conversations |
+| `Ctrl / Cmd + Click` (or Middle-Click) | Open a filed conversation in a new tab |
 | `Esc` | Close active modal or exit Multi-Select mode |
 
 ---
@@ -112,10 +114,24 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.6.4.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.7.0.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.6.4.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.7.0.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
+
+---
+
+## Changelog
+
+- **`v0.7.0`**: Added **Antigravity Integration** (100% local, zero extra permissions):
+  - **Send to Antigravity** (`Alt + Shift + H`, sidebar sparkle button & popup action): clean DOM-to-Markdown transcript extractor with draft filtering (**Final response**, **Last exchange**, **Pick turns**, **Full chat**), **Consolidate in Gemini** meta-prompt helper, live editable preview with token/size counter, 1-click Copy and `.md` download.
+  - **Folder Instructions ↔ Antigravity Rules / Skills**: import `.md` rules/skills (auto-stripping YAML frontmatter) and export folder instructions as `.agent/rules/<slug>.md` or `SKILL.md` directly inside the Folder Editor.
+- **`v0.6.5`**: Fixed opening conversations filed inside folders when *Hide filed chats from Recent* is enabled (off-screen SPA click + verified URL navigation fallback, removed redundant DOM re-render on click, added `Ctrl/Cmd + Click` & middle-click to open in a new tab).
+- **`v0.6.4`**: Standardized extension title to `Groupir - Gemini Quality of Life` across manifest, popup, README, and `.xpi`/`.zip` archives.
+- **`v0.6.3`**: Rebranded to **Groupir**, added direct **Drag & Drop to Trash** (for both conversations and folders), visibility-guarded SPA route watcher, extracted `recent-sync.js`, and fixed startup settings sync listener order.
+- **`v0.6.2`**: Unified Material 3 design across Folders sidebar, Folder Editor, Move modal, Trash, and Bulk Delete; factorized shared `src/shared/modal.js` and `overlays.css`; idle transparent surface for Folders & Trash cards.
+- **`v0.6.1`**: Clean modular refactoring (`src/shared/schema.js` single source of truth, dedicated `src/sync/` layer, split `gemini/`, `trash/`, `folders/`, and `bulk-delete/` modules).
+- **`v0.6.0`**: Added native **Firefox Sync** (`gzip` + `< 7 KB` sharding + LWW merge with 30-day tombstones) and dedicated **Sync & Backup** options page with JSON Export/Import.
 
 ---
 
@@ -146,6 +162,7 @@ Groupir/
     │   ├── sidebar.js                # Sidebar root, vertical mount, scroller & load-more
     │   ├── conversations.js          # Conversation ID/title/pinned extraction & actions lookup
     │   ├── overlays.js               # Overlay menus, dialogs, new-chat button, prompt editor
+    │   ├── transcript.js             # Clean DOM-to-Markdown chat extractor & prompt pre-fill
     │   └── deleter.js                # Stealth sequential deletion engine with abort support
     ├── features/
     │   ├── trash/                    # Trash & Auto-Purge feature (30m / 1h / 1d / manual)
@@ -164,12 +181,16 @@ Groupir/
     │   │   ├── editor-modal.js       # Create/Edit folder modal (name, parent, instructions)
     │   │   ├── move-modal.js         # Move selected conversations to folder picker
     │   │   └── controller.js         # Lifecycle coordinator, selection state & public API
-    │   └── bulk-delete/              # Multi-select & Silent Bulk Delete feature
-    │       ├── row-selection.js      # Sidebar row checkboxes, Shift+Click & capture guards
-    │       ├── toolbar.js            # Sidebar "Select" trigger & sticky Selection Toolbar
-    │       ├── confirm-modal.js      # Scrollable confirmation modal (Trash vs Direct mode)
-    │       ├── executor.js           # Trash soft-delete & permanent stealth deletion runners
-    │       └── controller.js         # Selection state coordinator, shortcuts & public API
+    │   ├── bulk-delete/              # Multi-select & Silent Bulk Delete feature
+    │   │   ├── row-selection.js      # Sidebar row checkboxes, Shift+Click & capture guards
+    │   │   ├── toolbar.js            # Sidebar "Select" trigger & sticky Selection Toolbar
+    │   │   ├── confirm-modal.js      # Scrollable confirmation modal (Trash vs Direct mode)
+    │   │   ├── executor.js           # Trash soft-delete & permanent stealth deletion runners
+    │   │   └── controller.js         # Selection state coordinator, shortcuts & public API
+    │   └── handoff/                  # Antigravity Markdown Handoff & Rules/Skills bridge
+    │       ├── markdown.js           # Handoff brief, Rule/Skill .md formatters & parser
+    │       ├── modal.js              # Material 3 Handoff modal (scope, turn picker, preview)
+    │       └── controller.js         # Lifecycle, Alt+Shift+H shortcut & consolidation helper
     ├── content/
     │   ├── main.js                   # SPA bootstrap, route watcher, sync init & popup bridge
     │   └── styles/                   # Modular Material 3 stylesheets
@@ -180,7 +201,8 @@ Groupir/
     │       ├── bulk-delete.css       # Select trigger, selection toolbar & row states
     │       ├── folders-tree.css      # Folder tree, badges, hover actions & pending pill
     │       ├── folders-modals.css    # Folder editor, color/icon studio & move modals
-    │       └── trash.css             # Hidden trashed rows, Trash trigger & Trash modal
+    │       ├── trash.css             # Hidden trashed rows, Trash trigger & Trash modal
+    │       └── handoff.css           # Antigravity Handoff modal & Rule/Skill .md chips
     ├── options/                      # Dedicated Sync & Backup page (options_ui tab)
     │   ├── options.html
     │   ├── options.css

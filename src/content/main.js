@@ -12,6 +12,7 @@
   const bulkDelete = root.features.bulkDelete;
   const folders = root.features.folders;
   const trash = root.features.trash;
+  const handoff = root.features.handoff;
 
   let currentSettings = { ...root.settings.DEFAULTS };
   let lastUrl = window.location.href;
@@ -90,6 +91,12 @@
           }
           return Promise.resolve(buildStatusPayload());
 
+        case 'RGI_OPEN_HANDOFF':
+          if (handoff) {
+            handoff.openModal();
+          }
+          return Promise.resolve(buildStatusPayload());
+
         case 'RGI_UPDATE_SETTINGS':
           applySettings(message.settings || {});
           return Promise.resolve(buildStatusPayload());
@@ -114,6 +121,9 @@
       await folders.init(currentSettings);
     }
     bulkDelete.init(currentSettings);
+    if (handoff) {
+      handoff.init();
+    }
     root.settings.onChange((next) => {
       applySettings(next);
     });

@@ -1,0 +1,171 @@
+/* Antigravity Handoff modal & Folder Editor Rule/Skill .md action chips */
+
+.rgi-modal-handoff {
+  max-width: 600px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.rgi-handoff-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.rgi-handoff-scopes {
+  flex-wrap: wrap;
+}
+
+.rgi-handoff-turns {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  margin-bottom: 10px;
+  max-height: min(168px, 28vh);
+}
+
+.rgi-handoff-turns[hidden] {
+  display: none;
+}
+
+.rgi-handoff-turn-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  -moz-user-select: none;
+  transition: background-color 110ms ease;
+}
+
+.rgi-handoff-turn-row:hover {
+  background: var(--rgi-surface-hover);
+}
+
+.rgi-handoff-turn-row.rgi-selected {
+  background: var(--rgi-accent-soft);
+}
+
+.rgi-handoff-role {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+}
+
+.rgi-handoff-role-user {
+  background: var(--rgi-surface-hover);
+  color: var(--rgi-text);
+}
+
+.rgi-handoff-role-model {
+  background: var(--rgi-accent-soft);
+  color: var(--rgi-accent);
+}
+
+.rgi-handoff-turn-preview {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--rgi-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rgi-handoff-inst-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--rgi-surface);
+  border: 1px solid var(--rgi-border);
+  font-size: 12.5px;
+  color: var(--rgi-text);
+  cursor: pointer;
+  user-select: none;
+  -moz-user-select: none;
+}
+
+.rgi-handoff-inst-toggle:hover {
+  background: var(--rgi-surface-hover);
+}
+
+.rgi-handoff-preview-field {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-bottom: 14px;
+}
+
+.rgi-handoff-preview {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.48;
+  min-height: 185px;
+  max-height: 36vh;
+  resize: vertical;
+}
+
+/* Folder header right actions (Handoff spark + New folder +) */
+.rgi-folder-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+/* Folder Editor Rule/Skill .md chips */
+.rgi-field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rgi-md-chip-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.rgi-md-chip-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 2px 8px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--rgi-border) !important;
+  background: var(--rgi-surface) !important;
+  color: var(--rgi-text-muted) !important;
+  font-family: inherit !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease, opacity 110ms ease;
+}
+
+.rgi-md-chip-btn:hover:not(:disabled) {
+  background: var(--rgi-accent-soft) !important;
+  border-color: var(--rgi-accent) !important;
+  color: var(--rgi-accent) !important;
+}
+
+.rgi-md-chip-btn:disabled {
+  opacity: 0.4 !important;
+  cursor: not-allowed !important;
+}
