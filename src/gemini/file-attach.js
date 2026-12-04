@@ -90,24 +90,31 @@
   function dispatchPageEvent(target, type, kind, { pageWin, dt }) {
     const rawTarget = target.wrappedJSObject || target;
     const EventCtor = kind === 'paste' ? pageWin.ClipboardEvent || ClipboardEvent : pageWin.DragEvent || DragEvent;
-    const init =
-      kind === 'paste'
-        ? { bubbles: true, cancelable: true, clipboardData: dt }
-        : { bubbles: true, cancelable: true, dataTransfer: dt };
+    const init = pageWin.Object ? new pageWin.Object() : {};
+    init.bubbles = true;
+    init.cancelable = true;
+    if (kind === 'paste') {
+      init.clipboardData = dt;
+    } else {
+      init.dataTransfer = dt;
+    }
     const ev = new EventCtor(type, init);
     rawTarget.dispatchEvent(ev);
   }
 
-  function tryFileInputAttach({ dt }) {
+  function tryFileInputAttach({ pageWin, dt }) {
     const inputs = Array.from(document.querySelectorAll('input[type="file"]')).filter(
       (inp) => !sel.isOwnedByExtension(inp) && !inp.disabled
     );
+    const EventCtor = pageWin.Event || Event;
     for (const input of inputs) {
       try {
         const rawInput = input.wrappedJSObject || input;
         rawInput.files = dt.files;
-        rawInput.dispatchEvent(new Event('input', { bubbles: true }));
-        rawInput.dispatchEvent(new Event('change', { bubbles: true }));
+        const evInit = pageWin.Object ? new pageWin.Object() : {};
+        evInit.bubbles = true;
+        rawInput.dispatchEvent(new EventCtor('input', evInit));
+        rawInput.dispatchEvent(new EventCtor('change', evInit));
         return true;
       } catch {
         // Try next input
@@ -116,12 +123,12 @@
     return false;
   }
 
-  async function waitForAttachedChip(filename, beforeCount, timeoutMs = 2400) {
-    const baseFrag = normalizeText(filename.replace(/\.md$/i, ''));
+  async function waitForAttachedChip(filename, beforeAnyCount, timeoutMs = 2400) {
+    const baseFrag = normalizeText(filename.replace(/\.md$/i, '')).slice(0, 10);
     return waitFor(
       () => {
-        if (findAttachedFileChips(baseFrag).length > 0) return true;
-        if (findAttachedFileChips('.md').length > beforeCount) return true;
+        if (baseFrag && findAttachedFileChips(baseFrag).length > 0) return true;
+        if (findAttachedFileChips('').length > beforeAnyCount) return true;
         return false;
       },
       { timeoutMs, intervalMs: 70 }
@@ -137,7 +144,7 @@
 
     try {
       await removePreviousSnapshotChips(repoName || filename);
-      const beforeMdCount = findAttachedFileChips('.md').length;
+      const beforeAnyCount = findAttachedFileChips('').length;
 
       // Strategy 1: Page-realm Drag-and-drop on Gemini's dropzone
       const dropBundle = buildPageFileDataTransfer(filename, content, mimeType);
@@ -145,7 +152,7 @@
       dispatchPageEvent(dropZone, 'dragover', 'drop', dropBundle);
       dispatchPageEvent(dropZone, 'drop', 'drop', dropBundle);
 
-      if (await waitForAttachedChip(filename, beforeMdCount, 1500)) {
+      if (await waitForAttachedChip(filename, beforeAnyCount, 1500)) {
         return { ok: true, method: 'drop' };
       }
 
@@ -154,7 +161,7 @@
       const pasteBundle = buildPageFileDataTransfer(filename, content, mimeType);
       dispatchPageEvent(editor, 'paste', 'paste', pasteBundle);
 
-      if (await waitForAttachedChip(filename, beforeMdCount, 1500)) {
+      if (await waitForAttachedChip(filename, beforeAnyCount, 1500)) {
         return { ok: true, method: 'paste' };
       }
 
@@ -162,7 +169,7 @@
       const inputBundle = buildPageFileDataTransfer(filename, content, mimeType);
       if (tryFileInputAttach(inputBundle)) {
         await sleep(120);
-        if (await waitForAttachedChip(filename, beforeMdCount, 1800)) {
+        if (await waitForAttachedChip(filename, beforeAnyCount, 1800)) {
           return { ok: true, method: 'file-input' };
         }
       }
