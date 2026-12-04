@@ -156,26 +156,6 @@
       headerEl.appendChild(
         el('div', { className: 'rgi-folder-header-right' }, [
           sortBtn,
-          root.features?.handoff
-            ? el(
-                'button',
-                {
-                  className: 'rgi-icon-btn rgi-icon-btn-sm rgi-folder-header-add',
-                  attrs: {
-                    type: 'button',
-                    title: 'Send current chat to Antigravity (Alt+Shift+H)',
-                    'aria-label': 'Send current chat to Antigravity',
-                  },
-                  events: {
-                    click: (e) => {
-                      e.stopPropagation();
-                      root.features.handoff.openModal();
-                    },
-                  },
-                },
-                [svgIcon(UI_ICONS.spark, 13)]
-              )
-            : null,
           el(
             'button',
             {

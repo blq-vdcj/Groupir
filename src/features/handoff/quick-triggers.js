@@ -9,8 +9,6 @@
   class HandoffQuickTriggers {
     constructor(controller) {
       this.ctrl = controller;
-      this.sidebarWrapEl = null;
-      this.sidebarBtnEl = null;
       this.fabEl = null;
     }
 
@@ -18,67 +16,6 @@
       if (sel.getCurrentConversationInfo()) return true;
       const turns = sel.extractConversationTurns();
       return turns.length > 0;
-    }
-
-    ensureSidebarPill() {
-      const sidebar = sel.findSidebarRoot();
-      if (!sidebar) return;
-
-      const sidebarWidth = sidebar.getBoundingClientRect().width;
-      if (sidebarWidth > 0 && sidebarWidth < 150) {
-        if (this.sidebarWrapEl && this.sidebarWrapEl.isConnected) {
-          this.sidebarWrapEl.remove();
-        }
-        return;
-      }
-
-      const foldersSection = sidebar.querySelector('.rgi-folders-section[data-rgi-owned="true"]');
-      const trashSection = sidebar.querySelector('.rgi-trash-section[data-rgi-owned="true"]');
-      const recentHeader = sel.findRecentHeader(sidebar);
-      const anchor =
-        (foldersSection && foldersSection.parentNode && foldersSection) ||
-        (trashSection && trashSection.parentNode && trashSection) ||
-        (recentHeader && recentHeader.parentNode && recentHeader) ||
-        null;
-
-      if (!anchor || !anchor.parentNode) return;
-
-      if (!this.sidebarWrapEl) {
-        const btn = el(
-          'button',
-          {
-            className: 'rgi-handoff-sidebar-btn',
-            attrs: {
-              type: 'button',
-              title: 'Send active conversation to Antigravity (Alt+Shift+H)',
-              'aria-label': 'Send to Antigravity',
-            },
-            events: { click: () => this.ctrl.openModal() },
-          },
-          [
-            svgIcon(UI_ICONS.spark, 15),
-            el('span', { className: 'rgi-handoff-sidebar-label', text: 'Send to Antigravity' }),
-          ]
-        );
-        this.sidebarBtnEl = btn;
-        this.sidebarWrapEl = el(
-          'div',
-          { className: 'rgi-handoff-sidebar-wrap', dataset: { rgiOwned: 'true' } },
-          [btn]
-        );
-      }
-
-      const alreadyInPlace =
-        this.sidebarWrapEl.parentNode === anchor.parentNode &&
-        this.sidebarWrapEl.nextElementSibling === anchor;
-
-      if (!alreadyInPlace) {
-        anchor.parentNode.insertBefore(this.sidebarWrapEl, anchor);
-      }
-
-      if (this.sidebarBtnEl) {
-        this.sidebarBtnEl.classList.toggle('rgi-ready', this.hasActiveConversation());
-      }
     }
 
     syncFabVisibility() {
@@ -122,7 +59,6 @@
     }
 
     syncAll() {
-      this.ensureSidebarPill();
       this.syncFabVisibility();
     }
   }

@@ -78,7 +78,7 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 ---
 
 ### Send to Antigravity & Rules / Skills `.md` Bridge
-- **1-click Handoff from any discussion**: open **Send to Antigravity** from the sidebar pill above Folders, the floating `✦ Antigravity` chat button, the toolbar popup, or `Alt + Shift + H`.
+- **1-click Handoff from any discussion**: open **Send to Antigravity** from the floating `✦ Antigravity` button in the bottom-right corner of active chats, the toolbar popup, or `Alt + Shift + H`.
 - **Discard drafts, keep decisions**: choose **Final response**, **Last exchange**, **Pick turns**, or **Full chat**, use **Consolidate in Gemini** to synthesize final decisions first, edit the live Markdown preview with token/size counters, and copy or download `.md`.
 - **Folder Instructions ↔ Antigravity Rules / Skills**: import `.md` rules/skills or export folder instructions as `.agent/rules/<slug>.md` or `SKILL.md` directly from the Folder Editor.
 
@@ -138,7 +138,7 @@ Upload `dist/groupir-v0.7.2.zip` (containing only `manifest.json`, `icons/`, and
 - **`v0.7.1`**:
   - **Folder Ordering, Alphabetical Sort & Sidebar Layout**: 3-zone vertical drag & drop (reorder above/below or nest inside) + `Up ↑` / `Down ↓` buttons in Folder Editor, 1-click **Manual / A → Z / Z → A** sort toggle in the Folders header (synced via Firefox Sync), and configurable **Sidebar layout** (*Folders · Trash · Recent*, *Folders · Recent · Trash*, *Recent · Folders · Trash*).
   - **Bulk Deletion Anti-Freeze & Speed Overhaul**: pauses all sidebar MutationObservers during active bulk deletes/purges, replaces full-sidebar polling with O(1) `!rowEl.isConnected` checks & fast-path action lookup, adds surgical non-blocking progress updates with **Pause / Resume**, rolling **ETA**, batched Trash saves, and a **Turbo (150 ms)** pace option.
-  - **Direct « Send to Antigravity » Shortcuts**: compact Material 3 pill button right above the Folders window + subtle floating `✦ Antigravity` button inside active Gemini discussions.
+  - **Direct « Send to Antigravity » Shortcut**: subtle floating `✦ Antigravity` button in the bottom-right corner of active Gemini discussions (alongside the toolbar popup action and `Alt + Shift + H`).
 - **`v0.7.0`**: Added **Antigravity Integration** (100% local, zero extra permissions):
   - **Send to Antigravity** (`Alt + Shift + H`, sidebar sparkle button & popup action): clean DOM-to-Markdown transcript extractor with draft filtering (**Final response**, **Last exchange**, **Pick turns**, **Full chat**), **Consolidate in Gemini** meta-prompt helper, live editable preview with token/size counter, 1-click Copy and `.md` download.
   - **Folder Instructions ↔ Antigravity Rules / Skills**: import `.md` rules/skills (auto-stripping YAML frontmatter) and export folder instructions as `.agent/rules/<slug>.md` or `SKILL.md` directly inside the Folder Editor.
