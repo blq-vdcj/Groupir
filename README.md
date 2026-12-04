@@ -96,6 +96,8 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 - **Optional Auto-Refresh on Push**: enable **Auto-refresh on push** in the toolbar popup to detect new commits via `api.github.com` ETag checks (`304 Not Modified` uses zero quota) on tab focus and every 45 seconds.
 - **Private repositories (optional)**: create a free GitHub Fine-grained Personal Access Token with **Contents: Read-only** (plus GitHub's required **Metadata: Read-only**) and paste it in the popup — stored locally only, never synced or exported.
 
+![GitHub Refresh Link Modal](docs/screenshots/09-github-refresh-modal.png)
+
 ---
 
 ## Keyboard Shortcuts
