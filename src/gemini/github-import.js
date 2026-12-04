@@ -2,7 +2,7 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { sleep, waitFor, normalizeText, isVisible, robustClick, log } = root.dom;
+  const { sleep, waitFor, normalizeText, isVisible, simulateHover, robustClick, log } = root.dom;
   const sel = root.selectors;
 
   const GITHUB_URL_RE = /^https:\/\/github\.com\/([a-zA-Z0-9_.-]+)\/([a-zA-Z0-9_.-]+)(?:\/[^\s]*)?$/i;
@@ -11,10 +11,22 @@
     'add files',
     'upload',
     'attach',
+    'open upload',
     'ajouter des fichiers',
     'importer des fichiers',
+    'ouvrir le menu',
+    'importer',
     'joindre',
     'ajouter',
+  ];
+
+  const MORE_IMPORTS_KEYWORDS = [
+    "plus d'importations",
+    'plus d’importations',
+    'plus d importations',
+    'more imports',
+    'more uploads',
+    'more options',
   ];
 
   const IMPORT_CODE_KEYWORDS = [
@@ -32,6 +44,13 @@
   function parseGithubRepoLabel(url) {
     const m = String(url || '').trim().match(GITHUB_URL_RE);
     return m ? `${m[1]}/${m[2].replace(/\.git$/i, '')}` : '';
+  }
+
+  function formatImportUrl(repoUrl, branch = '') {
+    const cleanUrl = String(repoUrl || '').trim().replace(/\/+$/, '');
+    const cleanBranch = String(branch || '').trim();
+    if (!cleanBranch || /\/tree\//i.test(cleanUrl)) return cleanUrl;
+    return `${cleanUrl}/tree/${cleanBranch}`;
   }
 
   function setNativeInputValue(input, value) {
@@ -55,11 +74,17 @@
   function findComposerContainer() {
     const editor = sel.findPromptEditor();
     if (!editor) return null;
-    return (
-      editor.closest('input-container, .input-area-container, .text-input-field, form, [class*="input-area"]') ||
-      editor.parentElement?.parentElement ||
-      editor.parentElement
+    const known = editor.closest(
+      'input-area-v2, input-container, .input-area-container, .input-area, [class*="input-area"], form'
     );
+    if (known) return known;
+
+    let cur = editor.parentElement;
+    for (let i = 0; i < 6 && cur && cur !== document.body; i += 1) {
+      if (cur.querySelector('button, [role="button"]')) return cur;
+      cur = cur.parentElement;
+    }
+    return editor.parentElement;
   }
 
   function findAttachedGithubChips(repoLabel = '') {
@@ -114,13 +139,23 @@
   }
 
   function findUploadMenuButton() {
+    const editor = sel.findPromptEditor();
     const composer = findComposerContainer();
-    const roots = composer ? [composer, document] : [document];
 
-    for (const scope of roots) {
-      const buttons = scope.querySelectorAll('button, [role="button"]');
+    // Strategy 1: Known upload button selectors & multilingual labels inside the composer
+    if (composer) {
+      const explicit = composer.querySelector(
+        'uploader button, [class*="upload"] button, [data-test-id*="upload"] button, button[data-test-id*="upload"], button.upload-card-button'
+      );
+      if (explicit && !sel.isOwnedByExtension(explicit) && isVisible(explicit)) {
+        return explicit;
+      }
+
+      const buttons = Array.from(composer.querySelectorAll('button, [role="button"]')).filter(
+        (btn) => !sel.isOwnedByExtension(btn) && isVisible(btn)
+      );
+
       for (const btn of buttons) {
-        if (sel.isOwnedByExtension(btn) || !isVisible(btn)) continue;
         const label = normalizeText(
           `${btn.getAttribute('aria-label') || ''} ${btn.getAttribute('mattooltip') || ''} ${btn.getAttribute('data-test-id') || ''}`
         );
@@ -129,15 +164,44 @@
         }
         const icon = btn.querySelector('mat-icon');
         const iconName = sel.getMatIconName(icon);
-        if (scope === composer && (iconName === 'add' || iconName === 'add_circle' || iconName === 'attach_file')) {
+        if (iconName === 'add' || iconName === 'add_circle' || iconName === 'add_2' || iconName === 'attach_file') {
           return btn;
         }
       }
+
+      // Strategy 2: Geometric fallback — the "+" button sitting directly to the left of the prompt editor
+      if (editor) {
+        const edRect = editor.getBoundingClientRect();
+        let bestLeftBtn = null;
+        let bestDist = Infinity;
+        for (const btn of buttons) {
+          const r = btn.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0 || r.width > 64) continue;
+          const isToTheLeft = r.right <= edRect.left + 28;
+          const isSameBand = Math.abs(r.top + r.height / 2 - (edRect.top + edRect.height / 2)) < 90;
+          if (isToTheLeft && isSameBand) {
+            const dist = Math.abs(edRect.left - r.right);
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestLeftBtn = btn;
+            }
+          }
+        }
+        if (bestLeftBtn) return bestLeftBtn;
+      }
+    }
+
+    // Strategy 3: Global fallback for uploader component outside detected composer wrapper
+    const globalBtn = document.querySelector(
+      'uploader button, [data-test-id="upload-file-button"], button[aria-label*="upload" i], button[aria-label*="importer" i], button[aria-label*="ajouter des fichiers" i]'
+    );
+    if (globalBtn && !sel.isOwnedByExtension(globalBtn) && isVisible(globalBtn)) {
+      return globalBtn;
     }
     return null;
   }
 
-  function findImportCodeMenuItem() {
+  function findMenuItemByKeywords(keywords) {
     const menus = sel.getOpenOverlayMenus();
     for (const menu of menus) {
       const items = menu.querySelectorAll('button, [role="menuitem"], [role="option"], a, li');
@@ -146,7 +210,7 @@
         const text = normalizeText(
           `${item.textContent || ''} ${item.getAttribute('aria-label') || ''} ${item.getAttribute('data-test-id') || ''}`
         );
-        if (IMPORT_CODE_KEYWORDS.some((kw) => text.includes(kw))) {
+        if (keywords.some((kw) => text.includes(kw))) {
           return item;
         }
       }
@@ -211,12 +275,36 @@
 
       robustClick(uploadBtn);
 
-      const importItem = await waitFor(() => findImportCodeMenuItem(), {
-        timeoutMs: 2200,
-        intervalMs: 45,
-      });
+      // Wait for either "Import code" directly OR "More imports / Plus d'importations" submenu trigger
+      const firstHit = await waitFor(
+        () => {
+          const direct = findMenuItemByKeywords(IMPORT_CODE_KEYWORDS);
+          if (direct) return { kind: 'direct', el: direct };
+          const more = findMenuItemByKeywords(MORE_IMPORTS_KEYWORDS);
+          if (more) return { kind: 'more', el: more };
+          return null;
+        },
+        { timeoutMs: 2200, intervalMs: 45 }
+      );
+
+      if (!firstHit) {
+        return { ok: false, error: 'Could not find "Import code" in Gemini\'s upload menu.' };
+      }
+
+      let importItem = firstHit.kind === 'direct' ? firstHit.el : null;
+
+      if (!importItem && firstHit.kind === 'more') {
+        simulateHover([firstHit.el]);
+        await sleep(80);
+        robustClick(firstHit.el);
+        importItem = await waitFor(() => findMenuItemByKeywords(IMPORT_CODE_KEYWORDS), {
+          timeoutMs: 2200,
+          intervalMs: 45,
+        });
+      }
+
       if (!importItem) {
-        return { ok: false, error: 'Could not find "Import code / GitHub" in Gemini\'s upload menu.' };
+        return { ok: false, error: 'Could not find "Import code" inside "More imports" submenu.' };
       }
 
       robustClick(importItem);
@@ -229,9 +317,11 @@
         return { ok: false, error: 'Gemini\'s GitHub import dialog did not open.' };
       }
 
-      setNativeInputValue(dlgParts.urlInput, repoUrl);
       if (branch && dlgParts.branchInput) {
+        setNativeInputValue(dlgParts.urlInput, repoUrl);
         setNativeInputValue(dlgParts.branchInput, branch);
+      } else {
+        setNativeInputValue(dlgParts.urlInput, formatImportUrl(repoUrl, branch));
       }
 
       await waitFor(() => !dlgParts.submitBtn.disabled, { timeoutMs: 1200, intervalMs: 40 });
