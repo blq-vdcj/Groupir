@@ -14,7 +14,7 @@
 
     const listEl = el('div', { className: 'rgi-move-list rgi-scroll-list' });
 
-    for (const { folder, depth } of store.getFlattenedTree()) {
+    for (const { folder, depth } of store.getFlattenedTree(null, 0, [], ctrl.settings.folderSortMode || 'manual')) {
       const totalCount = store.getRecursiveItemCount(folder.id);
       listEl.appendChild(
         el(

@@ -37,9 +37,11 @@
 
     clearVisuals() {
       document.documentElement.classList.remove('rgi-dragging-chat');
-      document.querySelectorAll('.rgi-drop-target-hover').forEach((node) => {
-        node.classList.remove('rgi-drop-target-hover');
-      });
+      document
+        .querySelectorAll('.rgi-drop-target-hover, .rgi-drop-before, .rgi-drop-after')
+        .forEach((node) => {
+          node.classList.remove('rgi-drop-target-hover', 'rgi-drop-before', 'rgi-drop-after');
+        });
     }
 
     // Allows dropping a subfolder onto the "Folders" header to promote it to top-level
@@ -71,11 +73,41 @@
       });
     }
 
-    // Allows dropping both conversations and other folders directly onto a folder row
+    // Allows dropping conversations onto a folder, or folders before/after (reorder) or inside (nest)
     attachFolderRowDropTarget(rowEl, folder, inSelectionMode) {
+      const resolveFolderDropZone = (event) => {
+        const rect = rowEl.getBoundingClientRect();
+        if (!rect.height) return 'inside';
+        const relY = (event.clientY - rect.top) / rect.height;
+        const canReorder = this.store.canReorderFolderRelativeTo(this.activeDrag.folderId, folder.id);
+        const canNest = this.store.canMoveFolderUnder(this.activeDrag.folderId, folder.id);
+        if (canReorder && relY < 0.28) return 'before';
+        if (canReorder && relY > 0.72) return 'after';
+        if (canNest) return 'inside';
+        if (canReorder) return relY < 0.5 ? 'before' : 'after';
+        return null;
+      };
+
+      const clearRowClasses = () => {
+        rowEl.classList.remove('rgi-drop-target-hover', 'rgi-drop-before', 'rgi-drop-after');
+      };
+
       rowEl.addEventListener('dragover', (e) => {
         if (!this.activeDrag || inSelectionMode) return;
-        if (this.activeDrag.kind === 'folder' && !this.store.canMoveFolderUnder(this.activeDrag.folderId, folder.id)) {
+        if (this.activeDrag.kind === 'folder') {
+          const zone = resolveFolderDropZone(e);
+          if (!zone) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          clearRowClasses();
+          rowEl.classList.add(
+            zone === 'before'
+              ? 'rgi-drop-before'
+              : zone === 'after'
+                ? 'rgi-drop-after'
+                : 'rgi-drop-target-hover'
+          );
           return;
         }
         e.preventDefault();
@@ -85,20 +117,23 @@
       });
       rowEl.addEventListener('dragleave', (e) => {
         if (!rowEl.contains(e.relatedTarget)) {
-          rowEl.classList.remove('rgi-drop-target-hover');
+          clearRowClasses();
         }
       });
       rowEl.addEventListener('drop', (e) => {
         if (!e.isTrusted || !this.activeDrag || inSelectionMode) return;
         e.preventDefault();
         e.stopPropagation();
-        rowEl.classList.remove('rgi-drop-target-hover');
         const dragged = this.activeDrag;
+        const zone = dragged.kind === 'folder' ? resolveFolderDropZone(e) : 'inside';
+        clearRowClasses();
         this.activeDrag = null;
         this.clearVisuals();
 
         if (dragged.kind === 'folder') {
-          if (this.store.canMoveFolderUnder(dragged.folderId, folder.id)) {
+          if (zone === 'before' || zone === 'after') {
+            this.ctrl.reorderFolder(dragged.folderId, folder.id, zone);
+          } else if (zone === 'inside' && this.store.canMoveFolderUnder(dragged.folderId, folder.id)) {
             this.ctrl.moveFolderToParent(dragged.folderId, folder.id);
           }
           return;

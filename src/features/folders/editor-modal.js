@@ -4,9 +4,14 @@
   const root = (globalThis.Groupir = globalThis.Groupir || {});
   const { el, svgIcon, showToast, createModalDialog, buildModalHeader } = root.dom;
   const { UI: UI_ICONS, FOLDER_COLORS } = root.icons;
-  const { MAX_DEPTH, buildFolderBadge, buildColorPicker, buildIconStudio } = root.folders;
+  const {
+    MAX_DEPTH,
+    buildFolderBadge,
+    buildColorPicker,
+    buildIconStudio,
+    buildEditorInstructionsField,
+  } = root.folders;
 
-  // Builds the Create / Edit Folder modal dialog using shared Material 3 modal primitives
   function buildFolderEditorModal(ctrl, { folder = null, defaultParentId = null, onSaved = null } = {}) {
     const store = ctrl.store;
     const isEdit = Boolean(folder);
@@ -74,7 +79,6 @@
       },
     });
 
-    // Parent folder selector
     const parentSelect = el('select', { className: 'rgi-field-input rgi-field-select' });
     const rootOpt = el('option', { text: 'Top-level folder' });
     rootOpt.value = '';
@@ -91,141 +95,21 @@
     }
     parentSelect.value = selectedParentId || '';
 
-    const instHint = el('span', { className: 'rgi-field-hint' });
-    const updateInstHint = () => {
-      if (selectedParentId) {
-        const inherited = store.getEffectiveInstructions(selectedParentId);
-        if (inherited.sourceFolder) {
-          instHint.textContent = `Stored locally. Leave blank to inherit instructions from "${inherited.sourceFolder.name}".`;
-          return;
-        }
-      }
-      instHint.textContent =
-        'Stored locally. Pre-fills your prompt when clicking + on this folder (subfolders inherit automatically).';
-    };
+    const instructionsField = buildEditorInstructionsField({
+      store,
+      folder,
+      nameInput,
+      getSelectedParentId: () => selectedParentId,
+      refreshPreview,
+    });
 
     parentSelect.addEventListener('change', () => {
       selectedParentId = parentSelect.value || null;
       refreshPreview();
-      updateInstHint();
+      instructionsField.updateHint();
     });
-
-    const instructionsArea = el('textarea', {
-      className: 'rgi-field-textarea',
-      attrs: {
-        rows: '3',
-        maxlength: '4000',
-        placeholder: 'Optional: context or prompt instructions to pre-fill when starting a new chat…',
-      },
-    });
-    instructionsArea.value = folder ? folder.instructions || '' : '';
-
-    const handoffApi = root.handoff;
-    const mdFileInput = el('input', {
-      attrs: {
-        type: 'file',
-        accept: '.md,.markdown,.txt,text/markdown,text/plain',
-        hidden: true,
-        'aria-label': 'Import Antigravity Rule or Skill Markdown file',
-      },
-    });
-
-    const getExportMeta = () => {
-      const folderName = nameInput.value.trim() || (folder ? folder.name : 'Folder');
-      const parentPath = selectedParentId ? store.getFolderPathLabel(selectedParentId) : '';
-      return {
-        folderName,
-        folderPath: parentPath ? `${parentPath} / ${folderName}` : folderName,
-        instructions: instructionsArea.value.trim(),
-      };
-    };
-
-    const exportRuleBtn = el(
-      'button',
-      {
-        className: 'rgi-md-chip-btn',
-        attrs: { type: 'button', title: 'Export instructions as an Antigravity Rule (.md)' },
-        events: {
-          click: () => {
-            if (!handoffApi) return;
-            const meta = getExportMeta();
-            if (!meta.instructions) return;
-            const filename = `${handoffApi.slugify(meta.folderName, 'groupir-rule')}.md`;
-            handoffApi.downloadTextFile(filename, handoffApi.buildRuleMarkdown(meta));
-            showToast(`Exported Antigravity Rule (${filename}).`, 'success');
-          },
-        },
-      },
-      [svgIcon(UI_ICONS.download, 12), el('span', { text: 'Rule .md' })]
-    );
-
-    const exportSkillBtn = el(
-      'button',
-      {
-        className: 'rgi-md-chip-btn',
-        attrs: { type: 'button', title: 'Export instructions as an Antigravity Skill (SKILL.md)' },
-        events: {
-          click: () => {
-            if (!handoffApi) return;
-            const meta = getExportMeta();
-            if (!meta.instructions) return;
-            handoffApi.downloadTextFile('SKILL.md', handoffApi.buildSkillMarkdown(meta));
-            showToast('Exported Antigravity Skill (SKILL.md).', 'success');
-          },
-        },
-      },
-      [svgIcon(UI_ICONS.download, 12), el('span', { text: 'Skill .md' })]
-    );
-
-    const importMdBtn = el(
-      'button',
-      {
-        className: 'rgi-md-chip-btn',
-        attrs: { type: 'button', title: 'Import an Antigravity Rule or SKILL.md into instructions' },
-        events: { click: () => mdFileInput.click() },
-      },
-      [svgIcon(UI_ICONS.upload, 12), el('span', { text: 'Import .md' })]
-    );
-
-    const syncMdExportState = () => {
-      const hasText = Boolean(instructionsArea.value.trim());
-      exportRuleBtn.disabled = !hasText;
-      exportSkillBtn.disabled = !hasText;
-    };
-
-    mdFileInput.addEventListener('change', async () => {
-      const file = mdFileInput.files && mdFileInput.files[0];
-      mdFileInput.value = '';
-      if (!file || !handoffApi) return;
-      try {
-        const text = await file.text();
-        const parsed = handoffApi.parseMarkdownInstructionFile(text);
-        if (!parsed.ok) {
-          showToast(parsed.error, 'error');
-          return;
-        }
-        instructionsArea.value = parsed.body;
-        if (!nameInput.value.trim() && parsed.name) {
-          nameInput.value = parsed.name.slice(0, 60);
-          refreshPreview();
-        }
-        syncMdExportState();
-        showToast(
-          parsed.truncated
-            ? 'Imported Markdown instructions (trimmed to 4,000 chars).'
-            : `Imported instructions from "${file.name}".`,
-          'success'
-        );
-      } catch {
-        showToast('Could not read the selected Markdown file.', 'error');
-      }
-    });
-
-    instructionsArea.addEventListener('input', syncMdExportState);
-    syncMdExportState();
 
     refreshPreview();
-    updateInstHint();
 
     const errorMsg = el('div', { className: 'rgi-field-error' });
 
@@ -242,7 +126,7 @@
         icon: selectedIcon,
         badgeStyle: selectedBadgeStyle,
         color: selectedColor,
-        instructions: instructionsArea.value.trim(),
+        instructions: instructionsField.instructionsArea.value.trim(),
         parentId: parentSelect.value || null,
       });
 
@@ -286,26 +170,46 @@
           iconStudioEl,
         ]),
         store.state.folders.length > 0
-          ? el('label', { className: 'rgi-field' }, [
-              el('span', { className: 'rgi-field-label', text: 'Location' }),
+          ? el('div', { className: 'rgi-field' }, [
+              el('div', { className: 'rgi-field-label-row' }, [
+                el('span', { className: 'rgi-field-label', text: 'Location & order' }),
+                isEdit
+                  ? el('div', { className: 'rgi-md-chip-group' }, [
+                      el(
+                        'button',
+                        {
+                          className: 'rgi-md-chip-btn',
+                          attrs: { type: 'button', title: 'Move folder up in list' },
+                          events: {
+                            click: async () => {
+                              const moved = await ctrl.moveFolderStep(folder.id, -1);
+                              if (moved) showToast(`Moved "${folder.name}" up.`, 'info', 1800);
+                            },
+                          },
+                        },
+                        [svgIcon(UI_ICONS.arrowUp, 12), el('span', { text: 'Up' })]
+                      ),
+                      el(
+                        'button',
+                        {
+                          className: 'rgi-md-chip-btn',
+                          attrs: { type: 'button', title: 'Move folder down in list' },
+                          events: {
+                            click: async () => {
+                              const moved = await ctrl.moveFolderStep(folder.id, 1);
+                              if (moved) showToast(`Moved "${folder.name}" down.`, 'info', 1800);
+                            },
+                          },
+                        },
+                        [svgIcon(UI_ICONS.arrowDown, 12), el('span', { text: 'Down' })]
+                      ),
+                    ])
+                  : null,
+              ]),
               parentSelect,
             ])
           : null,
-        el('div', { className: 'rgi-field' }, [
-          el('div', { className: 'rgi-field-label-row' }, [
-            el('span', { className: 'rgi-field-label', text: 'Local default instructions (optional)' }),
-            handoffApi
-              ? el('div', { className: 'rgi-md-chip-group' }, [
-                  importMdBtn,
-                  exportRuleBtn,
-                  exportSkillBtn,
-                  mdFileInput,
-                ])
-              : null,
-          ]),
-          instructionsArea,
-          instHint,
-        ]),
+        instructionsField.fieldEl,
         errorMsg,
       ]
     );

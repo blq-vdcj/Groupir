@@ -16,7 +16,7 @@
         <h1>Groupir</h1>
         <p class="subtitle">Quality of Life · Gemini</p>
       </div>
-      <span class="version-badge" id="version-badge">v0.7.0</span>
+      <span class="version-badge" id="version-badge">v0.7.1</span>
     </header>
 
     <section class="status-card" id="status-card">
@@ -63,6 +63,30 @@
           <span class="setting-hint">Keep Recent uncluttered once organized</span>
         </span>
         <input type="checkbox" id="opt-hide-foldered" class="switch">
+      </label>
+
+      <label class="setting-row setting-row-select" id="row-folder-sort">
+        <span class="setting-copy">
+          <span class="setting-title">Folder order</span>
+          <span class="setting-hint">Manual drag/arrows or alphabetical</span>
+        </span>
+        <select id="opt-folder-sort" class="select-input">
+          <option value="manual">Manual</option>
+          <option value="alpha-asc">A → Z</option>
+          <option value="alpha-desc">Z → A</option>
+        </select>
+      </label>
+
+      <label class="setting-row setting-row-select" id="row-sidebar-layout">
+        <span class="setting-copy">
+          <span class="setting-title">Sidebar layout</span>
+          <span class="setting-hint">Order of Folders, Trash &amp; Recent</span>
+        </span>
+        <select id="opt-sidebar-layout" class="select-input">
+          <option value="folders-trash-recent">Folders · Trash · Recent</option>
+          <option value="folders-recent-trash">Folders · Recent · Trash</option>
+          <option value="recent-folders-trash">Recent · Folders · Trash</option>
+        </select>
       </label>
     </section>
 
@@ -133,6 +157,7 @@
           <span class="setting-hint">Delay between permanent deletions</span>
         </span>
         <select id="opt-delay" class="select-input">
+          <option value="150">Turbo (150 ms)</option>
           <option value="300">Fast (300 ms)</option>
           <option value="450">Standard (450 ms)</option>
           <option value="800">Safe (800 ms)</option>
@@ -161,9 +186,13 @@
   <script src="../shared/schema.js"></script>
   <script src="../sync/compression.js"></script>
   <script src="../sync/merge.js"></script>
+  <script src="../sync/pack.js"></script>
   <script src="../sync/codec.js"></script>
   <script src="../sync/backup.js"></script>
+  <script src="../sync/storage-io.js"></script>
   <script src="../sync/engine.js"></script>
+  <script src="tab-bridge.js"></script>
+  <script src="settings-panel.js"></script>
   <script src="popup.js"></script>
 </body>
 

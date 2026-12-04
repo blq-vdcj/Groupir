@@ -10,9 +10,18 @@
     manual: null,
   });
 
+  const FOLDER_SORT_MODES = Object.freeze(['manual', 'alpha-asc', 'alpha-desc']);
+  const SIDEBAR_LAYOUTS = Object.freeze([
+    'folders-trash-recent',
+    'folders-recent-trash',
+    'recent-folders-trash',
+  ]);
+
   const DEFAULTS = Object.freeze({
     enableFolders: true,
     hideFolderedFromRecent: true,
+    folderSortMode: 'manual',
+    sidebarLayout: 'folders-trash-recent',
     enableTrash: true,
     trashAutoPurge: '1h',
     excludePinned: true,
@@ -39,6 +48,12 @@
     const merged = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
     merged.enableFolders = Boolean(merged.enableFolders);
     merged.hideFolderedFromRecent = Boolean(merged.hideFolderedFromRecent);
+    merged.folderSortMode = FOLDER_SORT_MODES.includes(merged.folderSortMode)
+      ? merged.folderSortMode
+      : DEFAULTS.folderSortMode;
+    merged.sidebarLayout = SIDEBAR_LAYOUTS.includes(merged.sidebarLayout)
+      ? merged.sidebarLayout
+      : DEFAULTS.sidebarLayout;
     merged.enableTrash = Boolean(merged.enableTrash);
     merged.trashAutoPurge = Object.prototype.hasOwnProperty.call(
       TRASH_PURGE_POLICIES,
@@ -52,7 +67,7 @@
     merged.debugLogs = Boolean(merged.debugLogs);
     const delay = Number(merged.deleteDelayMs);
     merged.deleteDelayMs = Number.isFinite(delay)
-      ? Math.min(3000, Math.max(150, Math.round(delay)))
+      ? Math.min(3000, Math.max(100, Math.round(delay)))
       : DEFAULTS.deleteDelayMs;
     return merged;
   }
@@ -118,6 +133,8 @@
   root.settings = {
     DEFAULTS,
     TRASH_PURGE_POLICIES,
+    FOLDER_SORT_MODES,
+    SIDEBAR_LAYOUTS,
     STORAGE_KEY,
     SETTINGS_META_KEY,
     sanitize,

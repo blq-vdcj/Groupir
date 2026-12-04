@@ -4,8 +4,7 @@
   const root = (globalThis.Groupir = globalThis.Groupir || {});
   const { el, svgIcon, showToast, createModalDialog, buildModalHeader } = root.dom;
   const UI_ICONS = root.icons.UI;
-  const sel = root.selectors;
-  const { formatRemaining } = root.trash;
+  const { buildTrashEmptyState, buildTrashItemList, buildTrashUnloadedHint } = root.trash;
 
   class TrashModal {
     constructor(controller) {
@@ -96,12 +95,12 @@
       }
 
       if (total === 0) {
-        dialog.appendChild(this._buildEmptyState(policy));
+        dialog.appendChild(buildTrashEmptyState(ctrl, policy));
       } else {
-        const { listEl, hasUnloaded } = this._buildItemList(st, policy);
+        const { listEl, hasUnloaded } = buildTrashItemList(ctrl, st, policy);
         dialog.appendChild(listEl);
         if (hasUnloaded) {
-          dialog.appendChild(this._buildUnloadedHint());
+          dialog.appendChild(buildTrashUnloadedHint(() => this.render()));
         }
       }
 
@@ -114,10 +113,7 @@
         'select',
         {
           className: 'rgi-trash-policy-select',
-          attrs: {
-            'aria-label': 'Auto-purge schedule',
-            disabled: ctrl.isPurging,
-          },
+          attrs: { 'aria-label': 'Auto-purge schedule', disabled: ctrl.isPurging },
           events: {
             change: async (e) => {
               const nextPolicy = e.target.value;
@@ -147,6 +143,36 @@
         },
         closeDisabled: ctrl.isPurging,
       });
+    }
+
+    updateProgressUI() {
+      if (!this.modalEl || !this.ctrl.isPurging) return;
+      const box = this.modalEl.querySelector('.rgi-trash-progress-box');
+      if (!box) {
+        this.render();
+        return;
+      }
+      const ctrl = this.ctrl;
+      const { completed, total, failed, etaMs } = ctrl.purgeProgress;
+      const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+      const label = box.querySelector('.rgi-tb-progress-label');
+      const stats = box.querySelector('.rgi-tb-progress-stats');
+      const fill = box.querySelector('.rgi-progress-fill');
+      const stopBtn = box.querySelector('.rgi-btn-stop');
+
+      const etaStr =
+        etaMs && etaMs > 0 && !ctrl.abortPurge
+          ? ` · ~${Math.max(1, Math.ceil(etaMs / 1000))}s`
+          : '';
+      if (label) {
+        label.textContent = ctrl.abortPurge ? 'Stopping purge…' : 'Permanently deleting conversations…';
+      }
+      if (stats) {
+        stats.textContent =
+          failed > 0 ? `${completed}/${total} (${failed} err)${etaStr}` : `${completed}/${total}${etaStr}`;
+      }
+      if (fill) fill.style.width = `${pct}%`;
+      if (stopBtn) stopBtn.disabled = ctrl.abortPurge;
     }
 
     _buildProgressBox() {
@@ -182,156 +208,6 @@
           },
           [svgIcon(UI_ICONS.stop, 14), el('span', { text: ctrl.abortPurge ? 'Stopping…' : 'Stop' })]
         ),
-      ]);
-    }
-
-    _buildEmptyState(policy) {
-      return el('div', { className: 'rgi-panel rgi-trash-empty' }, [
-        svgIcon(UI_ICONS.trashOutline, 32),
-        el('p', { className: 'rgi-trash-empty-title', text: 'Trash is empty' }),
-        el('p', {
-          className: 'rgi-trash-empty-sub',
-          text:
-            policy === 'manual'
-              ? 'Deleted folders and conversations will wait here until you purge them manually.'
-              : `Deleted folders and conversations wait here for ${this.ctrl.getPolicyLabel(policy)} before permanent auto-purge.`,
-        }),
-      ]);
-    }
-
-    _buildItemList(st, policy) {
-      const listEl = el('div', { className: 'rgi-trash-list rgi-scroll-list' });
-      const foldersApi = root.features?.folders;
-      const combined = [
-        ...st.folders.map((f) => ({ kind: 'folder', trashedAt: f.trashedAt, data: f })),
-        ...st.conversations.map((c) => ({ kind: 'conv', trashedAt: c.trashedAt, data: c })),
-      ].sort((a, b) => (b.trashedAt || 0) - (a.trashedAt || 0));
-
-      let hasUnloaded = false;
-
-      for (const entry of combined) {
-        const remaining = formatRemaining(entry.trashedAt, policy);
-        if (entry.kind === 'folder') {
-          listEl.appendChild(this._buildFolderRow(entry.data, remaining, foldersApi));
-        } else {
-          const isLoaded = Boolean(
-            sel.findConversationById(entry.data.id, { includeHiddenByFolders: true, includeTrashed: true })
-          );
-          if (!isLoaded) hasUnloaded = true;
-          listEl.appendChild(this._buildConversationRow(entry.data, remaining, isLoaded));
-        }
-      }
-
-      return { listEl, hasUnloaded };
-    }
-
-    _buildFolderRow(f, remaining, foldersApi) {
-      const badge = foldersApi?.buildFolderBadge
-        ? foldersApi.buildFolderBadge(f, f.parentId ? 1 : 0, 'sm')
-        : el('span', {
-            className: 'rgi-folder-badge',
-            text: f.name[0]?.toUpperCase() || 'F',
-            style: { backgroundColor: f.color },
-          });
-
-      return el('div', { className: 'rgi-trash-item' }, [
-        badge,
-        el('div', { className: 'rgi-trash-item-copy' }, [
-          el('div', { className: 'rgi-trash-item-title', text: f.name, attrs: { title: f.name } }),
-          el('div', { className: 'rgi-trash-item-meta', text: `Folder · ${remaining}` }),
-        ]),
-        el('div', { className: 'rgi-trash-item-actions' }, [
-          el(
-            'button',
-            {
-              className: 'rgi-icon-btn',
-              attrs: { type: 'button', title: 'Restore folder', 'aria-label': `Restore ${f.name}` },
-              events: { click: () => this.ctrl.restoreFolder(f.id) },
-            },
-            [svgIcon(UI_ICONS.restore, 16)]
-          ),
-          el(
-            'button',
-            {
-              className: 'rgi-icon-btn rgi-trash-del-btn',
-              attrs: { type: 'button', title: 'Delete permanently', 'aria-label': `Delete ${f.name} permanently` },
-              events: { click: () => this.ctrl.purgeItems({ folderIds: [f.id] }) },
-            },
-            [svgIcon(UI_ICONS.trash, 15)]
-          ),
-        ]),
-      ]);
-    }
-
-    _buildConversationRow(c, remaining, isLoaded) {
-      const metaBits = [];
-      if (c.originalFolderName) metaBits.push(`From ${c.originalFolderName}`);
-      metaBits.push(remaining);
-      if (!isLoaded) metaBits.push('Not loaded in sidebar');
-
-      return el('div', { className: 'rgi-trash-item' }, [
-        el('span', { className: 'rgi-trash-chat-icon', attrs: { 'aria-hidden': 'true' } }, [
-          svgIcon(UI_ICONS.chat, 15),
-        ]),
-        el('div', { className: 'rgi-trash-item-copy' }, [
-          el('div', { className: 'rgi-trash-item-title', text: c.title, attrs: { title: c.title } }),
-          el('div', { className: 'rgi-trash-item-meta', text: metaBits.join(' · ') }),
-        ]),
-        el('div', { className: 'rgi-trash-item-actions' }, [
-          el(
-            'button',
-            {
-              className: 'rgi-icon-btn',
-              attrs: { type: 'button', title: 'Restore conversation', 'aria-label': `Restore ${c.title}` },
-              events: { click: () => this.ctrl.restoreConversation(c.key) },
-            },
-            [svgIcon(UI_ICONS.restore, 16)]
-          ),
-          isLoaded
-            ? el(
-                'button',
-                {
-                  className: 'rgi-icon-btn rgi-trash-del-btn',
-                  attrs: {
-                    type: 'button',
-                    title: 'Delete permanently from Gemini',
-                    'aria-label': `Delete ${c.title} permanently`,
-                  },
-                  events: { click: () => this.ctrl.purgeItems({ convKeys: [c.key] }) },
-                },
-                [svgIcon(UI_ICONS.trash, 15)]
-              )
-            : el(
-                'button',
-                {
-                  className: 'rgi-icon-btn',
-                  attrs: {
-                    type: 'button',
-                    title: 'Remove entry from Trash list (not loaded in sidebar)',
-                    'aria-label': `Remove ${c.title} from Trash`,
-                  },
-                  events: { click: () => this.ctrl.removeConversationEntryOnly(c.key) },
-                },
-                [svgIcon(UI_ICONS.close, 15)]
-              ),
-        ]),
-      ]);
-    }
-
-    _buildUnloadedHint() {
-      return el('div', { className: 'rgi-trash-unloaded-hint' }, [
-        el('span', { text: 'Some older conversations are not loaded in the sidebar yet.' }),
-        el('button', {
-          className: 'rgi-link-btn',
-          text: 'Load more',
-          attrs: { type: 'button' },
-          events: {
-            click: async () => {
-              await root.features?.bulkDelete?.loadMoreRecent?.();
-              this.render();
-            },
-          },
-        }),
       ]);
     }
 

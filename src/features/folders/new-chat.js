@@ -2,12 +2,10 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { el, svgIcon, waitFor, sleep, canonicalKey, showToast } = root.dom;
-  const UI_ICONS = root.icons.UI;
+  const { waitFor, sleep, canonicalKey, showToast } = root.dom;
   const sel = root.selectors;
-  const { buildFolderBadge } = root.folders;
+  const { buildPendingChatPill } = root.folders;
 
-  // Stored in isolated extension storage (never exposed to gemini.google.com page scripts)
   const PENDING_STORAGE_KEY = root.schema.STORAGE_KEYS.PENDING_CHAT;
   const LEGACY_SESSION_KEY = 'rgi_pending_folder_v1';
   const PENDING_MAX_AGE_MS = 30 * 60 * 1000;
@@ -34,7 +32,6 @@
     async init() {
       document.addEventListener('click', this._onClickExistingRecent, true);
 
-      // Scrub any legacy key from page-shared sessionStorage
       try {
         sessionStorage.removeItem(LEGACY_SESSION_KEY);
       } catch {
@@ -103,7 +100,7 @@
           await api.storage.local.remove(PENDING_STORAGE_KEY);
         }
       } catch {
-        // Ignore storage write errors in restricted contexts
+        // Ignore storage write errors
       }
     }
 
@@ -255,54 +252,10 @@
       }
 
       this.removePill();
-
-      const effective = this.store.getEffectiveInstructions(folder.id);
-      const depth = this.store.getFolderDepth(folder.id);
-      this.pillEl = el(
-        'div',
-        {
-          className: 'rgi-pending-pill',
-          attrs: { role: 'status', 'aria-live': 'polite' },
-          dataset: { rgiOwned: 'true' },
-        },
-        [
-          buildFolderBadge(folder, depth, 'sm'),
-          el('span', {
-            className: 'rgi-pending-pill-text',
-            text: `New chat → ${this.store.getFolderPathLabel(folder.id)}`,
-          }),
-          effective.text
-            ? el(
-                'button',
-                {
-                  className: 'rgi-pending-pill-btn',
-                  attrs: {
-                    type: 'button',
-                    title: 'Insert local default instructions into the prompt',
-                  },
-                  events: {
-                    click: () => this.applyInstructionsWhenReady(folder.id, true),
-                  },
-                },
-                [svgIcon(UI_ICONS.note, 13), el('span', { text: 'Insert instructions' })]
-              )
-            : null,
-          el(
-            'button',
-            {
-              className: 'rgi-icon-btn rgi-pending-pill-close',
-              attrs: {
-                type: 'button',
-                title: 'Cancel auto-filing for this chat',
-                'aria-label': 'Cancel new chat in folder',
-              },
-              events: { click: () => this.cancel() },
-            },
-            [svgIcon(UI_ICONS.close, 14)]
-          ),
-        ]
-      );
-
+      this.pillEl = buildPendingChatPill(this.store, folder, {
+        onInsertInstructions: () => this.applyInstructionsWhenReady(folder.id, true),
+        onCancel: () => this.cancel(),
+      });
       document.body.appendChild(this.pillEl);
     }
 

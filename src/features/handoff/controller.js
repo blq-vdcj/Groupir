@@ -2,21 +2,30 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { showToast, syncTheme, log } = root.dom;
+  const { hasExternalMutations, showToast, syncTheme, log } = root.dom;
   const sel = root.selectors;
-  const { CONSOLIDATE_PROMPT, buildHandoffModal } = root.handoff;
+  const { CONSOLIDATE_PROMPT, buildHandoffModal, HandoffQuickTriggers } = root.handoff;
 
   class HandoffFeature {
     constructor() {
       this.mounted = false;
       this.modalEl = null;
+      this.triggers = new HandoffQuickTriggers(this);
+      this.observer = null;
+      this.syncTimer = null;
       this._onKeyDown = this._onKeyDown.bind(this);
+      this._onMutations = this._onMutations.bind(this);
     }
 
     init() {
       if (this.mounted) return;
       this.mounted = true;
       document.addEventListener('keydown', this._onKeyDown, true);
+      this.observer = new MutationObserver(this._onMutations);
+      if (document.body) {
+        this.observer.observe(document.body, { childList: true, subtree: true });
+      }
+      this.syncUI();
       log('debug', 'HandoffFeature initialized');
     }
 
@@ -29,6 +38,32 @@
         this.modalEl.remove();
       }
       this.modalEl = null;
+      this.triggers.syncFabVisibility();
+    }
+
+    onRouteChange() {
+      this.scheduleSync();
+    }
+
+    scheduleSync() {
+      if (!this.mounted || this.syncTimer) return;
+      this.syncTimer = setTimeout(() => {
+        this.syncTimer = null;
+        this.syncUI();
+      }, 180);
+    }
+
+    _onMutations(mutations) {
+      if (root.isBulkOperationActive) return;
+      if (hasExternalMutations(mutations, sel.isOwnedByExtension)) {
+        this.scheduleSync();
+      }
+    }
+
+    syncUI() {
+      if (!sel.isGeminiAppPage()) return;
+      syncTheme();
+      this.triggers.syncAll();
     }
 
     _onKeyDown(event) {
@@ -92,6 +127,7 @@
       });
       this.modalEl = backdrop;
       document.body.appendChild(backdrop);
+      this.triggers.syncFabVisibility();
       focusInitial();
     }
 

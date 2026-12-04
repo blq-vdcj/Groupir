@@ -38,6 +38,9 @@
       folders.updateSettings(currentSettings);
     }
     bulkDelete.updateSettings(currentSettings);
+    if (handoff) {
+      handoff.scheduleSync();
+    }
     if (!wasSyncEnabled && currentSettings.enableSync && syncEngine) {
       syncEngine.syncNow();
     }
@@ -52,6 +55,7 @@
       if (trash) trash.scheduleSync();
       if (folders) folders.onRouteChange();
       bulkDelete.scheduleSync();
+      if (handoff) handoff.onRouteChange();
     }
   }
 

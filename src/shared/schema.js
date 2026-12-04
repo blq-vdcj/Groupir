@@ -90,12 +90,14 @@
 
     const seen = new Set();
     if (Array.isArray(raw.folders)) {
+      let orderIdx = 0;
       for (const f of raw.folders) {
         if (!f || typeof f !== 'object' || !f.id || !f.name) continue;
         const id = String(f.id);
         if (!isSafeKey(id) || seen.has(id)) continue;
         seen.add(id);
         const createdAt = Number(f.createdAt) || Date.now();
+        const rawOrder = Number(f.sortOrder);
         base.folders.push({
           id,
           parentId: f.parentId && isSafeKey(String(f.parentId)) ? String(f.parentId) : null,
@@ -105,9 +107,11 @@
           color: sanitizeHexColor(f.color, FOLDER_COLORS[0].hex),
           instructions: typeof f.instructions === 'string' ? f.instructions.slice(0, 4000) : '',
           collapsed: Boolean(f.collapsed),
+          sortOrder: Number.isFinite(rawOrder) ? rawOrder : orderIdx * 10,
           createdAt,
           updatedAt: Number(f.updatedAt) || createdAt,
         });
+        orderIdx += 1;
       }
     }
 

@@ -57,7 +57,12 @@
       }
     }
 
-    merged.folders.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || a.id.localeCompare(b.id));
+    merged.folders.sort(
+      (a, b) =>
+        (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) ||
+        (a.createdAt || 0) - (b.createdAt || 0) ||
+        a.id.localeCompare(b.id)
+    );
     const survivingFolders = enforceFolderHierarchy(merged.folders);
 
     const allItemKeys = new Set([

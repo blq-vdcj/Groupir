@@ -120,9 +120,10 @@
     }
 
     ctrl.isDeleting = true;
+    ctrl.isPaused = false;
     ctrl.abortRequested = false;
     ctrl.selection.pendingDeleteIds = new Set(targets.map((t) => t.id));
-    ctrl.progressState = { completed: 0, total: targets.length, succeeded: 0, failed: 0 };
+    ctrl.progressState = { completed: 0, total: targets.length, succeeded: 0, failed: 0, etaMs: null };
     ctrl.syncUI();
 
     let summary;
@@ -130,23 +131,26 @@
       summary = await deleter.deleteConversations(targets, {
         delayMs: ctrl.settings.deleteDelayMs,
         shouldAbort: () => ctrl.abortRequested,
+        isPaused: () => ctrl.isPaused,
         onProgress: (info) => {
           ctrl.progressState = {
             completed: info.index,
             total: info.total,
             succeeded: info.succeeded,
             failed: info.failed,
+            etaMs: info.etaMs ?? null,
           };
           if (info.status === 'deleted' && info.current) {
             ctrl.selectedIds.delete(info.current.id);
             ctrl.selection.pendingDeleteIds.delete(info.current.id);
           }
-          ctrl.toolbar.render();
+          ctrl.toolbar.updateProgressUI();
         },
       });
     } finally {
       ctrl.selection.pendingDeleteIds.clear();
       ctrl.isDeleting = false;
+      ctrl.isPaused = false;
       ctrl.abortRequested = false;
       document.querySelectorAll('.rgi-row-pending-delete').forEach((node) => {
         node.classList.remove('rgi-row-pending-delete');

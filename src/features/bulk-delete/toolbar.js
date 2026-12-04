@@ -5,105 +5,23 @@
   const { el, svgIcon } = root.dom;
   const UI_ICONS = root.icons.UI;
   const sel = root.selectors;
+  const { BulkDeleteSidebarTrigger, BulkDeleteProgressView } = root.bulkDelete;
 
   class BulkDeleteToolbar {
     constructor(controller) {
       this.ctrl = controller;
-      this.triggerWrap = null;
-      this.triggerBtn = null;
+      this.sidebarTrigger = new BulkDeleteSidebarTrigger(controller);
+      this.progressView = new BulkDeleteProgressView(controller);
       this.toolbarEl = null;
     }
 
-    // ---- Sidebar "Select" Trigger Button ----
-
     ensureSidebarTrigger(sidebar) {
-      const ctrl = this.ctrl;
-      if (!ctrl.settings.showSidebarTrigger || ctrl.selectionMode) {
-        this.removeSidebarTrigger();
-        return;
-      }
-
-      const recentHeader = sel.findRecentHeader(sidebar);
-      const listContainer = sel.findConversationsListContainer(sidebar);
-      if (!recentHeader && !listContainer) return;
-
-      if (!this.triggerBtn) {
-        this.triggerBtn = el(
-          'button',
-          {
-            className: 'rgi-trigger-btn',
-            attrs: {
-              type: 'button',
-              title: 'Groupir — Multi-select Recent conversations (Alt+Shift+S)',
-              'aria-pressed': 'false',
-            },
-            dataset: { rgiOwned: 'true' },
-            events: {
-              click: (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                ctrl.toggleSelectionMode();
-              },
-            },
-          },
-          [
-            svgIcon(UI_ICONS.checklist, 15),
-            el('span', { className: 'rgi-trigger-label', text: 'Select' }),
-          ]
-        );
-      }
-
-      this.triggerBtn.setAttribute('aria-pressed', String(ctrl.selectionMode));
-      this.triggerBtn.classList.toggle('rgi-active', ctrl.selectionMode);
-      this.triggerBtn.disabled = ctrl.isDeleting;
-
-      if (this.triggerBtn.isConnected && sidebar.contains(this.triggerBtn)) return;
-
-      // Strategy A: Inline on the right side of the Recent header container
-      if (recentHeader && recentHeader.parentElement) {
-        const headerParent = recentHeader.parentElement;
-        const parentHasConvs = Boolean(
-          headerParent.querySelector('[data-test-id="conversation"], .conversation-items-container')
-        );
-        const nonOwnedChildren = Array.from(headerParent.children).filter(
-          (child) => !sel.isOwnedByExtension(child)
-        );
-
-        if (!parentHasConvs && nonOwnedChildren.length <= 2) {
-          headerParent.classList.add('rgi-recent-header-row');
-          headerParent.appendChild(this.triggerBtn);
-          return;
-        }
-
-        // Strategy B: Compact bar immediately after the Recent header
-        this.triggerWrap = el('div', { className: 'rgi-trigger-bar', dataset: { rgiOwned: 'true' } }, [
-          this.triggerBtn,
-        ]);
-        recentHeader.insertAdjacentElement('afterend', this.triggerWrap);
-        return;
-      }
-
-      // Strategy C: Top of conversations list container
-      if (listContainer) {
-        this.triggerWrap = el('div', { className: 'rgi-trigger-bar', dataset: { rgiOwned: 'true' } }, [
-          this.triggerBtn,
-        ]);
-        listContainer.insertBefore(this.triggerWrap, listContainer.firstChild);
-      }
+      this.sidebarTrigger.ensure(sidebar);
     }
 
     removeSidebarTrigger() {
-      if (this.triggerWrap && this.triggerWrap.isConnected) {
-        this.triggerWrap.remove();
-      }
-      if (this.triggerBtn && this.triggerBtn.isConnected) {
-        const parent = this.triggerBtn.parentElement;
-        this.triggerBtn.remove();
-        if (parent) parent.classList.remove('rgi-recent-header-row');
-      }
+      this.sidebarTrigger.remove();
     }
-
-    // ---- Sticky Selection Toolbar (always anchored above Folders / Trash) ----
 
     ensureToolbar(sidebar) {
       if (!this.toolbarEl) {
@@ -114,7 +32,6 @@
         });
       }
 
-      // Priority 1: Directly above Folders (or Trash if Folders disabled)
       const topAnchor =
         sidebar.querySelector('.rgi-folders-section[data-rgi-owned="true"]') ||
         sidebar.querySelector('.rgi-trash-section[data-rgi-owned="true"]');
@@ -133,8 +50,9 @@
 
       const listContainer = sel.findConversationsListContainer(sidebar);
       if (listContainer) {
-        if (this.triggerWrap && this.triggerWrap.parentElement === listContainer) {
-          this.triggerWrap.insertAdjacentElement('afterend', this.toolbarEl);
+        const triggerWrap = this.sidebarTrigger.triggerWrap;
+        if (triggerWrap && triggerWrap.parentElement === listContainer) {
+          triggerWrap.insertAdjacentElement('afterend', this.toolbarEl);
         } else {
           listContainer.insertBefore(this.toolbarEl, listContainer.firstChild);
         }
@@ -160,59 +78,30 @@
       }
     }
 
-    // ---- Toolbar Content Rendering ----
-
     render() {
       if (!this.toolbarEl) return;
-      this.toolbarEl.textContent = '';
-
       if (this.ctrl.isDeleting) {
-        this._renderProgress();
+        if (this.progressView.isMounted()) {
+          this.progressView.update();
+          return;
+        }
+        this.toolbarEl.textContent = '';
+        this.progressView.mountInto(this.toolbarEl);
         return;
       }
+      this.progressView.reset();
+      this.toolbarEl.textContent = '';
       this._renderSelectionControls();
     }
 
-    _renderProgress() {
-      const ctrl = this.ctrl;
-      const { completed, total, failed } = ctrl.progressState;
-      const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
-
-      this.toolbarEl.appendChild(
-        el('div', { className: 'rgi-tb-progress-head' }, [
-          el('span', {
-            className: 'rgi-tb-progress-label',
-            text: ctrl.abortRequested ? 'Stopping…' : 'Deleting conversations…',
-          }),
-          el('span', {
-            className: 'rgi-tb-progress-stats',
-            text: failed > 0 ? `${completed}/${total} (${failed} err)` : `${completed}/${total}`,
-          }),
-        ])
-      );
-
-      this.toolbarEl.appendChild(
-        el('div', { className: 'rgi-progress-track' }, [
-          el('div', { className: 'rgi-progress-fill', style: { width: `${pct}%` } }),
-        ])
-      );
-
-      this.toolbarEl.appendChild(
-        el(
-          'button',
-          {
-            className: 'rgi-btn rgi-btn-stop',
-            attrs: { type: 'button', disabled: ctrl.abortRequested },
-            events: {
-              click: () => {
-                ctrl.abortRequested = true;
-                this.render();
-              },
-            },
-          },
-          [svgIcon(UI_ICONS.stop, 14), el('span', { text: ctrl.abortRequested ? 'Stopping…' : 'Stop' })]
-        )
-      );
+    updateProgressUI() {
+      if (!this.toolbarEl || !this.ctrl.isDeleting) return;
+      if (!this.progressView.isMounted()) {
+        this.toolbarEl.textContent = '';
+        this.progressView.mountInto(this.toolbarEl);
+        return;
+      }
+      this.progressView.update();
     }
 
     _renderSelectionControls() {
@@ -233,8 +122,9 @@
       const masterBox = el(
         'span',
         {
-          className: `rgi-checkbox rgi-checkbox-sm${allSelected ? ' rgi-checked' : someSelected ? ' rgi-mixed' : ''
-            }`,
+          className: `rgi-checkbox rgi-checkbox-sm${
+            allSelected ? ' rgi-checked' : someSelected ? ' rgi-mixed' : ''
+          }`,
           attrs: { 'aria-hidden': 'true' },
         },
         masterGlyph ? [masterGlyph] : []

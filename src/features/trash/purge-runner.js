@@ -80,15 +80,15 @@
                 completed: info.index,
                 total: info.total,
                 failed: info.failed,
+                etaMs: info.etaMs ?? null,
               };
               if (info.status === 'deleted' && info.current) {
                 const delKey = info.current._trashKey || canonicalKey(info.current.id);
                 if (delKey) {
                   store.removeConversations(new Set([delKey]));
-                  store.save();
                 }
               }
-              if (this.ctrl.modal.isOpen()) this.ctrl.modal.render();
+              if (this.ctrl.modal.isOpen()) this.ctrl.modal.updateProgressUI();
             },
           });
 

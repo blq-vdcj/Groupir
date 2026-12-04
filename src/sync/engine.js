@@ -2,23 +2,23 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { isSafeKey, createSafeMap, log } = root.dom;
-  const {
-    STORAGE_KEYS,
-    sanitizeFolderAccount,
-    sanitizeTrashAccount,
-    sanitizeAccountsMap,
-  } = root.schema;
+  const { isSafeKey, log } = root.dom;
   const {
     SYNC_QUOTA_BYTES,
     SYNC_META_KEY,
     SYNC_CHUNK_PREFIX,
-    utf8ByteLength,
     mergeFullSnapshots,
     packForSyncStorage,
     unpackFromSyncStorage,
     buildBackupObject,
     parseBackupText,
+    readLocalMeta,
+    writeLocalMeta,
+    readLocalSnapshot,
+    writeLocalSnapshot,
+    measureRemoteSync,
+    clearLocalExtensionData,
+    clearRemoteSyncData,
   } = root.sync;
 
   const PUSH_DEBOUNCE_MS = 1200;
@@ -46,70 +46,22 @@
 
     async _ensureDeviceId() {
       if (this.deviceId) return this.deviceId;
-      const meta = await this._readLocalMeta();
+      const meta = await readLocalMeta(this.api);
       if (meta.deviceId && isSafeKey(meta.deviceId)) {
         this.deviceId = meta.deviceId;
         return this.deviceId;
       }
       this.deviceId = generateDeviceId();
-      await this._writeLocalMeta({ deviceId: this.deviceId });
+      await writeLocalMeta(this.api, { deviceId: this.deviceId });
       return this.deviceId;
     }
 
-    async _readLocalMeta() {
-      if (!this.api?.storage?.local) return {};
-      try {
-        const res = await this.api.storage.local.get(STORAGE_KEYS.SYNC_LOCAL_META);
-        const raw = res ? res[STORAGE_KEYS.SYNC_LOCAL_META] : null;
-        return raw && typeof raw === 'object' ? raw : {};
-      } catch {
-        return {};
-      }
+    readLocalSnapshot() {
+      return readLocalSnapshot(this.api);
     }
 
-    async _writeLocalMeta(partial) {
-      if (!this.api?.storage?.local) return;
-      try {
-        const prev = await this._readLocalMeta();
-        await this.api.storage.local.set({ [STORAGE_KEYS.SYNC_LOCAL_META]: { ...prev, ...partial } });
-      } catch {
-        // Ignore meta write failures
-      }
-    }
-
-    async readLocalSnapshot() {
-      const settings = await root.settings.load();
-      if (!this.api?.storage?.local) {
-        return {
-          settings,
-          settingsTs: 0,
-          foldersAccounts: createSafeMap(),
-          trashAccounts: createSafeMap(),
-        };
-      }
-
-      const res = await this.api.storage.local.get([
-        STORAGE_KEYS.FOLDERS,
-        STORAGE_KEYS.TRASH,
-        root.settings.SETTINGS_META_KEY,
-      ]);
-
-      return {
-        settings,
-        settingsTs: Number(res?.[root.settings.SETTINGS_META_KEY]) || 0,
-        foldersAccounts: sanitizeAccountsMap(res?.[STORAGE_KEYS.FOLDERS]?.accounts, sanitizeFolderAccount),
-        trashAccounts: sanitizeAccountsMap(res?.[STORAGE_KEYS.TRASH]?.accounts, sanitizeTrashAccount),
-      };
-    }
-
-    async writeLocalSnapshot(snap) {
-      if (!this.api?.storage?.local) return;
-      await this.api.storage.local.set({
-        [root.settings.STORAGE_KEY]: root.settings.sanitize(snap.settings),
-        [root.settings.SETTINGS_META_KEY]: Number(snap.settingsTs) || Date.now(),
-        [STORAGE_KEYS.FOLDERS]: { accounts: snap.foldersAccounts || createSafeMap() },
-        [STORAGE_KEYS.TRASH]: { accounts: snap.trashAccounts || createSafeMap() },
-      });
+    writeLocalSnapshot(snap) {
+      return writeLocalSnapshot(this.api, snap);
     }
 
     async init() {
@@ -199,7 +151,7 @@
 
           const packed = await packForSyncStorage(finalSnap, deviceId);
           if (!packed.ok) {
-            await this._writeLocalMeta({
+            await writeLocalMeta(this.api, {
               lastError: packed.error,
               bytesUsed: packed.totalBytes,
               quotaBytes: SYNC_QUOTA_BYTES,
@@ -231,7 +183,7 @@
                   ? 'push'
                   : 'idle';
 
-          await this._writeLocalMeta({
+          await writeLocalMeta(this.api, {
             lastSyncAt: Date.now(),
             lastSyncDirection: direction,
             lastError: null,
@@ -246,7 +198,7 @@
           const msg = err?.message || 'Firefox Sync error';
           const errCode = /quota/i.test(msg) ? 'quota_exceeded' : msg;
           log('warn', 'Firefox Sync failed:', err);
-          await this._writeLocalMeta({ lastError: errCode });
+          await writeLocalMeta(this.api, { lastError: errCode });
           return { ok: false, error: errCode, ...(await this.getSyncStatus()) };
         }
       };
@@ -259,43 +211,22 @@
 
     async getSyncStatus() {
       const settings = await root.settings.load();
-      const meta = await this._readLocalMeta();
+      const meta = await readLocalMeta(this.api);
       const available = this.hasSyncApi();
 
-      let bytesUsed = Number(meta.bytesUsed) || 0;
-      let chunkCount = Number(meta.chunkCount) || 0;
-      let hasRemoteData = false;
-
-      if (available) {
-        try {
-          const allSync = await this.api.storage.sync.get(null);
-          if (allSync && typeof allSync === 'object') {
-            let exactBytes = 0;
-            for (const [k, v] of Object.entries(allSync)) {
-              if (k === SYNC_META_KEY || k.startsWith(SYNC_CHUNK_PREFIX)) {
-                exactBytes += utf8ByteLength(k) + utf8ByteLength(JSON.stringify(v));
-              }
-            }
-            if (allSync[SYNC_META_KEY]) {
-              hasRemoteData = true;
-              bytesUsed = exactBytes;
-              chunkCount = Number(allSync[SYNC_META_KEY].n) || 0;
-            }
-          }
-        } catch {
-          // Keep cached meta values
-        }
-      }
+      const measured = available
+        ? await measureRemoteSync(this.api, Number(meta.bytesUsed) || 0, Number(meta.chunkCount) || 0)
+        : { bytesUsed: Number(meta.bytesUsed) || 0, chunkCount: Number(meta.chunkCount) || 0, hasRemoteData: false };
 
       return {
         available,
         enabled: Boolean(settings.enableSync),
-        hasRemoteData,
-        bytesUsed,
+        hasRemoteData: measured.hasRemoteData,
+        bytesUsed: measured.bytesUsed,
         quotaBytes: SYNC_QUOTA_BYTES,
-        percentUsed: Math.min(100, Math.round((bytesUsed / SYNC_QUOTA_BYTES) * 100)),
+        percentUsed: Math.min(100, Math.round((measured.bytesUsed / SYNC_QUOTA_BYTES) * 100)),
         compressed: Boolean(meta.compressed),
-        chunkCount,
+        chunkCount: measured.chunkCount,
         lastSyncAt: Number(meta.lastSyncAt) || null,
         lastSyncDirection: meta.lastSyncDirection || null,
         lastError: meta.lastError || null,
@@ -332,7 +263,7 @@
 
     async exportBackup({ includeTrash = true } = {}) {
       const snap = await this.readLocalSnapshot();
-      const version = this.api?.runtime?.getManifest?.()?.version || '0.7.0';
+      const version = this.api?.runtime?.getManifest?.()?.version || '0.7.1';
       return buildBackupObject(snap, { includeTrash, extensionVersion: version });
     }
 
@@ -373,24 +304,15 @@
       };
     }
 
-    async clearLocalData() {
-      if (!this.api?.storage?.local) return;
-      await this.api.storage.local.remove([
-        STORAGE_KEYS.FOLDERS,
-        STORAGE_KEYS.TRASH,
-        STORAGE_KEYS.PENDING_CHAT,
-      ]);
+    clearLocalData() {
+      return clearLocalExtensionData(this.api);
     }
 
     async clearSyncCloudData() {
       if (!this.hasSyncApi()) return;
-      const allSync = await this.api.storage.sync.get(null);
-      const ownedKeys = Object.keys(allSync || {}).filter(
-        (k) => k === SYNC_META_KEY || k.startsWith(SYNC_CHUNK_PREFIX)
-      );
-      if (ownedKeys.length > 0) await this.api.storage.sync.remove(ownedKeys);
+      await clearRemoteSyncData(this.api);
       this.lastPushedHash = null;
-      await this._writeLocalMeta({
+      await writeLocalMeta(this.api, {
         lastSyncAt: null,
         lastSyncDirection: null,
         lastError: null,

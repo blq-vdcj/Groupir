@@ -7,6 +7,7 @@
   const {
     BulkDeleteRowSelection,
     BulkDeleteToolbar,
+    BulkDeleteInputGuards,
     buildConfirmDeleteModal,
     executeTrashSoftDelete,
     executePermanentDelete,
@@ -17,9 +18,11 @@
       this.settings = { ...root.settings.DEFAULTS };
       this.selection = new BulkDeleteRowSelection(this);
       this.toolbar = new BulkDeleteToolbar(this);
+      this.inputGuards = new BulkDeleteInputGuards(this);
 
       this.selectionMode = false;
       this.isDeleting = false;
+      this.isPaused = false;
       this.abortRequested = false;
       this.isLoadingMore = false;
 
@@ -30,12 +33,7 @@
       this.observedSidebar = null;
       this.mounted = false;
 
-      this.progressState = { completed: 0, total: 0, succeeded: 0, failed: 0 };
-
-      this._onDocumentClickCapture = this._onDocumentClickCapture.bind(this);
-      this._onDocumentMouseDownCapture = this._onDocumentMouseDownCapture.bind(this);
-      this._onDocumentDragStartCapture = this._onDocumentDragStartCapture.bind(this);
-      this._onKeyDown = this._onKeyDown.bind(this);
+      this.progressState = { completed: 0, total: 0, succeeded: 0, failed: 0, etaMs: null };
       this._onMutations = this._onMutations.bind(this);
     }
 
@@ -48,10 +46,7 @@
       this.mounted = true;
       this.settings = { ...this.settings, ...initialSettings };
 
-      document.addEventListener('click', this._onDocumentClickCapture, true);
-      document.addEventListener('mousedown', this._onDocumentMouseDownCapture, true);
-      document.addEventListener('dragstart', this._onDocumentDragStartCapture, true);
-      document.addEventListener('keydown', this._onKeyDown, true);
+      this.inputGuards.init();
 
       this.observer = new MutationObserver(this._onMutations);
       if (document.body) {
@@ -89,6 +84,7 @@
     }
 
     _onMutations(mutations) {
+      if (root.isBulkOperationActive) return;
       let relevant = false;
       for (const m of mutations) {
         if (sel.isOwnedByExtension(m.target)) continue;
@@ -215,80 +211,6 @@
       }
     }
 
-    // ---- Input Capture & Shortcuts ----
-
-    _onDocumentMouseDownCapture(event) {
-      if (!event.isTrusted || !this.selectionMode || this.isDeleting || event.button !== 0) return;
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (
-        target.closest(
-          '.rgi-toolbar, .rgi-trigger-btn, .rgi-modal-backdrop, .rgi-toast, .rgi-folders-section, .rgi-trash-section, .rgi-pending-pill'
-        )
-      ) {
-        return;
-      }
-      if (event.shiftKey && target.closest('.rgi-row-selectable[data-rgi-conv-id]')) {
-        event.preventDefault();
-      }
-    }
-
-    _onDocumentDragStartCapture(event) {
-      if (!event.isTrusted || !this.selectionMode || this.isDeleting) return;
-      const target = event.target;
-      if (target instanceof Element && target.closest('.rgi-row-selectable[data-rgi-conv-id]')) {
-        event.preventDefault();
-      }
-    }
-
-    _onDocumentClickCapture(event) {
-      if (!this.selectionMode) return;
-      if (this.isDeleting && !event.isTrusted) return;
-      if (!event.isTrusted) return;
-
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (target.closest('.rgi-toolbar, .rgi-trigger-btn, .rgi-modal-backdrop, .rgi-toast')) return;
-
-      const row = target.closest('.rgi-row-selectable[data-rgi-conv-id]');
-      if (!row) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-
-      if (!this.isDeleting && row.dataset.rgiConvId) {
-        this.toggleConversation(row.dataset.rgiConvId, Boolean(event.shiftKey));
-      }
-    }
-
-    _onKeyDown(event) {
-      if (!event.isTrusted) return;
-      if (event.key === 'Escape') {
-        if (this.modalEl && this.modalEl.isConnected) {
-          event.preventDefault();
-          this.closeConfirmModal();
-          return;
-        }
-        if (this.selectionMode && !this.isDeleting) {
-          event.preventDefault();
-          this.toggleSelectionMode(false);
-          return;
-        }
-      }
-
-      if (event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 's') {
-        const active = document.activeElement;
-        const isTyping =
-          active &&
-          (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
-        if (!isTyping && sel.isGeminiAppPage()) {
-          event.preventDefault();
-          this.toggleSelectionMode();
-        }
-      }
-    }
-
     async loadMoreRecent() {
       if (this.isLoadingMore || this.isDeleting) return;
       const sidebar = sel.findSidebarRoot();
@@ -325,8 +247,6 @@
         this.syncUI();
       }
     }
-
-    // ---- Confirm Modal & Execution ----
 
     openConfirmModal() {
       if (this.isDeleting) return;

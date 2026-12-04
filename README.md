@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.7.0-0b57d0" alt="Version 0.7.0" />
+    <img src="https://img.shields.io/badge/Version-0.7.1-0b57d0" alt="Version 0.7.1" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -26,7 +26,7 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 ### Material 3 Folders, Subfolders & Icon Studio
 - **Native Light & Dark themes**: blends cleanly into Gemini's sidebar with collapsible **Folders** and **Trash** right above *Recent*.
 - **Rich visual customization**: 16 curated colors + custom color wheel, 20 built-in vector icons, 24 quick-pick emojis (plus any custom emoji/character), and 3 badge styles (**Filled**, **Soft**, **Outline**).
-- **Up to 3 levels deep**: create, rename, nest/promote via Drag & Drop or Location picker, optionally hide filed chats from *Recent*, and start new chats (`+`) with local default instructions automatically inherited by subfolders.
+- **Up to 3 levels deep & custom ordering**: create, rename, reorder manually (3-zone drag & drop or `Up ↑` / `Down ↓` controls in the editor), toggle **Manual / A → Z / Z → A** sorting, choose your **Sidebar layout** (*Folders · Trash · Recent*, *Folders · Recent · Trash*, or *Recent · Folders · Trash*), optionally hide filed chats from *Recent*, and start new chats (`+`) with local default instructions automatically inherited by subfolders.
 
 <table>
   <tr>
@@ -114,15 +114,19 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.7.0.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.7.1.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.7.0.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.7.1.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
 
 ---
 
 ## Changelog
 
+- **`v0.7.1`**:
+  - **Folder Ordering, Alphabetical Sort & Sidebar Layout**: 3-zone vertical drag & drop (reorder above/below or nest inside) + `Up ↑` / `Down ↓` buttons in Folder Editor, 1-click **Manual / A → Z / Z → A** sort toggle in the Folders header (synced via Firefox Sync), and configurable **Sidebar layout** (*Folders · Trash · Recent*, *Folders · Recent · Trash*, *Recent · Folders · Trash*).
+  - **Bulk Deletion Anti-Freeze & Speed Overhaul**: pauses all sidebar MutationObservers during active bulk deletes/purges, replaces full-sidebar polling with O(1) `!rowEl.isConnected` checks & fast-path action lookup, adds surgical non-blocking progress updates with **Pause / Resume**, rolling **ETA**, batched Trash saves, and a **Turbo (150 ms)** pace option.
+  - **Direct « Send to Antigravity » Shortcuts**: compact Material 3 pill button right above the Folders window + subtle floating `✦ Antigravity` button inside active Gemini discussions.
 - **`v0.7.0`**: Added **Antigravity Integration** (100% local, zero extra permissions):
   - **Send to Antigravity** (`Alt + Shift + H`, sidebar sparkle button & popup action): clean DOM-to-Markdown transcript extractor with draft filtering (**Final response**, **Last exchange**, **Pick turns**, **Full chat**), **Consolidate in Gemini** meta-prompt helper, live editable preview with token/size counter, 1-click Copy and `.md` download.
   - **Folder Instructions ↔ Antigravity Rules / Skills**: import `.md` rules/skills (auto-stripping YAML frontmatter) and export folder instructions as `.agent/rules/<slug>.md` or `SKILL.md` directly inside the Folder Editor.
@@ -154,8 +158,10 @@ Groupir/
     ├── sync/                         # Firefox Sync & Portable JSON Backup layer
     │   ├── compression.js            # UTF-8 byte counter, FNV-1a hash, chunked Base64 & native gzip
     │   ├── merge.js                  # Entity-level LWW + 30-day tombstones merge engine
-    │   ├── codec.js                  # Sync storage packing, <7 KB chunk sharding & quota checks
+    │   ├── pack.js                   # Compact array serialization for sync payloads
+    │   ├── codec.js                  # < 7 KB chunk sharding, gzip packing & quota checks
     │   ├── backup.js                 # Portable JSON backup serializer & strict validator (max 5 MB)
+    │   ├── storage-io.js             # Local/sync storage read, write, quota & clear helpers
     │   └── engine.js                 # Firefox Sync orchestrator (storage.sync <-> storage.local)
     ├── gemini/                       # Gemini DOM adapter layer (only layer with site selectors)
     │   ├── routes.js                 # URL/account parsing, ownership & clean text helpers
@@ -163,54 +169,79 @@ Groupir/
     │   ├── conversations.js          # Conversation ID/title/pinned extraction & actions lookup
     │   ├── overlays.js               # Overlay menus, dialogs, new-chat button, prompt editor
     │   ├── transcript.js             # Clean DOM-to-Markdown chat extractor & prompt pre-fill
-    │   └── deleter.js                # Stealth sequential deletion engine with abort support
+    │   ├── deleter-stealth.js        # Stealth overlay suppression & single-chat DOM deleter
+    │   └── deleter.js                # Bulk deletion runner (Pause/Resume, ETA, abort)
     ├── features/
     │   ├── trash/                    # Trash & Auto-Purge feature (30m / 1h / 1d / manual)
     │   │   ├── store.js              # Account-scoped trash storage, tombstones & expiry queries
     │   │   ├── purge-runner.js       # Auto-purge scheduler & stealth background purge runner
-    │   │   ├── modal.js              # Trash modal UI (policy selector, restore/purge, progress)
-    │   │   └── controller.js         # Lifecycle, sidebar trigger, drag-to-trash & public API
+    │   │   ├── modal-rows.js         # Trashed folder/chat rows, empty state & load-more hint
+    │   │   ├── modal.js              # Trash modal shell, policy selector, progress & Empty Trash
+    │   │   ├── sidebar-entry.js      # Sidebar Trash trigger, layout mount & drag-to-trash
+    │   │   ├── actions.js            # Move to Trash, restore folder/chat/all workflows
+    │   │   └── controller.js         # Lifecycle coordinator, observer & settings
     │   ├── folders/                  # Material 3 Folders & Subfolders feature
-    │   │   ├── store.js              # Storage, tombstones, tree queries, CRUD & folder delete
+    │   │   ├── store-hierarchy.js    # Tree queries, depth checks, sorting & inheritance
+    │   │   ├── store-mutations.js    # Folder CRUD, manual reorder & chat assignment
+    │   │   ├── store.js              # Core FoldersStore persistence & account state
     │   │   ├── badge.js              # Rounded-square badge renderer (Filled/Soft/Outline)
-    │   │   ├── new-chat.js           # "+" new chat in folder, local instructions & floating pill
-    │   │   ├── drag-drop.js          # Conversation & folder drag-and-drop wiring
+    │   │   ├── pending-pill.js       # Floating pending new-chat-in-folder pill UI
+    │   │   ├── new-chat.js           # "+" new chat in folder, local instructions & auto-filing
+    │   │   ├── drag-drop.js          # 3-zone vertical folder reorder & chat drag-and-drop
     │   │   ├── recent-sync.js        # Recent list sync (hide filed chats / pill badges / drag)
-    │   │   ├── tree-view.js          # Recursive Material 3 sidebar folder tree
+    │   │   ├── sidebar-mount.js      # Sidebar layout mounting & Folders header controls
+    │   │   ├── node-renderer.js      # Recursive folder rows, hover actions & filed chats
+    │   │   ├── tree-view.js          # FoldersTreeView coordinator
     │   │   ├── studio-controls.js    # Color picker & Icon/Emoji/Style studio controls
-    │   │   ├── editor-modal.js       # Create/Edit folder modal (name, parent, instructions)
+    │   │   ├── editor-instructions.js# Local instructions textarea & Rule/Skill .md chips
+    │   │   ├── editor-modal.js       # Create/Edit folder modal (name, location, order)
     │   │   ├── move-modal.js         # Move selected conversations to folder picker
+    │   │   ├── navigation.js         # Filed conversation SPA click & fallback navigation
+    │   │   ├── actions.js            # Reorder, sort, move, assign, unfile & delete flows
     │   │   └── controller.js         # Lifecycle coordinator, selection state & public API
     │   ├── bulk-delete/              # Multi-select & Silent Bulk Delete feature
-    │   │   ├── row-selection.js      # Sidebar row checkboxes, Shift+Click & capture guards
-    │   │   ├── toolbar.js            # Sidebar "Select" trigger & sticky Selection Toolbar
+    │   │   ├── row-selection.js      # Sidebar row checkboxes, Shift+Click & row cleanup
+    │   │   ├── sidebar-trigger.js    # Sidebar "Select" trigger next to Recent
+    │   │   ├── toolbar-progress.js   # Non-blocking progress bar, Pause/Resume/Stop & ETA
+    │   │   ├── toolbar.js            # Sticky Selection Toolbar shell & action controls
+    │   │   ├── input-guards.js       # Capture-phase click/drag guards & keyboard shortcuts
     │   │   ├── confirm-modal.js      # Scrollable confirmation modal (Trash vs Direct mode)
     │   │   ├── executor.js           # Trash soft-delete & permanent stealth deletion runners
-    │   │   └── controller.js         # Selection state coordinator, shortcuts & public API
+    │   │   └── controller.js         # Selection state coordinator & public API
     │   └── handoff/                  # Antigravity Markdown Handoff & Rules/Skills bridge
     │       ├── markdown.js           # Handoff brief, Rule/Skill .md formatters & parser
-    │       ├── modal.js              # Material 3 Handoff modal (scope, turn picker, preview)
+    │       ├── turn-picker.js        # Scope tabs & per-turn selection checklist
+    │       ├── modal.js              # Material 3 Handoff modal (preview, copy, download)
+    │       ├── quick-triggers.js     # Sidebar pill above Folders & floating chat pill
     │       └── controller.js         # Lifecycle, Alt+Shift+H shortcut & consolidation helper
     ├── content/
     │   ├── main.js                   # SPA bootstrap, route watcher, sync init & popup bridge
     │   └── styles/                   # Modular Material 3 stylesheets
     │       ├── tokens.css            # Light & dark theme CSS custom properties
-    │       ├── components.css        # Shared pills, buttons, checkboxes, panels & form controls
+    │       ├── components.css        # Icons, pill badges, icon buttons & action buttons
+    │       ├── components-forms.css  # Checkboxes, panels, form fields, segmented & progress
     │       ├── overlays.css          # Shared Material 3 modal shell/headers & toast pills
     │       ├── stealth.css           # Stealth deletion overlay suppression rules
     │       ├── bulk-delete.css       # Select trigger, selection toolbar & row states
-    │       ├── folders-tree.css      # Folder tree, badges, hover actions & pending pill
+    │       ├── folders-tree.css      # Folder tree card, header, badges & 3-zone drag-drop
+    │       ├── folders-chats.css     # Recent sync badges, filed chats & pending pill
     │       ├── folders-modals.css    # Folder editor, color/icon studio & move modals
     │       ├── trash.css             # Hidden trashed rows, Trash trigger & Trash modal
-    │       └── handoff.css           # Antigravity Handoff modal & Rule/Skill .md chips
+    │       ├── handoff-modal.css     # Antigravity Handoff modal & Rule/Skill .md chips
+    │       └── handoff-triggers.css  # Sidebar & floating Send to Antigravity pills
     ├── options/                      # Dedicated Sync & Backup page (options_ui tab)
     │   ├── options.html
-    │   ├── options.css
-    │   └── options.js
+    │   ├── options.css               # Layout, header, cards, banner & buttons
+    │   ├── options-panels.css        # Switches, sync status, quota bar, stats & danger zone
+    │   ├── sync-card.js              # Firefox Sync card UI & actions
+    │   ├── backup-card.js            # JSON export/import & danger zone actions
+    │   └── options.js                # Options page bootstrapper & feedback banner
     └── popup/                        # Firefox toolbar popup
         ├── popup.html
         ├── popup.css
-        └── popup.js
+        ├── tab-bridge.js             # Active Gemini tab status & message dispatch
+        ├── settings-panel.js         # Popup settings controls & Sync summary
+        └── popup.js                  # Popup bootstrapper
 ```
 
 ---

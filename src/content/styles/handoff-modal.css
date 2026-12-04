@@ -117,7 +117,7 @@
   resize: vertical;
 }
 
-/* Folder header right actions (Handoff spark + New folder +) */
+/* Folder header right actions (Sort + Handoff spark + New folder +) */
 .rgi-folder-header-right {
   display: inline-flex;
   align-items: center;
@@ -125,7 +125,7 @@
   flex-shrink: 0;
 }
 
-/* Folder Editor Rule/Skill .md chips */
+/* Folder Editor Rule/Skill .md & Up/Down action chips */
 .rgi-field-label-row {
   display: flex;
   align-items: center;
