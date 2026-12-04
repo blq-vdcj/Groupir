@@ -182,13 +182,14 @@
           return;
         }
 
+        log('warn', 'Direct .md bundle import fell back to native import:', direct.reason, direct.error || '');
         const res = await runNativeGithubImport(link);
         if (res.ok) {
           const hint =
             direct.reason === 'permission_missing'
-              ? ' (enable GitHub Auto-Refresh in popup for full .md source import)'
-              : '';
-          showToast(`Refreshed GitHub repo "${res.label}"${hint}.`, 'success', 3800);
+              ? ' (enable Auto-refresh in popup for full .md source import)'
+              : ` (fallback: ${direct.reason || 'unknown'})`;
+          showToast(`Refreshed GitHub repo "${res.label}"${hint}.`, 'success', 4500);
           if (this.settings.enableGithubAutoRefresh) {
             this.watcher.scheduleQuickCheck();
           }

@@ -7,6 +7,8 @@
   const { REMOVE_CHIP_KEYWORDS } = root.githubImport;
 
   function findPromptDropZone() {
+    const xapZone = document.querySelector('[xapfileselectordropzone], [class*="dropzone"], [class*="drop-zone"]');
+    if (xapZone && !sel.isOwnedByExtension(xapZone)) return xapZone;
     const editor = sel.findPromptEditor();
     if (!editor) return null;
     return (
@@ -70,22 +72,42 @@
     return removed;
   }
 
-  function buildFileDataTransfer(filename, content, mimeType) {
-    const dt = new DataTransfer();
-    const file = new File([content], filename, { type: mimeType, lastModified: Date.now() });
+  function buildPageFileDataTransfer(filename, content, mimeType) {
+    const pageWin = window.wrappedJSObject || window;
+    const FileCtor = pageWin.File || File;
+    const DtCtor = pageWin.DataTransfer || DataTransfer;
+    const parts = typeof cloneInto === 'function' ? cloneInto([content], pageWin) : [content];
+    const opts =
+      typeof cloneInto === 'function'
+        ? cloneInto({ type: mimeType, lastModified: Date.now() }, pageWin)
+        : { type: mimeType, lastModified: Date.now() };
+    const dt = new DtCtor();
+    const file = new FileCtor(parts, filename, opts);
     dt.items.add(file);
-    return dt;
+    return { pageWin, dt };
   }
 
-  function tryFileInputAttach(dt) {
+  function dispatchPageEvent(target, type, kind, { pageWin, dt }) {
+    const rawTarget = target.wrappedJSObject || target;
+    const EventCtor = kind === 'paste' ? pageWin.ClipboardEvent || ClipboardEvent : pageWin.DragEvent || DragEvent;
+    const init =
+      kind === 'paste'
+        ? { bubbles: true, cancelable: true, clipboardData: dt }
+        : { bubbles: true, cancelable: true, dataTransfer: dt };
+    const ev = new EventCtor(type, init);
+    rawTarget.dispatchEvent(ev);
+  }
+
+  function tryFileInputAttach({ dt }) {
     const inputs = Array.from(document.querySelectorAll('input[type="file"]')).filter(
       (inp) => !sel.isOwnedByExtension(inp) && !inp.disabled
     );
     for (const input of inputs) {
       try {
-        input.files = dt.files;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.dispatchEvent(new Event('change', { bubbles: true }));
+        const rawInput = input.wrappedJSObject || input;
+        rawInput.files = dt.files;
+        rawInput.dispatchEvent(new Event('input', { bubbles: true }));
+        rawInput.dispatchEvent(new Event('change', { bubbles: true }));
         return true;
       } catch {
         // Try next input
@@ -117,33 +139,28 @@
       await removePreviousSnapshotChips(repoName || filename);
       const beforeMdCount = findAttachedFileChips('.md').length;
 
-      // Strategy 1: Clipboard paste event on the prompt editor
-      editor.focus();
-      const pasteDt = buildFileDataTransfer(filename, content, mimeType);
-      const pasteEvent = new ClipboardEvent('paste', {
-        bubbles: true,
-        cancelable: true,
-        clipboardData: pasteDt,
-      });
-      editor.dispatchEvent(pasteEvent);
+      // Strategy 1: Page-realm Drag-and-drop on Gemini's dropzone
+      const dropBundle = buildPageFileDataTransfer(filename, content, mimeType);
+      dispatchPageEvent(dropZone, 'dragenter', 'drop', dropBundle);
+      dispatchPageEvent(dropZone, 'dragover', 'drop', dropBundle);
+      dispatchPageEvent(dropZone, 'drop', 'drop', dropBundle);
 
-      if (await waitForAttachedChip(filename, beforeMdCount, 1400)) {
-        return { ok: true, method: 'paste' };
-      }
-
-      // Strategy 2: Drag-and-drop event on Gemini's composer dropzone
-      const dropDt = buildFileDataTransfer(filename, content, mimeType);
-      dropZone.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: dropDt }));
-      dropZone.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dropDt }));
-      dropZone.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dropDt }));
-
-      if (await waitForAttachedChip(filename, beforeMdCount, 1600)) {
+      if (await waitForAttachedChip(filename, beforeMdCount, 1500)) {
         return { ok: true, method: 'drop' };
       }
 
+      // Strategy 2: Page-realm Clipboard paste on the prompt editor
+      editor.focus();
+      const pasteBundle = buildPageFileDataTransfer(filename, content, mimeType);
+      dispatchPageEvent(editor, 'paste', 'paste', pasteBundle);
+
+      if (await waitForAttachedChip(filename, beforeMdCount, 1500)) {
+        return { ok: true, method: 'paste' };
+      }
+
       // Strategy 3: Hidden <input type="file"> fallback
-      const inputDt = buildFileDataTransfer(filename, content, mimeType);
-      if (tryFileInputAttach(inputDt)) {
+      const inputBundle = buildPageFileDataTransfer(filename, content, mimeType);
+      if (tryFileInputAttach(inputBundle)) {
         await sleep(120);
         if (await waitForAttachedChip(filename, beforeMdCount, 1800)) {
           return { ok: true, method: 'file-input' };
