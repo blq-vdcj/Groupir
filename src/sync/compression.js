@@ -5,6 +5,7 @@
 
   const textEncoder = new TextEncoder();
   const textDecoder = new TextDecoder();
+  const MAX_DECOMPRESSED_BYTES = 2 * 1024 * 1024; // 2 MiB ceiling against gzip bombs
 
   function utf8ByteLength(str) {
     return textEncoder.encode(String(str)).length;
@@ -57,8 +58,34 @@
     }
     const bytes = base64ToBytes(b64);
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-    const buf = await new Response(stream).arrayBuffer();
-    return textDecoder.decode(new Uint8Array(buf));
+    const reader = stream.getReader();
+    const chunks = [];
+    let total = 0;
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value && value.byteLength > 0) {
+          total += value.byteLength;
+          if (total > MAX_DECOMPRESSED_BYTES) {
+            await reader.cancel();
+            throw new Error('Decompressed sync payload exceeds safety limit');
+          }
+          chunks.push(value);
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+
+    const merged = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      merged.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return textDecoder.decode(merged);
   }
 
   root.sync = Object.assign(root.sync || {}, {

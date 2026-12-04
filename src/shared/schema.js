@@ -21,6 +21,11 @@
 
   const MAX_DEPTH = 2; // 0 = Folder, 1 = Subfolder, 2 = Sub-subfolder
   const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+  const MAX_ACCOUNTS = 20;
+  const MAX_FOLDERS_PER_ACCOUNT = 500;
+  const MAX_ITEMS_PER_ACCOUNT = 5000;
+  const MAX_TRASH_FOLDERS = 500;
+  const MAX_TRASH_CONVS = 5000;
 
   function emptyFolderAccount() {
     return {
@@ -92,6 +97,7 @@
     if (Array.isArray(raw.folders)) {
       let orderIdx = 0;
       for (const f of raw.folders) {
+        if (base.folders.length >= MAX_FOLDERS_PER_ACCOUNT) break;
         if (!f || typeof f !== 'object' || !f.id || !f.name) continue;
         const id = String(f.id);
         if (!isSafeKey(id) || seen.has(id)) continue;
@@ -118,7 +124,9 @@
     const byId = enforceFolderHierarchy(base.folders);
 
     if (raw.items && typeof raw.items === 'object') {
+      let itemCount = 0;
       for (const [k, item] of Object.entries(raw.items)) {
+        if (itemCount >= MAX_ITEMS_PER_ACCOUNT) break;
         if (!item || typeof item !== 'object' || !byId.has(item.folderId)) continue;
         const key = canonicalKey(k);
         if (!key) continue;
@@ -134,6 +142,7 @@
           addedAt,
           updatedAt: Number(item.updatedAt) || addedAt,
         };
+        itemCount += 1;
       }
     }
 
@@ -155,6 +164,7 @@
     const seenFolders = new Set();
     if (Array.isArray(raw.folders)) {
       for (const f of raw.folders) {
+        if (base.folders.length >= MAX_TRASH_FOLDERS) break;
         if (!f || typeof f !== 'object' || !f.id || !f.name) continue;
         const id = String(f.id);
         if (!isSafeKey(id) || seenFolders.has(id)) continue;
@@ -179,6 +189,7 @@
     const seenConvs = new Set();
     if (Array.isArray(raw.conversations)) {
       for (const c of raw.conversations) {
+        if (base.conversations.length >= MAX_TRASH_CONVS) break;
         if (!c || typeof c !== 'object') continue;
         const key = canonicalKey(c.key || c.id || c.rawId);
         if (!key || seenConvs.has(key)) continue;
@@ -217,9 +228,12 @@
   function sanitizeAccountsMap(rawAccounts, accountSanitizer) {
     const next = createSafeMap();
     if (!rawAccounts || typeof rawAccounts !== 'object') return next;
+    let count = 0;
     for (const [accKey, accState] of Object.entries(rawAccounts)) {
+      if (count >= MAX_ACCOUNTS) break;
       if (!isSafeKey(accKey)) continue;
       next[accKey] = accountSanitizer(accState, accKey);
+      count += 1;
     }
     return next;
   }

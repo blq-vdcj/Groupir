@@ -109,6 +109,10 @@
       const file = mdFileInput.files && mdFileInput.files[0];
       mdFileInput.value = '';
       if (!file || !handoffApi) return;
+      if (file.size > 256 * 1024) {
+        showToast('Markdown file exceeds the 256 KB safety limit.', 'error');
+        return;
+      }
       try {
         const text = await file.text();
         const parsed = handoffApi.parseMarkdownInstructionFile(text);

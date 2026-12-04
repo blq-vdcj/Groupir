@@ -41,7 +41,7 @@
 
     if (event && (event.ctrlKey || event.metaKey || event.button === 1)) {
       if (targetUrl) {
-        window.open(targetUrl, '_blank', 'noopener');
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
       }
       return;
     }

@@ -62,6 +62,7 @@
 
     if (options.attrs) {
       for (const [key, val] of Object.entries(options.attrs)) {
+        if (/^on/i.test(key)) continue;
         if (val !== undefined && val !== null && val !== false) {
           node.setAttribute(key, val === true ? '' : String(val));
         }
