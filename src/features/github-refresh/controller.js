@@ -4,20 +4,19 @@
   const root = (globalThis.Groupir = globalThis.Groupir || {});
   const { canonicalKey, showToast, syncTheme, log } = root.dom;
   const sel = root.selectors;
-  const { GITHUB_URL_RE, findGithubDialogElements, runNativeGithubImport } = root.githubImport;
-  const { GithubLinksStore, GithubCommitWatcher, buildGithubLinkModal } = root.githubRefresh;
+  const { GITHUB_URL_RE, parseGithubRepoLabel, runNativeGithubImport } = root.githubImport;
+  const { GithubLinksStore, GithubCommitWatcher, GithubDialogCapture, buildGithubLinkModal } =
+    root.githubRefresh;
 
   class GithubRefreshFeature {
     constructor() {
       this.store = new GithubLinksStore();
       this.watcher = new GithubCommitWatcher(this);
+      this.capture = new GithubDialogCapture(this);
       this.settings = { ...root.settings.DEFAULTS };
       this.mounted = false;
       this.isRefreshing = false;
       this.modalEl = null;
-
-      this._onCaptureDialogSubmit = this._onCaptureDialogSubmit.bind(this);
-      this._onKeyDown = this._onKeyDown.bind(this);
     }
 
     async init(initialSettings = {}) {
@@ -25,8 +24,7 @@
       this.mounted = true;
       this.settings = { ...this.settings, ...initialSettings };
       await this.store.load();
-      document.addEventListener('click', this._onCaptureDialogSubmit, true);
-      document.addEventListener('keydown', this._onKeyDown, true);
+      this.capture.init();
       this.watcher.init(this.settings.enableGithubAutoRefresh);
       log('debug', 'GithubRefreshFeature initialized');
     }
@@ -52,77 +50,12 @@
       root.features?.handoff?.triggers?.syncFabVisibility?.();
     }
 
-    _onKeyDown(event) {
-      if (!event.isTrusted) return;
-      if (event.key === 'Escape' && this.isModalOpen()) {
-        event.preventDefault();
-        this.closeModal();
-        return;
-      }
-      if (event.key === 'Enter' && !this.isRefreshing) {
-        this._tryCaptureFromNativeDialog(event.target);
-      }
-    }
-
-    _onCaptureDialogSubmit(event) {
-      if (!event.isTrusted || this.isRefreshing) return;
-      this._tryCaptureFromNativeDialog(event.target);
-    }
-
-    _tryCaptureFromNativeDialog(target) {
-      if (!(target instanceof Element) || sel.isOwnedByExtension(target)) return;
-      const dlgParts = findGithubDialogElements();
-      if (!dlgParts || !dlgParts.dialog.contains(target)) return;
-
-      const clickedSubmit =
-        target === dlgParts.submitBtn ||
-        dlgParts.submitBtn.contains(target) ||
-        target === dlgParts.urlInput ||
-        target === dlgParts.branchInput;
-      if (!clickedSubmit) return;
-
-      const repoUrl = String(dlgParts.urlInput.value || '').trim();
-      if (!GITHUB_URL_RE.test(repoUrl)) return;
-      const branch = dlgParts.branchInput ? String(dlgParts.branchInput.value || '').trim() : '';
-
-      this._rememberActiveImport({ repoUrl, branch });
-    }
-
-    async _rememberActiveImport({ repoUrl, branch = '' }) {
-      const curInfo = sel.getCurrentConversationInfo();
-      const convKey = curInfo ? canonicalKey(curInfo.id) : null;
-      const foldersApi = root.features?.folders;
-      const folderInfo =
-        curInfo && foldersApi?.isEnabled?.()
-          ? foldersApi.getFolderInfoForConversation(curInfo.id)
-          : null;
-
-      let changed = false;
-      if (convKey) {
-        this.store.setChatLink(convKey, { repoUrl, branch });
-        changed = true;
-      }
-      if (folderInfo?.folderId) {
-        this.store.setFolderLink(folderInfo.folderId, { repoUrl, branch });
-        changed = true;
-      }
-      if (changed) {
-        await this.store.save();
-        this._notifyUI();
-      }
-    }
-
     _notifyUI() {
       root.features?.folders?.renderSection?.();
       root.features?.handoff?.triggers?.syncFabVisibility?.();
     }
 
-    getLinkForFolder(folderId) {
-      const foldersStore = root.features?.folders?.store || null;
-      return this.store.resolveEffectiveFolderLink(folderId, foldersStore);
-    }
-
-    getLinkForCurrentChat() {
+    _getActiveContext() {
       const curInfo = sel.getCurrentConversationInfo();
       const convKey = curInfo ? canonicalKey(curInfo.id) : null;
       const foldersApi = root.features?.folders;
@@ -130,10 +63,19 @@
         curInfo && foldersApi?.isEnabled?.()
           ? foldersApi.getFolderInfoForConversation(curInfo.id)
           : null;
+      return { convKey, folderInfo, foldersStore: foldersApi?.store || null };
+    }
+
+    getLinkForFolder(folderId) {
+      return this.store.resolveEffectiveFolderLink(folderId, root.features?.folders?.store || null);
+    }
+
+    getLinkForCurrentChat() {
+      const { convKey, folderInfo, foldersStore } = this._getActiveContext();
       return this.store.resolveForContext({
         convKey,
         folderId: folderInfo?.folderId || null,
-        foldersStore: foldersApi?.store || null,
+        foldersStore,
       });
     }
 
@@ -142,18 +84,10 @@
       if (!GITHUB_URL_RE.test(cleanUrl)) {
         return { ok: false, error: 'Invalid GitHub URL (https://github.com/owner/repo).' };
       }
-      const curInfo = sel.getCurrentConversationInfo();
-      const convKey = curInfo ? canonicalKey(curInfo.id) : null;
-      const foldersApi = root.features?.folders;
-      const folderInfo =
-        curInfo && foldersApi?.isEnabled?.()
-          ? foldersApi.getFolderInfoForConversation(curInfo.id)
-          : null;
+      const { convKey, folderInfo } = this._getActiveContext();
 
       let saved = null;
-      if (convKey) {
-        saved = this.store.setChatLink(convKey, { repoUrl: cleanUrl, branch });
-      }
+      if (convKey) saved = this.store.setChatLink(convKey, { repoUrl: cleanUrl, branch });
       if (folderInfo?.folderId) {
         saved = this.store.setFolderLink(folderInfo.folderId, { repoUrl: cleanUrl, branch }) || saved;
       }
@@ -166,14 +100,7 @@
     }
 
     async clearLinkForCurrentChat() {
-      const curInfo = sel.getCurrentConversationInfo();
-      const convKey = curInfo ? canonicalKey(curInfo.id) : null;
-      const foldersApi = root.features?.folders;
-      const folderInfo =
-        curInfo && foldersApi?.isEnabled?.()
-          ? foldersApi.getFolderInfoForConversation(curInfo.id)
-          : null;
-
+      const { convKey, folderInfo } = this._getActiveContext();
       if (convKey) this.store.removeChatLink(convKey);
       if (folderInfo?.folderId) this.store.removeFolderLink(folderInfo.folderId);
       await this.store.save();
@@ -211,49 +138,6 @@
       }
     }
 
-    async refreshForFolder(folderId, { configure = false } = {}) {
-      if (!sel.isGeminiAppPage() || this.isRefreshing) return;
-      const foldersApi = root.features?.folders;
-      const folder = foldersApi?.getFolderById?.(folderId);
-      if (!folder) return;
-
-      const existing = this.getLinkForFolder(folderId);
-      if (existing && !configure) {
-        await this._executeRefresh(existing);
-        return;
-      }
-
-      syncTheme();
-      this.closeModal();
-      const { backdrop, focusInitial } = buildGithubLinkModal(this, {
-        title: `GitHub link · ${folder.name}`,
-        subtitle: 'Linked repository for 1-click refresh in Gemini chats.',
-        existing,
-        onSave: async ({ repoUrl, branch }) => {
-          const saved = this.store.setFolderLink(folderId, { repoUrl, branch });
-          const curInfo = sel.getCurrentConversationInfo();
-          if (curInfo) {
-            this.store.setChatLink(canonicalKey(curInfo.id), { repoUrl, branch });
-          }
-          await this.store.save();
-          this.closeModal();
-          this._notifyUI();
-          if (saved) await this._executeRefresh(saved);
-        },
-        onUnlink: async () => {
-          this.store.removeFolderLink(folderId);
-          await this.store.save();
-          this.closeModal();
-          this._notifyUI();
-          showToast(`Removed GitHub link from "${folder.name}".`, 'info');
-        },
-      });
-      this.modalEl = backdrop;
-      document.body.appendChild(backdrop);
-      root.features?.handoff?.triggers?.syncFabVisibility?.();
-      focusInitial();
-    }
-
     async refreshForCurrentChat({ configure = false } = {}) {
       if (!sel.isGeminiAppPage() || this.isRefreshing) return;
       const existing = this.getLinkForCurrentChat();
@@ -262,14 +146,7 @@
         return;
       }
 
-      const curInfo = sel.getCurrentConversationInfo();
-      const convKey = curInfo ? canonicalKey(curInfo.id) : null;
-      const foldersApi = root.features?.folders;
-      const folderInfo =
-        curInfo && foldersApi?.isEnabled?.()
-          ? foldersApi.getFolderInfoForConversation(curInfo.id)
-          : null;
-
+      const { folderInfo } = this._getActiveContext();
       syncTheme();
       this.closeModal();
       const { backdrop, focusInitial } = buildGithubLinkModal(this, {
@@ -279,32 +156,14 @@
           : '1-click refresh for Gemini\'s native GitHub code import.',
         existing,
         onSave: async ({ repoUrl, branch }) => {
-          let saved = null;
-          if (convKey) {
-            saved = this.store.setChatLink(convKey, { repoUrl, branch });
-          }
-          if (folderInfo?.folderId) {
-            saved = this.store.setFolderLink(folderInfo.folderId, { repoUrl, branch }) || saved;
-          }
-          await this.store.save();
+          const res = await this.setLinkForCurrentChat({ repoUrl, branch });
           this.closeModal();
-          this._notifyUI();
-          if (saved) {
-            await this._executeRefresh(saved);
-          } else {
-            await this._executeRefresh({
-              repoUrl,
-              branch,
-              label: root.githubImport.parseGithubRepoLabel(repoUrl),
-            });
-          }
+          const target = res.link || { repoUrl, branch, label: parseGithubRepoLabel(repoUrl) };
+          await this._executeRefresh(target);
         },
         onUnlink: async () => {
-          if (convKey) this.store.removeChatLink(convKey);
-          if (folderInfo?.folderId) this.store.removeFolderLink(folderInfo.folderId);
-          await this.store.save();
+          await this.clearLinkForCurrentChat();
           this.closeModal();
-          this._notifyUI();
           showToast('Removed saved GitHub link.', 'info');
         },
       });

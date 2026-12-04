@@ -7,6 +7,7 @@
   <title>Groupir — Sync &amp; Backup</title>
   <link rel="stylesheet" href="options.css">
   <link rel="stylesheet" href="options-panels.css">
+  <link rel="stylesheet" href="options-import.css">
 </head>
 
 <body>
@@ -19,7 +20,7 @@
           <p class="subtitle">Multi-device Firefox Sync &amp; portable JSON backups</p>
         </div>
       </div>
-      <span class="version-badge" id="version-badge">v0.7.7</span>
+      <span class="version-badge" id="version-badge">v0.7.9</span>
     </header>
 
     <div class="banner" id="feedback-banner" role="status" aria-live="polite" hidden></div>
@@ -171,12 +172,14 @@
   <script src="../shared/dom.js"></script>
   <script src="../gemini/routes.js"></script>
   <script src="../shared/schema.js"></script>
+  <script src="../shared/schema-trash.js"></script>
   <script src="../sync/compression.js"></script>
   <script src="../sync/merge.js"></script>
   <script src="../sync/pack.js"></script>
   <script src="../sync/codec.js"></script>
   <script src="../sync/backup.js"></script>
   <script src="../sync/storage-io.js"></script>
+  <script src="../sync/backup-ops.js"></script>
   <script src="../sync/engine.js"></script>
   <script src="sync-card.js"></script>
   <script src="backup-card.js"></script>

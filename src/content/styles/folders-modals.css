@@ -1,4 +1,4 @@
-/* Folder / Subfolder Editor Modal & Move-to-Folder Modal (Material 3 primitives in components.css) */
+/* Folder Editor Modal layout, identity preview card & circular color palette */
 
 .rgi-modal-folder {
   max-width: 468px;
@@ -17,7 +17,6 @@
   min-height: 0;
 }
 
-/* Identity card: live 42x42 badge preview + Folder name field */
 .rgi-identity-card {
   display: flex;
   align-items: center;
@@ -58,7 +57,6 @@
   box-shadow: none;
 }
 
-/* 16 curated circular swatches + native custom color wheel */
 .rgi-color-panel {
   padding: 10px 12px;
 }
@@ -113,141 +111,4 @@
   cursor: pointer;
   border: none;
   padding: 0;
-}
-
-/* Icon & Badge Style Studio */
-.rgi-icon-studio {
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.rgi-icon-studio-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.rgi-icon-panel-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rgi-icon-grid {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 4px;
-}
-
-.rgi-icon-choice {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  height: 34px !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  border-radius: 10px !important;
-  border: 1px solid transparent !important;
-  background: transparent !important;
-  color: var(--rgi-text) !important;
-  font-family: inherit !important;
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  cursor: pointer !important;
-  box-shadow: none !important;
-  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
-}
-
-.rgi-icon-choice:hover {
-  background: var(--rgi-surface-hover) !important;
-}
-
-.rgi-icon-choice.rgi-selected {
-  background: var(--rgi-accent-soft) !important;
-  border-color: var(--rgi-accent) !important;
-  color: var(--rgi-accent) !important;
-}
-
-.rgi-emoji-choice {
-  font-size: 16px !important;
-}
-
-.rgi-emoji-custom-input {
-  padding: 7px 13px !important;
-  border-radius: 999px !important;
-  font-size: 12.5px !important;
-  background: var(--rgi-surface-elevated) !important;
-}
-
-/* Move-to-Folder Modal */
-.rgi-modal-move {
-  max-width: 440px;
-  max-height: 85vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.rgi-move-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 16px;
-  max-height: min(260px, 44vh);
-}
-
-.rgi-move-option {
-  display: flex !important;
-  align-items: center !important;
-  gap: 10px !important;
-  width: 100%;
-  padding: 9px 12px;
-  padding-left: calc(12px + var(--rgi-depth, 0) * 18px);
-  border-radius: 12px !important;
-  border: 1px solid var(--rgi-border) !important;
-  background: var(--rgi-surface) !important;
-  color: var(--rgi-text) !important;
-  font-family: "Google Sans", Roboto, Arial, sans-serif !important;
-  font-size: 13px !important;
-  font-weight: 500 !important;
-  text-align: left;
-  cursor: pointer !important;
-  flex: 0 0 auto;
-  box-sizing: border-box;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-}
-
-.rgi-move-option:hover {
-  background: var(--rgi-surface-hover) !important;
-  border-color: var(--rgi-accent) !important;
-}
-
-.rgi-move-option-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.rgi-move-option-new {
-  border-style: dashed !important;
-  color: var(--rgi-accent) !important;
-  background: transparent !important;
-}
-
-.rgi-move-option-new:hover {
-  background: var(--rgi-accent-soft) !important;
-}
-
-.rgi-move-option-unfile {
-  color: var(--rgi-text-muted) !important;
-  background: transparent !important;
-}
-
-.rgi-move-option-unfile:hover {
-  color: var(--rgi-text) !important;
 }

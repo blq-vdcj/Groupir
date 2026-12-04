@@ -2,7 +2,7 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { sleep, waitFor, syncTheme, showToast, log } = root.dom;
+  const { syncTheme, showToast, log } = root.dom;
   const sel = root.selectors;
   const {
     BulkDeleteRowSelection,
@@ -11,6 +11,7 @@
     buildConfirmDeleteModal,
     executeTrashSoftDelete,
     executePermanentDelete,
+    loadMoreRecentConversations,
   } = root.bulkDelete;
 
   class BulkDeleteFeature {
@@ -211,41 +212,8 @@
       }
     }
 
-    async loadMoreRecent() {
-      if (this.isLoadingMore || this.isDeleting) return;
-      const sidebar = sel.findSidebarRoot();
-      if (!sidebar) return;
-
-      this.isLoadingMore = true;
-      this.toolbar.render();
-
-      const beforeCount = this.getAllConversations().length;
-      try {
-        const loadBtn = sel.findLoadMoreButton(sidebar);
-        if (loadBtn) loadBtn.click();
-
-        const scroller = sel.findScrollableHistoryContainer(sidebar);
-        if (scroller) {
-          scroller.scrollTop = scroller.scrollHeight;
-          scroller.dispatchEvent(new Event('scroll', { bubbles: true }));
-        }
-
-        const loaded = await waitFor(() => this.getAllConversations().length > beforeCount, {
-          timeoutMs: 2500,
-          intervalMs: 120,
-        });
-
-        await sleep(150);
-        const added = Math.max(0, this.getAllConversations().length - beforeCount);
-        if (loaded && added > 0) {
-          showToast(`Loaded ${added} more conversation${added > 1 ? 's' : ''}.`, 'success');
-        } else {
-          showToast('No additional conversations loaded (end of list or already all visible).', 'info');
-        }
-      } finally {
-        this.isLoadingMore = false;
-        this.syncUI();
-      }
+    loadMoreRecent() {
+      return loadMoreRecentConversations(this);
     }
 
     openConfirmModal() {

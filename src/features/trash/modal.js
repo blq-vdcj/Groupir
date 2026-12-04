@@ -4,7 +4,13 @@
   const root = (globalThis.Groupir = globalThis.Groupir || {});
   const { el, svgIcon, showToast, createModalDialog, buildModalHeader } = root.dom;
   const UI_ICONS = root.icons.UI;
-  const { buildTrashEmptyState, buildTrashItemList, buildTrashUnloadedHint } = root.trash;
+  const {
+    buildTrashEmptyState,
+    buildTrashItemList,
+    buildTrashUnloadedHint,
+    buildTrashProgressBox,
+    updateTrashProgressUI,
+  } = root.trash;
 
   class TrashModal {
     constructor(controller) {
@@ -45,9 +51,7 @@
       this.render();
 
       this.countdownInterval = setInterval(() => {
-        if (this.isOpen() && !this.ctrl.isPurging) {
-          this.render();
-        }
+        if (this.isOpen() && !this.ctrl.isPurging) this.render();
       }, 30000);
     }
 
@@ -59,13 +63,9 @@
         clearInterval(this.countdownInterval);
         this.countdownInterval = null;
       }
-      if (this.modalEl && this.modalEl.isConnected) {
-        this.modalEl.remove();
-      }
+      if (this.modalEl && this.modalEl.isConnected) this.modalEl.remove();
       this.modalEl = null;
-      if (wasOpen && !silent) {
-        this.ctrl.renderSidebarEntry();
-      }
+      if (wasOpen && !silent) this.ctrl.renderSidebarEntry();
     }
 
     _onKeyDown(event) {
@@ -73,6 +73,13 @@
       if (event.key === 'Escape' && this.isOpen() && !this.ctrl.isPurging) {
         event.preventDefault();
         this.close();
+      }
+    }
+
+    updateProgressUI() {
+      if (!this.modalEl || !this.ctrl.isPurging) return;
+      if (!updateTrashProgressUI(this.modalEl, this.ctrl)) {
+        this.render();
       }
     }
 
@@ -90,7 +97,7 @@
       dialog.appendChild(this._buildHeader(total, policy));
 
       if (ctrl.isPurging) {
-        dialog.appendChild(this._buildProgressBox());
+        dialog.appendChild(buildTrashProgressBox(ctrl, () => this.render()));
         return;
       }
 
@@ -145,87 +152,20 @@
       });
     }
 
-    updateProgressUI() {
-      if (!this.modalEl || !this.ctrl.isPurging) return;
-      const box = this.modalEl.querySelector('.rgi-trash-progress-box');
-      if (!box) {
-        this.render();
-        return;
-      }
-      const ctrl = this.ctrl;
-      const { completed, total, failed, etaMs } = ctrl.purgeProgress;
-      const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
-      const label = box.querySelector('.rgi-tb-progress-label');
-      const stats = box.querySelector('.rgi-tb-progress-stats');
-      const fill = box.querySelector('.rgi-progress-fill');
-      const stopBtn = box.querySelector('.rgi-btn-stop');
-
-      const etaStr =
-        etaMs && etaMs > 0 && !ctrl.abortPurge
-          ? ` · ~${Math.max(1, Math.ceil(etaMs / 1000))}s`
-          : '';
-      if (label) {
-        label.textContent = ctrl.abortPurge ? 'Stopping purge…' : 'Permanently deleting conversations…';
-      }
-      if (stats) {
-        stats.textContent =
-          failed > 0 ? `${completed}/${total} (${failed} err)${etaStr}` : `${completed}/${total}${etaStr}`;
-      }
-      if (fill) fill.style.width = `${pct}%`;
-      if (stopBtn) stopBtn.disabled = ctrl.abortPurge;
-    }
-
-    _buildProgressBox() {
-      const ctrl = this.ctrl;
-      const { completed, total, failed } = ctrl.purgeProgress;
-      const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
-
-      return el('div', { className: 'rgi-panel rgi-trash-progress-box' }, [
-        el('div', { className: 'rgi-tb-progress-head' }, [
-          el('span', {
-            className: 'rgi-tb-progress-label',
-            text: ctrl.abortPurge ? 'Stopping purge…' : 'Permanently deleting conversations…',
-          }),
-          el('span', {
-            className: 'rgi-tb-progress-stats',
-            text: failed > 0 ? `${completed}/${total} (${failed} err)` : `${completed}/${total}`,
-          }),
-        ]),
-        el('div', { className: 'rgi-progress-track' }, [
-          el('div', { className: 'rgi-progress-fill', style: { width: `${pct}%` } }),
-        ]),
-        el(
-          'button',
-          {
-            className: 'rgi-btn rgi-btn-stop',
-            attrs: { type: 'button', disabled: ctrl.abortPurge },
-            events: {
-              click: () => {
-                ctrl.abortPurge = true;
-                this.render();
-              },
-            },
-          },
-          [svgIcon(UI_ICONS.stop, 14), el('span', { text: ctrl.abortPurge ? 'Stopping…' : 'Stop' })]
-        ),
-      ]);
-    }
-
     _buildFooter(st, total) {
-      const leftBtns = [];
-      if (total > 0) {
-        leftBtns.push(
-          el(
-            'button',
-            {
-              className: 'rgi-btn rgi-btn-secondary',
-              attrs: { type: 'button' },
-              events: { click: () => this.ctrl.restoreAll() },
-            },
-            [svgIcon(UI_ICONS.restore, 15), el('span', { text: 'Restore all' })]
-          )
-        );
-      }
+      const leftBtns = total > 0
+        ? [
+            el(
+              'button',
+              {
+                className: 'rgi-btn rgi-btn-secondary',
+                attrs: { type: 'button' },
+                events: { click: () => this.ctrl.restoreAll() },
+              },
+              [svgIcon(UI_ICONS.restore, 15), el('span', { text: 'Restore all' })]
+            ),
+          ]
+        : [];
 
       const rightBtns = [
         el('button', {

@@ -4,12 +4,14 @@
   const root = (globalThis.Groupir = globalThis.Groupir || {});
   const { waitFor, sleep, canonicalKey, showToast } = root.dom;
   const sel = root.selectors;
-  const { buildPendingChatPill } = root.folders;
-
-  const PENDING_STORAGE_KEY = root.schema.STORAGE_KEYS.PENDING_CHAT;
-  const LEGACY_SESSION_KEY = 'rgi_pending_folder_v1';
-  const PENDING_MAX_AGE_MS = 30 * 60 * 1000;
-  const MAX_KNOWN_KEYS = 5000;
+  const {
+    PENDING_MAX_AGE_MS,
+    MAX_KNOWN_KEYS,
+    scrubLegacyPendingKey,
+    loadPendingChat,
+    savePendingChat,
+    buildPendingChatPill,
+  } = root.folders;
 
   class FolderNewChatManager {
     constructor(controller) {
@@ -31,16 +33,11 @@
 
     async init() {
       document.addEventListener('click', this._onClickExistingRecent, true);
-
-      try {
-        sessionStorage.removeItem(LEGACY_SESSION_KEY);
-      } catch {
-        // Ignore restricted storage contexts
-      }
+      scrubLegacyPendingKey();
 
       if (!this.ctrl.isEnabled()) return;
 
-      const restored = await this._loadPending();
+      const restored = await loadPendingChat(this.store);
       if (restored) {
         this.pending = restored;
         this._startWatcher();
@@ -52,56 +49,9 @@
       }
     }
 
-    async _loadPending() {
-      const api = root.extApi;
-      if (!api || !api.storage || !api.storage.local) return null;
-      try {
-        const res = await api.storage.local.get(PENDING_STORAGE_KEY);
-        const parsed = res ? res[PENDING_STORAGE_KEY] : null;
-        if (!parsed || typeof parsed !== 'object') return null;
-
-        const startedAt = Number(parsed.startedAt);
-        const expired = !Number.isFinite(startedAt) || Date.now() - startedAt > PENDING_MAX_AGE_MS;
-        if (expired) {
-          await api.storage.local.remove(PENDING_STORAGE_KEY);
-          return null;
-        }
-        if (parsed.accountKey !== this.store.accountKey) return null;
-
-        const folderId = typeof parsed.folderId === 'string' ? parsed.folderId : '';
-        if (!folderId || !this.store.getFolderById(folderId)) {
-          await api.storage.local.remove(PENDING_STORAGE_KEY);
-          return null;
-        }
-
-        const rawKeys = Array.isArray(parsed.knownKeys) ? parsed.knownKeys.slice(0, MAX_KNOWN_KEYS) : [];
-        const knownKeys = rawKeys.map(canonicalKey).filter(Boolean);
-
-        return {
-          accountKey: this.store.accountKey,
-          folderId,
-          startedAt,
-          knownKeys,
-          instructionsApplied: Boolean(parsed.instructionsApplied),
-        };
-      } catch {
-        return null;
-      }
-    }
-
-    async _savePending(pending) {
+    async _setPending(pending) {
       this.pending = pending;
-      const api = root.extApi;
-      if (!api || !api.storage || !api.storage.local) return;
-      try {
-        if (pending) {
-          await api.storage.local.set({ [PENDING_STORAGE_KEY]: pending });
-        } else {
-          await api.storage.local.remove(PENDING_STORAGE_KEY);
-        }
-      } catch {
-        // Ignore storage write errors
-      }
+      await savePendingChat(pending);
     }
 
     async startInFolder(folderId) {
@@ -121,7 +71,7 @@
         if (k) knownKeys.add(k);
       }
 
-      await this._savePending({
+      await this._setPending({
         accountKey: this.store.accountKey,
         folderId: folder.id,
         startedAt: Date.now(),
@@ -173,7 +123,7 @@
       const inserted = sel.insertTextIntoPromptEditor(editor, effective.text);
       if (inserted && this.pending && this.pending.folderId === folderId) {
         this.pending.instructionsApplied = true;
-        await this._savePending(this.pending);
+        await this._setPending(this.pending);
       }
     }
 
@@ -204,7 +154,7 @@
       this._stopWatcher();
       this.removePill();
       if (!hadState) return;
-      this._savePending(null);
+      this._setPending(null);
       this.ctrl.renderSection();
     }
 

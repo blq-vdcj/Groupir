@@ -5,10 +5,10 @@
   const { el, svgIcon, showToast, createModalDialog, buildModalHeader } = root.dom;
   const { UI: UI_ICONS, FOLDER_COLORS } = root.icons;
   const {
-    MAX_DEPTH,
     buildFolderBadge,
     buildColorPicker,
     buildIconStudio,
+    buildLocationAndOrderField,
     buildEditorInstructionsField,
   } = root.folders;
 
@@ -79,22 +79,6 @@
       },
     });
 
-    const parentSelect = el('select', { className: 'rgi-field-input rgi-field-select' });
-    const rootOpt = el('option', { text: 'Top-level folder' });
-    rootOpt.value = '';
-    parentSelect.appendChild(rootOpt);
-
-    const subtreeHeight = isEdit ? store.getMaxSubtreeHeight(folder.id) : 0;
-    for (const { folder: candidate, depth } of store.getFlattenedTree()) {
-      if (isEdit && store.isDescendant(candidate.id, folder.id)) continue;
-      if (depth + 1 + subtreeHeight > MAX_DEPTH) continue;
-      const prefix = depth === 0 ? '' : '— '.repeat(depth);
-      const opt = el('option', { text: `${prefix}${candidate.name}` });
-      opt.value = candidate.id;
-      parentSelect.appendChild(opt);
-    }
-    parentSelect.value = selectedParentId || '';
-
     const instructionsField = buildEditorInstructionsField({
       store,
       folder,
@@ -103,10 +87,17 @@
       refreshPreview,
     });
 
-    parentSelect.addEventListener('change', () => {
-      selectedParentId = parentSelect.value || null;
-      refreshPreview();
-      instructionsField.updateHint();
+    const locationField = buildLocationAndOrderField({
+      ctrl,
+      store,
+      folder,
+      isEdit,
+      initialParentId,
+      onParentChange: (nextParentId) => {
+        selectedParentId = nextParentId;
+        refreshPreview();
+        instructionsField.updateHint();
+      },
     });
 
     refreshPreview();
@@ -127,7 +118,7 @@
         badgeStyle: selectedBadgeStyle,
         color: selectedColor,
         instructions: instructionsField.instructionsArea.value.trim(),
-        parentId: parentSelect.value || null,
+        parentId: locationField.parentSelect.value || null,
       });
 
       await store.save();
@@ -169,75 +160,35 @@
           el('span', { className: 'rgi-field-label', text: 'Icon & badge style' }),
           iconStudioEl,
         ]),
-        store.state.folders.length > 0
-          ? el('div', { className: 'rgi-field' }, [
-              el('div', { className: 'rgi-field-label-row' }, [
-                el('span', { className: 'rgi-field-label', text: 'Location & order' }),
-                isEdit
-                  ? el('div', { className: 'rgi-md-chip-group' }, [
-                      el(
-                        'button',
-                        {
-                          className: 'rgi-md-chip-btn',
-                          attrs: { type: 'button', title: 'Move folder up in list' },
-                          events: {
-                            click: async () => {
-                              const moved = await ctrl.moveFolderStep(folder.id, -1);
-                              if (moved) showToast(`Moved "${folder.name}" up.`, 'info', 1800);
-                            },
-                          },
-                        },
-                        [svgIcon(UI_ICONS.arrowUp, 12), el('span', { text: 'Up' })]
-                      ),
-                      el(
-                        'button',
-                        {
-                          className: 'rgi-md-chip-btn',
-                          attrs: { type: 'button', title: 'Move folder down in list' },
-                          events: {
-                            click: async () => {
-                              const moved = await ctrl.moveFolderStep(folder.id, 1);
-                              if (moved) showToast(`Moved "${folder.name}" down.`, 'info', 1800);
-                            },
-                          },
-                        },
-                        [svgIcon(UI_ICONS.arrowDown, 12), el('span', { text: 'Down' })]
-                      ),
-                    ])
-                  : null,
-              ]),
-              parentSelect,
-            ])
-          : null,
+        locationField.fieldEl,
         instructionsField.fieldEl,
         errorMsg,
       ]
     );
 
-    const leftActions = [];
-    if (isEdit) {
-      leftActions.push(
-        el(
-          'button',
-          {
-            className: 'rgi-btn rgi-btn-danger-ghost',
-            attrs: {
-              type: 'button',
-              title: trashEnabled
-                ? 'Moves only the folder to Trash — chats return safely to Recent'
-                : 'Deletes only the folder — chats return safely to Recent',
-            },
-            events: {
-              click: async () => {
-                await ctrl.deleteFolder(folder.id);
-                ctrl.closeModal();
+    const leftActions = isEdit
+      ? [
+          el(
+            'button',
+            {
+              className: 'rgi-btn rgi-btn-danger-ghost',
+              attrs: {
+                type: 'button',
+                title: trashEnabled
+                  ? 'Moves only the folder to Trash — chats return safely to Recent'
+                  : 'Deletes only the folder — chats return safely to Recent',
+              },
+              events: {
+                click: async () => {
+                  await ctrl.deleteFolder(folder.id);
+                  ctrl.closeModal();
+                },
               },
             },
-          },
-          [svgIcon(UI_ICONS.trash, 14), el('span', { text: trashEnabled ? 'Move to Trash' : 'Delete' })]
-        )
-      );
-    }
+            [svgIcon(UI_ICONS.trash, 14), el('span', { text: trashEnabled ? 'Move to Trash' : 'Delete' })]
+          ),
+        ]
+      : [];
 
     const modalHeading = isEdit
       ? folder.parentId
