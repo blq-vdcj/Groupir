@@ -77,6 +77,15 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 
 ---
 
+### Send to Antigravity & Rules / Skills `.md` Bridge
+- **1-click Handoff from any discussion**: open **Send to Antigravity** from the sidebar pill above Folders, the floating `✦ Antigravity` chat button, the toolbar popup, or `Alt + Shift + H`.
+- **Discard drafts, keep decisions**: choose **Final response**, **Last exchange**, **Pick turns**, or **Full chat**, use **Consolidate in Gemini** to synthesize final decisions first, edit the live Markdown preview with token/size counters, and copy or download `.md`.
+- **Folder Instructions ↔ Antigravity Rules / Skills**: import `.md` rules/skills or export folder instructions as `.agent/rules/<slug>.md` or `SKILL.md` directly from the Folder Editor.
+
+![Send to Antigravity Handoff Modal](docs/screenshots/08-send-to-antigravity.png)
+
+---
+
 ## Keyboard Shortcuts
 
 | Shortcut | Action |
