@@ -137,6 +137,50 @@
       });
     }
 
+    async setLinkForCurrentChat({ repoUrl, branch = '' }) {
+      const cleanUrl = String(repoUrl || '').trim();
+      if (!GITHUB_URL_RE.test(cleanUrl)) {
+        return { ok: false, error: 'Invalid GitHub URL (https://github.com/owner/repo).' };
+      }
+      const curInfo = sel.getCurrentConversationInfo();
+      const convKey = curInfo ? canonicalKey(curInfo.id) : null;
+      const foldersApi = root.features?.folders;
+      const folderInfo =
+        curInfo && foldersApi?.isEnabled?.()
+          ? foldersApi.getFolderInfoForConversation(curInfo.id)
+          : null;
+
+      let saved = null;
+      if (convKey) {
+        saved = this.store.setChatLink(convKey, { repoUrl: cleanUrl, branch });
+      }
+      if (folderInfo?.folderId) {
+        saved = this.store.setFolderLink(folderInfo.folderId, { repoUrl: cleanUrl, branch }) || saved;
+      }
+      await this.store.save();
+      this._notifyUI();
+      if (this.settings.enableGithubAutoRefresh) {
+        this.watcher.scheduleQuickCheck();
+      }
+      return { ok: true, link: saved || this.getLinkForCurrentChat() };
+    }
+
+    async clearLinkForCurrentChat() {
+      const curInfo = sel.getCurrentConversationInfo();
+      const convKey = curInfo ? canonicalKey(curInfo.id) : null;
+      const foldersApi = root.features?.folders;
+      const folderInfo =
+        curInfo && foldersApi?.isEnabled?.()
+          ? foldersApi.getFolderInfoForConversation(curInfo.id)
+          : null;
+
+      if (convKey) this.store.removeChatLink(convKey);
+      if (folderInfo?.folderId) this.store.removeFolderLink(folderInfo.folderId);
+      await this.store.save();
+      this._notifyUI();
+      return { ok: true, link: null };
+    }
+
     async triggerAutoRefresh(link, shortSha = '') {
       await this._executeRefresh(link, {
         toastMessage: shortSha

@@ -74,8 +74,7 @@
   to { transform: rotate(360deg); }
 }
 
-.rgi-github-fab.rgi-spinning > .rgi-svg-icon,
-.rgi-folder-gh-btn.rgi-spinning > .rgi-svg-icon {
+.rgi-github-fab.rgi-spinning > .rgi-svg-icon {
   animation: rgi-spin 850ms linear infinite;
 }
 

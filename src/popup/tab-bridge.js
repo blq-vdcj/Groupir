@@ -131,6 +131,19 @@
       this.currentStatus = { needsReload: true };
     }
 
+    async sendToActiveTab(payload) {
+      if (!this.activeTab || !this.currentStatus || this.currentStatus.needsReload) return null;
+      try {
+        const resp = await api.tabs.sendMessage(this.activeTab.id, payload);
+        if (resp && resp.ok) {
+          this.renderConnectedState(resp);
+        }
+        return resp || null;
+      } catch {
+        return null;
+      }
+    }
+
     async syncSettingsToTab(nextSettings) {
       if (!this.activeTab || !this.currentStatus || this.currentStatus.needsReload) return;
       try {

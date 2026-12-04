@@ -324,16 +324,59 @@
         setNativeInputValue(dlgParts.urlInput, formatImportUrl(repoUrl, branch));
       }
 
-      await waitFor(() => !dlgParts.submitBtn.disabled, { timeoutMs: 1200, intervalMs: 40 });
-      await sleep(60);
+      const isSubmitReady = (btn) =>
+        Boolean(
+          btn &&
+            btn.isConnected &&
+            !btn.disabled &&
+            btn.getAttribute('aria-disabled') !== 'true' &&
+            !btn.classList.contains('mat-mdc-button-disabled')
+        );
 
-      if (dlgParts.submitBtn.disabled) {
+      const readyBtn = await waitFor(
+        () => {
+          const fresh = findGithubDialogElements();
+          if (fresh && isSubmitReady(fresh.submitBtn)) return fresh.submitBtn;
+          return isSubmitReady(dlgParts.submitBtn) ? dlgParts.submitBtn : null;
+        },
+        { timeoutMs: 3000, intervalMs: 50 }
+      );
+
+      if (!readyBtn) {
         return { ok: false, error: 'Gemini\'s Import button stayed disabled — check the repository URL.' };
       }
 
-      robustClick(dlgParts.submitBtn);
+      await sleep(140);
+      robustClick(readyBtn);
 
-      await waitFor(() => !dlgParts.dialog.isConnected, { timeoutMs: 5000, intervalMs: 80 });
+      let closed = await waitFor(() => !dlgParts.dialog.isConnected, {
+        timeoutMs: 1200,
+        intervalMs: 60,
+      });
+
+      // Retry once if Angular needed an extra tick after async URL validation
+      if (!closed) {
+        const fresh = findGithubDialogElements();
+        const retryBtn = fresh?.submitBtn || readyBtn;
+        if (retryBtn && retryBtn.isConnected) {
+          retryBtn.focus();
+          robustClick(retryBtn);
+        }
+        if (dlgParts.urlInput && dlgParts.urlInput.isConnected) {
+          dlgParts.urlInput.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true })
+          );
+        }
+        closed = await waitFor(() => !dlgParts.dialog.isConnected, {
+          timeoutMs: 5000,
+          intervalMs: 80,
+        });
+      }
+
+      if (!closed) {
+        return { ok: false, error: 'Gemini\'s Import dialog did not close — click Importer manually.' };
+      }
+
       return { ok: true, label };
     } catch (err) {
       log('warn', 'GitHub refresh automation failed:', err);

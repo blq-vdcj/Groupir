@@ -16,7 +16,7 @@
         <h1>Groupir</h1>
         <p class="subtitle">Quality of Life · Gemini</p>
       </div>
-      <span class="version-badge" id="version-badge">v0.7.6</span>
+      <span class="version-badge" id="version-badge">v0.7.7</span>
     </header>
 
     <section class="status-card" id="status-card">
@@ -134,6 +134,24 @@
 
     <section class="settings-section">
       <h2>GitHub Auto-Refresh</h2>
+
+      <div class="gh-token-box" id="gh-repo-box">
+        <span class="setting-title">Linked repository (active chat)</span>
+        <div class="gh-token-row">
+          <input
+            type="url"
+            id="opt-github-repo"
+            class="token-input"
+            placeholder="https://github.com/owner/repo"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Linked GitHub repository URL"
+          >
+          <button type="button" class="btn-mini btn-mini-fit" id="btn-save-gh-repo">Save</button>
+          <button type="button" class="btn-mini btn-mini-fit" id="btn-clear-gh-repo" hidden>Clear</button>
+        </div>
+        <span class="setting-hint" id="gh-repo-hint">Open a Gemini chat to view or change its linked repo.</span>
+      </div>
 
       <label class="setting-row">
         <span class="setting-copy">

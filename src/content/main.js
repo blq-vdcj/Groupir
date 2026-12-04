@@ -25,6 +25,8 @@
       ...bulkDelete.getStateSnapshot(),
       ...(folders ? folders.getStateSnapshot() : {}),
       ...(trash ? trash.getStateSnapshot() : {}),
+      githubLink: githubRefresh ? githubRefresh.getLinkForCurrentChat() : null,
+      hasActiveChat: Boolean(sel.getCurrentConversationInfo()),
     };
   }
 
@@ -105,6 +107,19 @@
             handoff.openModal();
           }
           return Promise.resolve(buildStatusPayload());
+
+        case 'RGI_SET_GITHUB_LINK':
+          if (!githubRefresh) return Promise.resolve({ ok: false, error: 'Unavailable' });
+          return githubRefresh
+            .setLinkForCurrentChat({
+              repoUrl: message.repoUrl || '',
+              branch: message.branch || '',
+            })
+            .then((res) => ({ ...buildStatusPayload(), ...res }));
+
+        case 'RGI_CLEAR_GITHUB_LINK':
+          if (!githubRefresh) return Promise.resolve({ ok: false, error: 'Unavailable' });
+          return githubRefresh.clearLinkForCurrentChat().then(() => buildStatusPayload());
 
         case 'RGI_UPDATE_SETTINGS':
           applySettings(message.settings || {});

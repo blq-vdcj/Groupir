@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.7.6-0b57d0" alt="Version 0.7.6" />
+    <img src="https://img.shields.io/badge/Version-0.7.7-0b57d0" alt="Version 0.7.7" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -87,7 +87,7 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 ---
 
 ### GitHub Refresh & Auto-Refresh on Push
-- **1-click refresh next to Folders & Antigravity**: refresh Gemini's native GitHub repository import directly from the `↻` icon on each folder row or the floating `↻ GitHub` pill next to `✦ Antigravity` (`Shift + Click` to edit or unlink the repository URL & branch).
+- **1-click refresh next to Antigravity**: refresh Gemini's native GitHub repository import directly from the floating `↻ GitHub` pill next to `✦ Antigravity`, or view/edit/clear the remembered repository URL directly in the toolbar popup.
 - **Automatic repo capture**: manually importing a repository through Gemini's native `+ → Import code` dialog automatically saves the GitHub link for the active conversation and its folder.
 - **Optional Auto-Refresh on Push**: enable **Auto-refresh on push** in the toolbar popup to detect new commits via `api.github.com` ETag checks (`304 Not Modified` uses zero quota) on tab focus and every 45 seconds.
 - **Private repositories (optional)**: create a free GitHub Fine-grained Personal Access Token with **Contents: Read-only** (plus GitHub's required **Metadata: Read-only**) and paste it in the popup — stored locally only, never synced or exported.
@@ -131,15 +131,18 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.7.6.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.7.7.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.7.6.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.7.7.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
 
 ---
 
 ## Changelog
 
+- **`v0.7.7`**:
+  - **Reliable automatic GitHub dialog submission**: waits for Angular Material `Importer` button readiness (`disabled` + `aria-disabled` + `.mat-mdc-button-disabled`) with retry + `Enter` fallback so the dialog submits and closes automatically.
+  - **Streamlined UI & Popup Repo Manager**: removed the `↻` button from sidebar folder rows (keeping only the bottom-right `↻ GitHub` floating pill), and added a **Linked repository (active chat)** viewer/editor in the toolbar popup to inspect, update, or clear the remembered GitHub URL.
 - **`v0.7.6`**: Fixed Gemini GitHub Refresh DOM automation for the single-row prompt composer (`+` button geometric + multilingual detection, nested **More imports / Plus d'importations** submenu navigation, and `/tree/<branch>` URL formatting for Gemini's single-input dialog).
 - **`v0.7.5`**: Fixed Firefox `permissions.request()` user-gesture handling when toggling **GitHub Auto-Refresh** (synchronous invocation + `permissions.onAdded` persistence in background script so the setting stays enabled even if Firefox closes the popup for the permission prompt).
 - **`v0.7.4`**: Added **GitHub Refresh & Auto-Refresh on Push**:

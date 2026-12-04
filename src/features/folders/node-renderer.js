@@ -7,37 +7,7 @@
   const { MAX_DEPTH, buildFolderBadge } = root.folders;
 
   function buildFolderRowActions(ctrl, folder, canAddSubfolder) {
-    const ghApi = root.features?.githubRefresh;
-    const ghLink = ghApi ? ghApi.getLinkForFolder(folder.id) : null;
-
     return el('div', { className: 'rgi-folder-actions' }, [
-      ghApi
-        ? el(
-            'button',
-            {
-              className: `rgi-icon-btn rgi-icon-btn-sm rgi-folder-action-btn rgi-folder-gh-btn${
-                ghLink ? ' rgi-active' : ''
-              }${ghApi.isRefreshing ? ' rgi-spinning' : ''}`,
-              attrs: {
-                type: 'button',
-                disabled: ghApi.isRefreshing,
-                title: ghLink
-                  ? `Refresh GitHub: ${ghLink.label} (Shift+Click to edit)`
-                  : `Link & refresh GitHub repo for "${folder.name}"`,
-                'aria-label': ghLink
-                  ? `Refresh GitHub ${ghLink.label} for ${folder.name}`
-                  : `Link GitHub repo for ${folder.name}`,
-              },
-              events: {
-                click: (e) => {
-                  e.stopPropagation();
-                  ghApi.refreshForFolder(folder.id, { configure: Boolean(e.shiftKey) });
-                },
-              },
-            },
-            [svgIcon(UI_ICONS.refresh, 13)]
-          )
-        : null,
       el(
         'button',
         {

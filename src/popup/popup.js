@@ -16,5 +16,6 @@
     await settingsPanel.load();
     await githubPanel.load();
     await tabBridge.refreshTabStatus();
+    githubPanel.syncFromTabStatus(tabBridge.currentStatus);
   })();
 })();
