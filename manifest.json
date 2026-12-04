@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Groupir - Gemini Quality of Life",
   "short_name": "Groupir",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Quality of life enhancements for gemini.google.com/app: Material 3 folders & subfolders, Trash with auto-purge, Antigravity Markdown handoff & Rules/Skills import-export, Firefox Sync & JSON backup, multi-select, and silent bulk delete.",
   "browser_specific_settings": {
     "gecko": {
@@ -28,10 +28,12 @@
     "activeTab"
   ],
   "optional_host_permissions": [
-    "https://api.github.com/*"
+    "https://api.github.com/*",
+    "https://codeload.github.com/*"
   ],
   "background": {
     "scripts": [
+      "src/background/zip-unpack.js",
       "src/background/github-poller.js"
     ]
   },
@@ -84,6 +86,7 @@
         "src/gemini/transcript.js",
         "src/gemini/github-selectors.js",
         "src/gemini/github-import.js",
+        "src/gemini/file-attach.js",
         "src/gemini/deleter-stealth.js",
         "src/gemini/deleter.js",
         "src/features/trash/store.js",

@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.8.0-0b57d0" alt="Version 0.8.0" />
+    <img src="https://img.shields.io/badge/Version-0.8.1-0b57d0" alt="Version 0.8.1" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -91,7 +91,7 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 ---
 
 ### GitHub Refresh & Auto-Refresh on Push
-- **1-click refresh next to Antigravity**: refresh Gemini's native GitHub repository import directly from the floating `↻ GitHub` pill next to `✦ Antigravity`, or view/edit/clear the remembered repository URL directly in the toolbar popup.
+- **Full `.md` source bundle import (100% readable by Gemini)**: when GitHub permissions are enabled, clicking `↻ GitHub` downloads the repository archive in 1 request, unpacks it natively in memory (`DecompressionStream('deflate-raw')`), strips binary/generated files (`.png`, `.zip`, `node_modules`, lockfiles), and attaches a single `<repo>-<branch>-<sha>.md` file directly to Gemini's prompt composer so Gemini can read every line of code (falls back gracefully to Gemini's native *Import code* dialog if permissions are not enabled).
 - **Automatic repo capture**: manually importing a repository through Gemini's native `+ → Import code` dialog automatically saves the GitHub link for the active conversation and its folder.
 - **Optional Auto-Refresh on Push**: enable **Auto-refresh on push** in the toolbar popup to detect new commits via `api.github.com` ETag checks (`304 Not Modified` uses zero quota) on tab focus and every 45 seconds.
 - **Private repositories (optional)**: create a free GitHub Fine-grained Personal Access Token with **Contents: Read-only** (plus GitHub's required **Metadata: Read-only**) and paste it in the popup — stored locally only, never synced or exported.
@@ -115,7 +115,7 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 ## Privacy & Security
 
 - **Zero data collection**: declares `data_collection_permissions: { required: ["none"] }`.
-- **Zero third-party dependencies & opt-in network only**: 100% plain JavaScript, CSS, and HTML — no bundler, no analytics, and zero network calls by default. Only if you explicitly enable **GitHub Auto-Refresh**, Firefox requests `optional_host_permissions` for `https://api.github.com/*` to check commit SHAs directly from your browser.
+- **Zero third-party dependencies & opt-in network only**: 100% plain JavaScript, CSS, and HTML — no bundler, no analytics, and zero network calls by default. Only if you explicitly enable **GitHub Auto-Refresh**, Firefox requests `optional_host_permissions` for `https://api.github.com/*` and `https://codeload.github.com/*` to check commit SHAs and unpack source archives directly in your browser.
 - **Minimal permissions & strict CSP**: only `storage` and `activeTab` required at install, explicit strict `content_security_policy` on extension pages, and content scripts strictly scoped to `https://gemini.google.com/`, `/app*`, and `/u/*/app*`.
 - **Hardened DOM & isolated storage**: zero `innerHTML`/`eval`, `Object.create(null)` safe maps, `event.isTrusted` input guards, streaming 2 MiB decompression cap, and local-only GitHub tokens isolated in the background script (never synced, backed up, or exposed to `gemini.google.com`).
 
@@ -137,15 +137,17 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.8.0.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.8.1.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.8.0.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, and `tools/` are excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.8.1.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, and `tools/` are excluded) to Mozilla AMO.
 
 ---
 
 ## Changelog
 
+- **`v0.8.1`**:
+  - **Direct Full-Source `.md` GitHub Import (Zero ZIP Truncation)**: downloads the repository zipball in 1 request (`optional_host_permissions`: `api.github.com` + `codeload.github.com`), unpacks it in memory with zero dependencies (`DecompressionStream('deflate-raw')` + strict 10 MB / 2 MB anti-zip-bomb caps), skips binaries & lockfiles, and attaches a single `<repo>-<branch>-<sha>.md` file directly into Gemini's prompt composer so Gemini reads 100% of the code (with automatic fallback to Gemini's native *Import code* dialog when permissions are not granted).
 - **`v0.8.0`**:
   - **Gemini ↔ Antigravity Code Patch Loop (Levels 1, 2 & 3)**:
     - **Level 1 (Groupir UI)**: added **Brief / Code Patch** toggle in *Send to Antigravity*, **Prepare Patch in Gemini** meta-prompt, automatic Git YAML frontmatter (`repo`, `branch`, `base_sha`, `chat_url`), and standardized `groupir-patch-*.md` downloads.
@@ -194,7 +196,8 @@ Groupir/
 │   └── antigravity-patch-watcher.py  # Level 3 watcher: ~/Downloads -> .agent/inbox/ -> Antigravity API
 └── src/
     ├── background/                   # MV3 event-page background scripts
-    │   └── github-poller.js          # Opt-in ETag commit checker for api.github.com (isolated PAT)
+    │   ├── zip-unpack.js             # Zero-dependency native ZIP unpacker & Markdown repo packer
+    │   └── github-poller.js          # Opt-in ETag commit checker & zipball fetcher (isolated PAT)
     ├── shared/                       # Reusable primitives & canonical data schemas
     │   ├── settings.js               # Persistent preferences (browser.storage.local)
     │   ├── icons.js                  # Shared SVG paths, color/icon catalogs & visual validators
@@ -224,6 +227,7 @@ Groupir/
     │   ├── transcript.js             # Active Gemini conversation turn extractor
     │   ├── github-selectors.js       # Multilingual "+" button, submenu & import dialog selectors
     │   ├── github-import.js          # Gemini native GitHub code import automation (EN/FR)
+    │   ├── file-attach.js            # Direct Markdown file attachment into Gemini prompt composer
     │   ├── deleter-stealth.js        # Stealth overlay suppression & single-chat DOM deleter
     │   └── deleter.js                # Bulk deletion runner (Pause/Resume, ETA, abort)
     ├── features/

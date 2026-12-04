@@ -5,7 +5,7 @@
   const api = root.extApi || (typeof browser !== 'undefined' ? browser : chrome);
   const settingsApi = root.settings;
   const TOKEN_STORAGE_KEY = root.schema.STORAGE_KEYS.GITHUB_TOKEN;
-  const GITHUB_ORIGIN = 'https://api.github.com/*';
+  const GITHUB_ORIGINS = ['https://api.github.com/*', 'https://codeload.github.com/*'];
   const GITHUB_URL_RE = /^https:\/\/github\.com\/([a-zA-Z0-9_.-]+)\/([a-zA-Z0-9_.-]+)(?:\/[^\s]*)?$/i;
 
   class PopupGithubPanel {
@@ -106,7 +106,7 @@
     async _hasPermission() {
       if (!api?.permissions?.contains) return false;
       try {
-        return await api.permissions.contains({ origins: [GITHUB_ORIGIN] });
+        return await api.permissions.contains({ origins: GITHUB_ORIGINS });
       } catch {
         return false;
       }
@@ -133,8 +133,8 @@
       this.optAuto.checked = active;
       this.tokenBox.hidden = !active;
       this.autoHint.textContent = active
-        ? 'Active · checks on tab focus & every 45s (ETag)'
-        : 'Checks api.github.com via ETag when tab is active';
+        ? 'Active · ETag auto-refresh + full .md source import'
+        : 'Enables full .md source import & ETag auto-refresh on push';
 
       this._renderTokenState(Boolean(token));
     }
@@ -164,11 +164,11 @@
         // MUST be called synchronously in the user input handler (before any await) for Firefox
         let reqPromise;
         try {
-          reqPromise = api.permissions.request({ origins: [GITHUB_ORIGIN] });
+          reqPromise = api.permissions.request({ origins: GITHUB_ORIGINS });
         } catch {
           this.optAuto.checked = false;
           this.tokenBox.hidden = true;
-          this.autoHint.textContent = 'Could not request permission for api.github.com';
+          this.autoHint.textContent = 'Could not request GitHub host permissions';
           return;
         }
 
@@ -176,12 +176,12 @@
           if (!granted) {
             this.optAuto.checked = false;
             this.tokenBox.hidden = true;
-            this.autoHint.textContent = 'Permission for api.github.com was not granted';
+            this.autoHint.textContent = 'GitHub host permissions were not granted';
             return;
           }
           const next = await settingsApi.save({ enableGithubAutoRefresh: true });
           this.tokenBox.hidden = false;
-          this.autoHint.textContent = 'Active · checks on tab focus & every 45s (ETag)';
+          this.autoHint.textContent = 'Active · ETag auto-refresh + full .md source import';
           await this.tabBridge.syncSettingsToTab(next);
         });
         return;
@@ -189,7 +189,7 @@
 
       settingsApi.save({ enableGithubAutoRefresh: false }).then(async (next) => {
         this.tokenBox.hidden = true;
-        this.autoHint.textContent = 'Checks api.github.com via ETag when tab is active';
+        this.autoHint.textContent = 'Enables full .md source import & ETag auto-refresh on push';
         await this.tabBridge.syncSettingsToTab(next);
       });
     }

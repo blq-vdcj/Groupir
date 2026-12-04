@@ -2,9 +2,15 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
+  const api = root.extApi || (typeof browser !== 'undefined' ? browser : chrome);
   const { canonicalKey, showToast, syncTheme, log } = root.dom;
   const sel = root.selectors;
-  const { GITHUB_URL_RE, parseGithubRepoLabel, runNativeGithubImport } = root.githubImport;
+  const {
+    GITHUB_URL_RE,
+    parseGithubRepoLabel,
+    runNativeGithubImport,
+    attachTextFileToPrompt,
+  } = root.githubImport;
   const { GithubLinksStore, GithubCommitWatcher, GithubDialogCapture, buildGithubLinkModal } =
     root.githubRefresh;
 
@@ -116,6 +122,46 @@
       });
     }
 
+    async _tryDirectBundleImport(link) {
+      if (!api?.runtime?.sendMessage) return { ok: false, reason: 'no_runtime' };
+      const match = String(link?.repoUrl || '').match(GITHUB_URL_RE);
+      if (!match) return { ok: false, reason: 'invalid_repo' };
+      const owner = match[1];
+      const repo = match[2].replace(/\.git$/i, '');
+
+      let resp;
+      try {
+        resp = await api.runtime.sendMessage({
+          type: 'RGI_GITHUB_FETCH_BUNDLE',
+          owner,
+          repo,
+          branch: link.branch || '',
+        });
+      } catch {
+        return { ok: false, reason: 'runtime_error' };
+      }
+
+      if (!resp || !resp.ok || !resp.markdown) {
+        return { ok: false, reason: resp?.reason || 'fetch_failed' };
+      }
+
+      const attached = await attachTextFileToPrompt({
+        filename: resp.filename,
+        content: resp.markdown,
+        repoName: repo,
+      });
+      if (!attached.ok) {
+        return { ok: false, reason: 'attach_failed', error: attached.error };
+      }
+
+      if (resp.sha && this.store?.updateCommitState) {
+        if (this.store.updateCommitState(link.repoUrl, link.branch || '', { sha: resp.sha })) {
+          await this.store.save();
+        }
+      }
+      return { ok: true, filename: resp.filename, fileCount: resp.fileCount };
+    }
+
     async _executeRefresh(link, { toastMessage = '' } = {}) {
       if (this.isRefreshing) return;
       this.isRefreshing = true;
@@ -123,9 +169,26 @@
 
       try {
         showToast(toastMessage || `Refreshing GitHub repo "${link.label}"…`, 'info', 2500);
+        const direct = await this._tryDirectBundleImport(link);
+        if (direct.ok) {
+          showToast(
+            `Attached "${direct.filename}" (${direct.fileCount} source files) for Gemini.`,
+            'success',
+            3600
+          );
+          if (this.settings.enableGithubAutoRefresh) {
+            this.watcher.scheduleQuickCheck();
+          }
+          return;
+        }
+
         const res = await runNativeGithubImport(link);
         if (res.ok) {
-          showToast(`Refreshed GitHub repo "${res.label}".`, 'success', 3200);
+          const hint =
+            direct.reason === 'permission_missing'
+              ? ' (enable GitHub Auto-Refresh in popup for full .md source import)'
+              : '';
+          showToast(`Refreshed GitHub repo "${res.label}"${hint}.`, 'success', 3800);
           if (this.settings.enableGithubAutoRefresh) {
             this.watcher.scheduleQuickCheck();
           }
