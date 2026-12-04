@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.7.4-0b57d0" alt="Version 0.7.4" />
+    <img src="https://img.shields.io/badge/Version-0.7.5-0b57d0" alt="Version 0.7.5" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -131,15 +131,16 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.7.4.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.7.5.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.7.4.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.7.5.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
 
 ---
 
 ## Changelog
 
+- **`v0.7.5`**: Fixed Firefox `permissions.request()` user-gesture handling when toggling **GitHub Auto-Refresh** (synchronous invocation + `permissions.onAdded` persistence in background script so the setting stays enabled even if Firefox closes the popup for the permission prompt).
 - **`v0.7.4`**: Added **GitHub Refresh & Auto-Refresh on Push**:
   - 1-click `↻` refresh button next to each folder and `↻ GitHub` pill next to the floating `✦ Antigravity` button (automates Gemini's native *Import code* flow in EN/FR, with automatic capture of manually imported repos).
   - Optional **Auto-refresh on push** in the toolbar popup (`optional_host_permissions` for `https://api.github.com/*` only when enabled): checks latest commit SHA on tab focus & every 45 s using ETag (`304 Not Modified` uses zero quota), with local-only read-only PAT support for private repositories.

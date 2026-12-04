@@ -78,32 +78,48 @@
         : 'Optional — stored locally only (Contents: Read-only).';
     }
 
-    async _onToggleAuto() {
+    _onToggleAuto() {
       const wantEnable = this.optAuto.checked;
 
       if (wantEnable) {
-        let granted = await this._hasPermission();
-        if (!granted && api?.permissions?.request) {
-          try {
-            granted = await api.permissions.request({ origins: [GITHUB_ORIGIN] });
-          } catch {
-            granted = false;
-          }
-        }
-        if (!granted) {
+        if (!api?.permissions?.request) {
           this.optAuto.checked = false;
           this.tokenBox.hidden = true;
-          this.autoHint.textContent = 'Permission for api.github.com was not granted';
+          this.autoHint.textContent = 'Permissions API unavailable in this browser';
           return;
         }
+
+        // MUST be called synchronously in the user input handler (before any await) for Firefox
+        let reqPromise;
+        try {
+          reqPromise = api.permissions.request({ origins: [GITHUB_ORIGIN] });
+        } catch {
+          this.optAuto.checked = false;
+          this.tokenBox.hidden = true;
+          this.autoHint.textContent = 'Could not request permission for api.github.com';
+          return;
+        }
+
+        Promise.resolve(reqPromise).then(async (granted) => {
+          if (!granted) {
+            this.optAuto.checked = false;
+            this.tokenBox.hidden = true;
+            this.autoHint.textContent = 'Permission for api.github.com was not granted';
+            return;
+          }
+          const next = await settingsApi.save({ enableGithubAutoRefresh: true });
+          this.tokenBox.hidden = false;
+          this.autoHint.textContent = 'Active · checks on tab focus & every 45s (ETag)';
+          await this.tabBridge.syncSettingsToTab(next);
+        });
+        return;
       }
 
-      const next = await settingsApi.save({ enableGithubAutoRefresh: wantEnable });
-      this.tokenBox.hidden = !wantEnable;
-      this.autoHint.textContent = wantEnable
-        ? 'Active · checks on tab focus & every 45s (ETag)'
-        : 'Checks api.github.com via ETag when tab is active';
-      await this.tabBridge.syncSettingsToTab(next);
+      settingsApi.save({ enableGithubAutoRefresh: false }).then(async (next) => {
+        this.tokenBox.hidden = true;
+        this.autoHint.textContent = 'Checks api.github.com via ETag when tab is active';
+        await this.tabBridge.syncSettingsToTab(next);
+      });
     }
 
     async _onSaveToken() {

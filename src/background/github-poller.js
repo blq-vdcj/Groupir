@@ -4,6 +4,7 @@
   const api = typeof browser !== 'undefined' ? browser : chrome;
   const GITHUB_ORIGIN = 'https://api.github.com/*';
   const TOKEN_STORAGE_KEY = 'regroupini_github_token_v1';
+  const SETTINGS_STORAGE_KEY = 'regroupini_settings_v1';
 
   const OWNER_REPO_RE = /^[a-zA-Z0-9_.-]{1,100}$/;
   const BRANCH_RE = /^[a-zA-Z0-9_./-]{0,128}$/;
@@ -103,6 +104,29 @@
     } catch {
       return { ok: false, reason: 'network_error' };
     }
+  }
+
+  if (api?.permissions?.onAdded) {
+    api.permissions.onAdded.addListener(async (perms) => {
+      const origins = Array.isArray(perms?.origins) ? perms.origins : [];
+      if (!origins.some((o) => o === GITHUB_ORIGIN || o.startsWith('https://api.github.com/'))) {
+        return;
+      }
+      if (!api?.storage?.local) return;
+      try {
+        const res = await api.storage.local.get(SETTINGS_STORAGE_KEY);
+        const cur = res?.[SETTINGS_STORAGE_KEY] && typeof res[SETTINGS_STORAGE_KEY] === 'object'
+          ? res[SETTINGS_STORAGE_KEY]
+          : {};
+        if (!cur.enableGithubAutoRefresh) {
+          await api.storage.local.set({
+            [SETTINGS_STORAGE_KEY]: { ...cur, enableGithubAutoRefresh: true },
+          });
+        }
+      } catch {
+        // Ignore storage write failure
+      }
+    });
   }
 
   if (api?.runtime?.onMessage) {
