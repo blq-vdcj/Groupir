@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.7.9-0b57d0" alt="Version 0.7.9" />
+    <img src="https://img.shields.io/badge/Version-0.8.0-0b57d0" alt="Version 0.8.0" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -77,9 +77,13 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 
 ---
 
-### Send to Antigravity & Rules / Skills `.md` Bridge
+### Send to Antigravity, Code Patch Loop & Rules / Skills `.md` Bridge
 - **1-click Handoff from any discussion**: open **Send to Antigravity** from the floating `✦ Antigravity` button in the bottom-right corner of active chats, the toolbar popup, or `Alt + Shift + H`.
-- **Discard drafts, keep decisions**: choose **Final response**, **Last exchange**, **Pick turns**, or **Full chat**, use **Consolidate in Gemini** to synthesize final decisions first, edit the live Markdown preview with token/size counters, and copy or download `.md`.
+- **Brief or Code Patch mode**: switch between **Brief** (discard drafts, keep decisions) and **Code Patch** (embeds `repo`, `branch`, and `base_sha` YAML frontmatter from the linked GitHub repo + 1-click **Prepare Patch in Gemini** meta-prompt + `groupir-patch-*.md` download).
+- **Closed-loop Antigravity Review (Levels 1, 2 & 3)**:
+  - **Level 1**: Copy or download structured `groupir-patch-*.md` directly from Gemini.
+  - **Level 2**: Drop patches into `.agent/inbox/` and ask Antigravity to audit/apply via `.agent/skills/review-gemini-patch/SKILL.md` (checks git drift against `base_sha`, audits security/architecture, waits for confirmation, then `git push` triggers Groupir's GitHub Auto-Refresh back in Gemini).
+  - **Level 3**: Run `python3 tools/antigravity-patch-watcher.py` locally (zero deps, not packaged in AMO `.zip`) to auto-route `~/Downloads/groupir-patch-*.md` into `.agent/inbox/` and optionally open an Antigravity review conversation via `ConversationService/CreateConversation`.
 - **Folder Instructions ↔ Antigravity Rules / Skills**: import `.md` rules/skills or export folder instructions as `.agent/rules/<slug>.md` or `SKILL.md` directly from the Folder Editor.
 
 ![Send to Antigravity Handoff Modal](docs/screenshots/08-send-to-antigravity.png)
@@ -131,15 +135,20 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.7.9.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.8.0.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.7.9.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.8.0.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, and `tools/` are excluded) to Mozilla AMO.
 
 ---
 
 ## Changelog
 
+- **`v0.8.0`**:
+  - **Gemini ↔ Antigravity Code Patch Loop (Levels 1, 2 & 3)**:
+    - **Level 1 (Groupir UI)**: added **Brief / Code Patch** toggle in *Send to Antigravity*, **Prepare Patch in Gemini** meta-prompt, automatic Git YAML frontmatter (`repo`, `branch`, `base_sha`, `chat_url`), and standardized `groupir-patch-*.md` downloads.
+    - **Level 2 (Antigravity Skill & Inbox)**: added `.agent/skills/review-gemini-patch/SKILL.md` (checks git drift against `base_sha`, audits security & modularity, waits for confirmation before applying) and `.gitignore` rule for `.agent/inbox/`.
+    - **Level 3 (Local Watcher)**: added zero-dependency `tools/antigravity-patch-watcher.py` (excluded from AMO `.zip`) to auto-route `~/Downloads/groupir-patch-*.md` into `.agent/inbox/` and optionally start a local Antigravity review conversation via `ConversationService`.
 - **`v0.7.9`**:
   - **Deep Modular Refactoring**: split all 20 remaining files over 250 lines (16 JS modules + 4 CSS stylesheets) into focused single-responsibility modules (113 packaged files: 88 JS, 19 CSS, max 255 lines).
 - **`v0.7.7`**:
@@ -178,6 +187,9 @@ Groupir/
 ├── LICENSE                           # MIT License
 ├── icons/                            # PNG icons (48, 96, 128)
 ├── docs/screenshots/                 # README & AMO showcase screenshots (not packaged in .zip)
+├── .agent/skills/review-gemini-patch/# Antigravity skill for auditing & applying Gemini patches (not packaged)
+├── tools/                            # Local companion scripts (not packaged in .zip)
+│   └── antigravity-patch-watcher.py  # Level 3 watcher: ~/Downloads -> .agent/inbox/ -> Antigravity API
 └── src/
     ├── background/                   # MV3 event-page background scripts
     │   └── github-poller.js          # Opt-in ETag commit checker for api.github.com (isolated PAT)
@@ -257,9 +269,10 @@ Groupir/
     │   │   ├── executor.js           # Trash soft-delete & permanent stealth deletion runners
     │   │   ├── load-more.js          # Progressive "Load more" history scroller
     │   │   └── controller.js         # Selection state coordinator & public API
-    │   ├── handoff/                  # Antigravity Markdown Handoff & Rules/Skills bridge
+    │   ├── handoff/                  # Antigravity Markdown Handoff, Code Patch & Rules/Skills bridge
     │   │   ├── markdown.js           # Handoff brief, Rule/Skill .md formatters & parser
-    │   │   ├── turn-picker.js        # Scope tabs & per-turn selection checklist
+    │   │   ├── patch-format.js       # Code Patch YAML frontmatter, Prepare Patch prompt & filenames
+    │   │   ├── turn-picker.js        # Scope tabs, Brief/Code Patch mode row, clipboard & turn picker
     │   │   ├── modal.js              # Material 3 Handoff modal (preview, copy, download)
     │   │   ├── quick-triggers.js     # Floating bottom-right dock (GitHub Refresh + Antigravity)
     │   │   └── controller.js         # Lifecycle, Alt+Shift+H shortcut & consolidation helper

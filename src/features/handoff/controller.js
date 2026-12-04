@@ -4,7 +4,8 @@
   const root = (globalThis.Groupir = globalThis.Groupir || {});
   const { hasExternalMutations, showToast, syncTheme, log } = root.dom;
   const sel = root.selectors;
-  const { CONSOLIDATE_PROMPT, buildHandoffModal, HandoffQuickTriggers } = root.handoff;
+  const { CONSOLIDATE_PROMPT, PATCH_PREPARE_PROMPT, buildHandoffModal, HandoffQuickTriggers } =
+    root.handoff;
 
   class HandoffFeature {
     constructor() {
@@ -117,6 +118,8 @@
         }
       }
 
+      const githubLink = root.features?.githubRefresh?.getLinkForCurrentChat?.() || null;
+
       this.closeModal();
       const { backdrop, focusInitial } = buildHandoffModal(this, {
         title,
@@ -124,6 +127,7 @@
         folderPath,
         folderInstructions,
         turns,
+        githubLink,
       });
       this.modalEl = backdrop;
       document.body.appendChild(backdrop);
@@ -137,6 +141,20 @@
       if (ok) {
         showToast(
           'Consolidation prompt inserted — send it, then open Send to Antigravity (Alt+Shift+H).',
+          'info',
+          4800
+        );
+      } else {
+        showToast('Could not locate the Gemini prompt box.', 'error');
+      }
+    }
+
+    insertPatchPrompt() {
+      this.closeModal();
+      const ok = sel.fillPromptEditor(PATCH_PREPARE_PROMPT);
+      if (ok) {
+        showToast(
+          'Patch prompt inserted — send it, then export Code Patch (Alt+Shift+H).',
           'info',
           4800
         );

@@ -9,37 +9,17 @@
     estimateTokens,
     formatByteSize,
     buildHandoffMarkdown,
+    buildPatchMarkdown,
+    buildPatchFilename,
     downloadTextFile,
+    copyToClipboard,
+    buildHandoffModeRow,
     buildHandoffScopeControls,
   } = root.handoff;
 
-  async function copyToClipboard(text) {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch {
-        // Fallback below
-      }
-    }
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.left = '-9999px';
-    document.body.appendChild(ta);
-    ta.select();
-    let ok = false;
-    try {
-      ok = document.execCommand('copy');
-    } catch {
-      ok = false;
-    }
-    ta.remove();
-    return ok;
-  }
-
-  function buildHandoffModal(ctrl, { title, url, folderPath, folderInstructions, turns }) {
+  function buildHandoffModal(ctrl, { title, url, folderPath, folderInstructions, turns, githubLink = null }) {
     let includeInstructions = Boolean(folderInstructions && folderInstructions.trim());
+    let exportMode = githubLink ? 'patch' : 'brief';
 
     const selectedIndices = new Set();
     let defaultIdx = turns.length - 1;
@@ -69,7 +49,7 @@
 
     let currentScope = 'final';
     const rebuildPreview = () => {
-      previewArea.value = buildHandoffMarkdown({
+      const payload = {
         title,
         url,
         folderPath,
@@ -78,7 +58,10 @@
         scope: currentScope,
         selectedIndices,
         includeInstructions,
-      });
+        githubLink,
+      };
+      previewArea.value =
+        exportMode === 'patch' ? buildPatchMarkdown(payload) : buildHandoffMarkdown(payload);
       updateStats();
     };
 
@@ -136,19 +119,26 @@
       );
     }
 
+    const consolidateLabel = el('span', { text: 'Consolidate in Gemini' });
     const consolidateBtn = el(
       'button',
       {
         className: 'rgi-btn rgi-btn-secondary',
-        attrs: {
-          type: 'button',
-          title: 'Pre-fill Gemini prompt to synthesize only final decisions before exporting',
+        attrs: { type: 'button' },
+        events: {
+          click: () => {
+            if (exportMode === 'patch') {
+              ctrl.insertPatchPrompt();
+            } else {
+              ctrl.insertConsolidatePrompt();
+            }
+          },
         },
-        events: { click: () => ctrl.insertConsolidatePrompt() },
       },
-      [svgIcon(UI_ICONS.spark, 14), el('span', { text: 'Consolidate in Gemini' })]
+      [svgIcon(UI_ICONS.spark, 14), consolidateLabel]
     );
 
+    const downloadLabel = el('span', { text: 'Download .md' });
     const downloadBtn = el(
       'button',
       {
@@ -156,15 +146,19 @@
         attrs: { type: 'button', title: 'Download as Markdown (.md) file' },
         events: {
           click: () => {
-            const filename = `handoff-${slugify(title, 'gemini-chat')}.md`;
+            const filename =
+              exportMode === 'patch'
+                ? buildPatchFilename({ title, githubLink })
+                : `handoff-${slugify(title, 'gemini-chat')}.md`;
             downloadTextFile(filename, previewArea.value);
             showToast(`Downloaded ${filename}.`, 'success');
           },
         },
       },
-      [svgIcon(UI_ICONS.download, 15), el('span', { text: 'Download .md' })]
+      [svgIcon(UI_ICONS.download, 15), downloadLabel]
     );
 
+    const copyLabel = el('span', { text: 'Copy brief' });
     const copyBtn = el(
       'button',
       {
@@ -175,17 +169,43 @@
             const ok = await copyToClipboard(previewArea.value);
             if (ok) {
               ctrl.closeModal();
-              showToast('Copied Antigravity handoff brief to clipboard.', 'success');
+              showToast(
+                exportMode === 'patch'
+                  ? 'Copied Antigravity code patch to clipboard.'
+                  : 'Copied Antigravity handoff brief to clipboard.',
+                'success'
+              );
             } else {
               showToast('Clipboard blocked — use Download .md or copy from preview.', 'error');
             }
           },
         },
       },
-      [svgIcon(UI_ICONS.copy, 15), el('span', { text: 'Copy brief' })]
+      [svgIcon(UI_ICONS.copy, 15), copyLabel]
     );
 
+    const previewLabel = el('span', { className: 'rgi-field-label' });
+    const modeControls = buildHandoffModeRow({
+      initialMode: exportMode,
+      githubLink,
+      onModeChange: (nextMode) => {
+        exportMode = nextMode;
+        const isPatch = exportMode === 'patch';
+        consolidateLabel.textContent = isPatch ? 'Prepare Patch in Gemini' : 'Consolidate in Gemini';
+        consolidateBtn.title = isPatch
+          ? 'Pre-fill Gemini prompt to output a structured Antigravity Patch (summary, files, diffs)'
+          : 'Pre-fill Gemini prompt to synthesize only final decisions before exporting';
+        downloadLabel.textContent = isPatch ? 'Download patch .md' : 'Download .md';
+        copyLabel.textContent = isPatch ? 'Copy patch' : 'Copy brief';
+        previewLabel.textContent = isPatch
+          ? 'Antigravity Patch Markdown (includes repo & base SHA frontmatter)'
+          : 'Markdown brief (editable before export)';
+        rebuildPreview();
+      },
+    });
+
     scopeControls.sync();
+    modeControls.sync();
 
     const subtitle = folderPath
       ? `${title} · ${folderPath}`
@@ -204,11 +224,12 @@
           badgeVariant: 'accent',
           onClose: () => ctrl.closeModal(),
         }),
+        modeControls.modeRow,
         el('div', { className: 'rgi-handoff-controls' }, [scopeControls.scopeBar, statsPill]),
         scopeControls.turnsPanel,
         instToggleRow,
         el('div', { className: 'rgi-field rgi-handoff-preview-field' }, [
-          el('span', { className: 'rgi-field-label', text: 'Markdown brief (editable before export)' }),
+          previewLabel,
           previewArea,
         ]),
         el('div', { className: 'rgi-modal-actions rgi-modal-actions-split' }, [

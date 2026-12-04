@@ -2,6 +2,9 @@
 dist/*.zip
 dist/*.xpi
 
+# Local Groupir -> Antigravity patch inbox (never commit user patches)
+.agent/inbox/
+
 # OS & editor files
 .DS_Store
 Thumbs.db
