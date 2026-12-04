@@ -191,7 +191,24 @@
           return;
         }
 
-        log('debug', 'CODEBASE.md direct import skipped:', direct.reason, direct.error || '');
+        log('warn', 'CODEBASE.md direct import unavailable:', direct.reason, direct.error || '');
+        if (direct.reason === 'permission_missing') {
+          showToast(
+            'Enable "Auto-refresh on push" in the Groupir popup to fetch CODEBASE.md without ZIP.',
+            'info',
+            5000
+          );
+          return;
+        }
+        if (direct.reason !== 'not_found') {
+          showToast(
+            `Could not fetch CODEBASE.md (${direct.reason}). Check repo URL or GitHub token.`,
+            'error',
+            4800
+          );
+          return;
+        }
+
         const res = await runNativeGithubImport(link);
         if (res.ok) {
           showToast(`Refreshed GitHub repo "${res.label}".`, 'success', 3200);

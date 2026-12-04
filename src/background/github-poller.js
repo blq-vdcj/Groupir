@@ -121,37 +121,45 @@
     }
 
     const token = await readLocalToken();
-    const url =
-      `https://api.github.com/repos/${encodeURIComponent(cleanOwner)}/${encodeURIComponent(cleanRepo)}` +
-      `/contents/CODEBASE.md?ref=${encodeURIComponent(cleanBranch)}`;
-
     const headers = {
       Accept: 'application/vnd.github.raw+json',
       'X-GitHub-Api-Version': '2022-11-28',
     };
     if (token) headers.Authorization = `Bearer ${token}`;
 
-    try {
-      const resp = await fetch(url, {
-        method: 'GET',
-        headers,
-        cache: 'no-store',
-        credentials: 'omit',
-      });
-      if (resp.status === 401) return { ok: false, status: 401, reason: 'invalid_token' };
-      if (resp.status === 403) return { ok: false, status: 403, reason: 'rate_limited_or_forbidden' };
-      if (resp.status === 404) return { ok: false, status: 404, reason: 'not_found' };
-      if (!resp.ok) return { ok: false, status: resp.status, reason: `http_${resp.status}` };
+    const branchesToTry = cleanBranch === 'gemini' ? ['gemini'] : [cleanBranch, 'gemini'];
+    let lastStatus = 0;
 
-      const text = await resp.text();
-      const byteLength = new TextEncoder().encode(text).length;
-      if (!byteLength) return { ok: false, reason: 'empty_file' };
-      if (byteLength > MAX_CODEBASE_BYTES) return { ok: false, reason: 'too_large' };
+    for (const ref of branchesToTry) {
+      const url =
+        `https://api.github.com/repos/${encodeURIComponent(cleanOwner)}/${encodeURIComponent(cleanRepo)}` +
+        `/contents/CODEBASE.md?ref=${encodeURIComponent(ref)}`;
 
-      return { ok: true, filename: 'CODEBASE.md', markdown: text, byteLength };
-    } catch (err) {
-      return { ok: false, reason: 'network_error', error: String(err?.message || err || '') };
+      try {
+        const resp = await fetch(url, {
+          method: 'GET',
+          headers,
+          cache: 'no-store',
+          credentials: 'omit',
+        });
+        lastStatus = resp.status;
+        if (resp.status === 404) continue;
+        if (resp.status === 401) return { ok: false, status: 401, reason: 'invalid_token' };
+        if (resp.status === 403) return { ok: false, status: 403, reason: 'rate_limited_or_forbidden' };
+        if (!resp.ok) return { ok: false, status: resp.status, reason: `http_${resp.status}` };
+
+        const text = await resp.text();
+        const byteLength = new TextEncoder().encode(text).length;
+        if (!byteLength) return { ok: false, reason: 'empty_file' };
+        if (byteLength > MAX_CODEBASE_BYTES) return { ok: false, reason: 'too_large' };
+
+        return { ok: true, filename: 'CODEBASE.md', markdown: text, byteLength, branch: ref };
+      } catch (err) {
+        return { ok: false, reason: 'network_error', error: String(err?.message || err || '') };
+      }
     }
+
+    return { ok: false, status: lastStatus || 404, reason: 'not_found' };
   }
 
   if (api?.permissions?.onAdded) {

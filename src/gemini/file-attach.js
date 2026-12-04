@@ -139,12 +139,15 @@
       await removePreviousFileChips(filename);
       const beforeAnyCount = findAttachedFileChips('').length;
 
-      const dropBundle = buildPageFileDataTransfer(filename, content, mimeType);
-      dispatchPageEvent(dropZone, 'dragenter', 'drop', dropBundle);
-      dispatchPageEvent(dropZone, 'dragover', 'drop', dropBundle);
-      dispatchPageEvent(dropZone, 'drop', 'drop', dropBundle);
-      if (await waitForAttachedChip(filename, beforeAnyCount, 1400)) {
-        return { ok: true, method: 'drop' };
+      const dropTargets = [dropZone, document.body].filter(Boolean);
+      for (const target of dropTargets) {
+        const dropBundle = buildPageFileDataTransfer(filename, content, mimeType);
+        dispatchPageEvent(target, 'dragenter', 'drop', dropBundle);
+        dispatchPageEvent(target, 'dragover', 'drop', dropBundle);
+        dispatchPageEvent(target, 'drop', 'drop', dropBundle);
+        if (await waitForAttachedChip(filename, beforeAnyCount, 1200)) {
+          return { ok: true, method: 'drop' };
+        }
       }
 
       editor.focus();
