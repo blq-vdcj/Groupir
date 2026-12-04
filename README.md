@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.7.2-0b57d0" alt="Version 0.7.2" />
+    <img src="https://img.shields.io/badge/Version-0.7.3-0b57d0" alt="Version 0.7.3" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -123,15 +123,16 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.7.2.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.7.3.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.7.2.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.7.3.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/` is excluded) to Mozilla AMO.
 
 ---
 
 ## Changelog
 
+- **`v0.7.3`**: Streamlined **Send to Antigravity** triggers — kept only the floating bottom-right `✦ Antigravity` chat button, the toolbar popup action, and `Alt + Shift + H` (removed redundant sidebar & Folders header triggers), and refreshed all project showcase screenshots.
 - **`v0.7.2`**:
   - **Full Modular Refactoring**: split all large modules into single-responsibility files (86 packaged files: 65 JS, 15 CSS, 0 files over 350 lines).
   - **Security Hardening**: streaming 2 MiB decompression ceiling against gzip bombs, pre-read 256 KB `.md` file size guard, entity sanitization caps, `noopener,noreferrer` new-tab navigation, `on*` attribute guard in `el()`, and explicit strict `content_security_policy.extension_pages`.
