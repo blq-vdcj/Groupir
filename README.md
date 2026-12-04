@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.8.6-0b57d0" alt="Version 0.8.6" />
+    <img src="https://img.shields.io/badge/Version-0.8.7-0b57d0" alt="Version 0.8.7" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -138,15 +138,16 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.8.6.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.8.7.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.8.6.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, and `tools/` are excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.8.7.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, and `tools/` are excluded) to Mozilla AMO.
 
 ---
 
 ## Changelog
 
+- **`v0.8.7`**: Direct `CODEBASE.md` fetch via `api.github.com/repos/<owner>/<repo>/contents/CODEBASE.md?ref=<branch>` (zero redirects, zero ZIP, zero extra permissions) — attaches `CODEBASE.md` directly to Gemini's prompt (or downloads it in 1 click if DOM drop is blocked), with automatic fallback to Gemini's native GitHub import for repos without `CODEBASE.md`.
 - **`v0.8.6`**:
   - **Lightweight `gemini` Branch Workflow (Full Code Readability)**: added `tools/pack-codebase.py` and `.github/workflows/gemini-branch.yml` to automatically maintain a single-file orphan `gemini` branch (`CODEBASE.md`, zero PNGs/binaries) on every push to `main` so Gemini's native GitHub connector reads 100% of the code.
   - **Cleaned Extension Surface**: removed experimental in-browser zipball unpacking (`zip-unpack.js`, `file-attach.js`, `codeload.github.com` host permission) — extension stays strictly scoped to `optional_host_permissions: ["https://api.github.com/*"]`.
@@ -231,6 +232,7 @@ Groupir/
     │   ├── transcript.js             # Active Gemini conversation turn extractor
     │   ├── github-selectors.js       # Multilingual "+" button, submenu & import dialog selectors
     │   ├── github-import.js          # Gemini native GitHub code import automation (EN/FR)
+    │   ├── file-attach.js            # Direct CODEBASE.md attachment into Gemini prompt composer
     │   ├── deleter-stealth.js        # Stealth overlay suppression & single-chat DOM deleter
     │   └── deleter.js                # Bulk deletion runner (Pause/Resume, ETA, abort)
     ├── features/

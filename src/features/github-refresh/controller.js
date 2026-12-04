@@ -2,9 +2,15 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
+  const api = root.extApi || (typeof browser !== 'undefined' ? browser : chrome);
   const { canonicalKey, showToast, syncTheme, log } = root.dom;
   const sel = root.selectors;
-  const { GITHUB_URL_RE, parseGithubRepoLabel, runNativeGithubImport } = root.githubImport;
+  const {
+    GITHUB_URL_RE,
+    parseGithubRepoLabel,
+    runNativeGithubImport,
+    attachTextFileToPrompt,
+  } = root.githubImport;
   const { GithubLinksStore, GithubCommitWatcher, GithubDialogCapture, buildGithubLinkModal } =
     root.githubRefresh;
 
@@ -116,6 +122,55 @@
       });
     }
 
+    async _tryDirectCodebaseImport(link) {
+      if (!api?.runtime?.sendMessage) return { ok: false, reason: 'no_runtime' };
+      const match = String(link?.repoUrl || '').match(GITHUB_URL_RE);
+      if (!match) return { ok: false, reason: 'invalid_repo' };
+      const owner = match[1];
+      const repo = match[2].replace(/\.git$/i, '');
+
+      let resp;
+      try {
+        resp = await api.runtime.sendMessage({
+          type: 'RGI_GITHUB_FETCH_CODEBASE',
+          owner,
+          repo,
+          branch: link.branch || 'gemini',
+        });
+      } catch {
+        return { ok: false, reason: 'runtime_error' };
+      }
+
+      if (!resp || !resp.ok || !resp.markdown) {
+        return { ok: false, reason: resp?.reason || 'fetch_failed', error: resp?.error || '' };
+      }
+
+      const attached = await attachTextFileToPrompt({
+        filename: resp.filename || 'CODEBASE.md',
+        content: resp.markdown,
+      });
+      if (attached.ok) {
+        return {
+          ok: true,
+          mode: 'attached',
+          filename: resp.filename || 'CODEBASE.md',
+          kb: Math.round((resp.byteLength || 0) / 1024),
+        };
+      }
+
+      if (root.handoff?.downloadTextFile) {
+        root.handoff.downloadTextFile(resp.filename || 'CODEBASE.md', resp.markdown);
+        return {
+          ok: true,
+          mode: 'downloaded',
+          filename: resp.filename || 'CODEBASE.md',
+          kb: Math.round((resp.byteLength || 0) / 1024),
+        };
+      }
+
+      return { ok: false, reason: 'attach_failed', error: attached.error || '' };
+    }
+
     async _executeRefresh(link, { toastMessage = '' } = {}) {
       if (this.isRefreshing) return;
       this.isRefreshing = true;
@@ -123,6 +178,20 @@
 
       try {
         showToast(toastMessage || `Refreshing GitHub repo "${link.label}"…`, 'info', 2500);
+        const direct = await this._tryDirectCodebaseImport(link);
+        if (direct.ok) {
+          const msg =
+            direct.mode === 'attached'
+              ? `Attached "${direct.filename}" (${direct.kb} KB) — full source ready for Gemini.`
+              : `Downloaded "${direct.filename}" (${direct.kb} KB) — drop it into Gemini's prompt.`;
+          showToast(msg, 'success', 4200);
+          if (this.settings.enableGithubAutoRefresh) {
+            this.watcher.scheduleQuickCheck();
+          }
+          return;
+        }
+
+        log('debug', 'CODEBASE.md direct import skipped:', direct.reason, direct.error || '');
         const res = await runNativeGithubImport(link);
         if (res.ok) {
           showToast(`Refreshed GitHub repo "${res.label}".`, 'success', 3200);

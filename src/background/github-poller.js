@@ -106,6 +106,54 @@
     }
   }
 
+  const MAX_CODEBASE_BYTES = 2 * 1024 * 1024; // 2 MiB safety cap
+
+  async function fetchCodebaseMarkdown({ owner, repo, branch = 'gemini' }) {
+    const cleanOwner = String(owner || '').trim();
+    const cleanRepo = String(repo || '').trim().replace(/\.git$/i, '');
+    const cleanBranch = String(branch || 'gemini').trim() || 'gemini';
+
+    if (!OWNER_REPO_RE.test(cleanOwner) || !OWNER_REPO_RE.test(cleanRepo) || !BRANCH_RE.test(cleanBranch)) {
+      return { ok: false, reason: 'invalid_repo' };
+    }
+    if (!(await hasGithubPermission())) {
+      return { ok: false, reason: 'permission_missing' };
+    }
+
+    const token = await readLocalToken();
+    const url =
+      `https://api.github.com/repos/${encodeURIComponent(cleanOwner)}/${encodeURIComponent(cleanRepo)}` +
+      `/contents/CODEBASE.md?ref=${encodeURIComponent(cleanBranch)}`;
+
+    const headers = {
+      Accept: 'application/vnd.github.raw+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    try {
+      const resp = await fetch(url, {
+        method: 'GET',
+        headers,
+        cache: 'no-store',
+        credentials: 'omit',
+      });
+      if (resp.status === 401) return { ok: false, status: 401, reason: 'invalid_token' };
+      if (resp.status === 403) return { ok: false, status: 403, reason: 'rate_limited_or_forbidden' };
+      if (resp.status === 404) return { ok: false, status: 404, reason: 'not_found' };
+      if (!resp.ok) return { ok: false, status: resp.status, reason: `http_${resp.status}` };
+
+      const text = await resp.text();
+      const byteLength = new TextEncoder().encode(text).length;
+      if (!byteLength) return { ok: false, reason: 'empty_file' };
+      if (byteLength > MAX_CODEBASE_BYTES) return { ok: false, reason: 'too_large' };
+
+      return { ok: true, filename: 'CODEBASE.md', markdown: text, byteLength };
+    } catch (err) {
+      return { ok: false, reason: 'network_error', error: String(err?.message || err || '') };
+    }
+  }
+
   if (api?.permissions?.onAdded) {
     api.permissions.onAdded.addListener(async (perms) => {
       const origins = Array.isArray(perms?.origins) ? perms.origins : [];
@@ -138,6 +186,9 @@
 
       if (message.type === 'RGI_GITHUB_CHECK_COMMIT') {
         return checkLatestCommit(message);
+      }
+      if (message.type === 'RGI_GITHUB_FETCH_CODEBASE') {
+        return fetchCodebaseMarkdown(message);
       }
       return undefined;
     });
