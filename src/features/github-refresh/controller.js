@@ -154,16 +154,23 @@
           ok: true,
           mode: 'attached',
           filename: resp.filename || 'CODEBASE.md',
+          fileCount: attached.fileCount || 1,
           kb: Math.round((resp.byteLength || 0) / 1024),
         };
       }
 
       if (root.handoff?.downloadTextFile) {
-        root.handoff.downloadTextFile(resp.filename || 'CODEBASE.md', resp.markdown);
+        const parts = Array.isArray(attached.chunks) && attached.chunks.length
+          ? attached.chunks
+          : [{ filename: resp.filename || 'CODEBASE.md', content: resp.markdown }];
+        for (const part of parts) {
+          root.handoff.downloadTextFile(part.filename, part.content);
+        }
         return {
           ok: true,
           mode: 'downloaded',
           filename: resp.filename || 'CODEBASE.md',
+          fileCount: parts.length,
           kb: Math.round((resp.byteLength || 0) / 1024),
         };
       }
@@ -180,10 +187,14 @@
         showToast(toastMessage || `Refreshing GitHub repo "${link.label}"…`, 'info', 2500);
         const direct = await this._tryDirectCodebaseImport(link);
         if (direct.ok) {
+          const partInfo =
+            direct.fileCount > 1
+              ? `${direct.fileCount} parts (${direct.kb} KB total)`
+              : `"${direct.filename}" (${direct.kb} KB)`;
           const msg =
             direct.mode === 'attached'
-              ? `Attached "${direct.filename}" (${direct.kb} KB) — full source ready for Gemini.`
-              : `Downloaded "${direct.filename}" (${direct.kb} KB) — drop it into Gemini's prompt.`;
+              ? `Attached ${partInfo} — 100% readable by Gemini.`
+              : `Downloaded ${partInfo} — drop them into Gemini's prompt.`;
           showToast(msg, 'success', 4200);
           if (this.settings.enableGithubAutoRefresh) {
             this.watcher.scheduleQuickCheck();

@@ -66,18 +66,68 @@
     return removed;
   }
 
-  function buildPageFileDataTransfer(filename, content, mimeType) {
+  const MAX_CHUNK_BYTES = 130 * 1024; // Stay safely below Gemini's ~150 KB per-file truncation cap
+
+  function utf8Len(str) {
+    return new TextEncoder().encode(String(str || '')).length;
+  }
+
+  function splitMarkdownIntoChunks(filename, content, maxBytes = MAX_CHUNK_BYTES) {
+    const text = String(content || '');
+    if (utf8Len(text) <= maxBytes) {
+      return [{ filename, content: text }];
+    }
+
+    const dotIdx = filename.lastIndexOf('.');
+    const stem = dotIdx > 0 ? filename.slice(0, dotIdx) : filename;
+    const ext = dotIdx > 0 ? filename.slice(dotIdx) : '.md';
+
+    const sections = text.split(/\n(?=### File: )/);
+    const rawChunks = [];
+    let current = '';
+    let currentBytes = 0;
+
+    for (const sec of sections) {
+      const piece = current ? `\n${sec}` : sec;
+      const pieceBytes = utf8Len(piece);
+      if (current && currentBytes + pieceBytes > maxBytes) {
+        rawChunks.push(current.trimEnd() + '\n');
+        current = sec;
+        currentBytes = utf8Len(sec);
+      } else {
+        current += piece;
+        currentBytes += pieceBytes;
+      }
+    }
+    if (current.trim()) {
+      rawChunks.push(current.trimEnd() + '\n');
+    }
+
+    const total = rawChunks.length;
+    return rawChunks.map((body, idx) => {
+      const partNum = idx + 1;
+      const prefix = idx === 0 ? '' : `# ${stem} (Part ${partNum}/${total})\n\n`;
+      return {
+        filename: `${stem}-${partNum}${ext}`,
+        content: `${prefix}${body}`,
+      };
+    });
+  }
+
+  function buildPageFilesDataTransfer(files, mimeType) {
     const pageWin = window.wrappedJSObject || window;
     const FileCtor = pageWin.File || File;
     const DtCtor = pageWin.DataTransfer || DataTransfer;
-    const parts = typeof cloneInto === 'function' ? cloneInto([content], pageWin) : [content];
-    const opts =
-      typeof cloneInto === 'function'
-        ? cloneInto({ type: mimeType, lastModified: Date.now() }, pageWin)
-        : { type: mimeType, lastModified: Date.now() };
     const dt = new DtCtor();
-    const file = new FileCtor(parts, filename, opts);
-    dt.items.add(file);
+    const now = Date.now();
+    for (const entry of files) {
+      const parts = typeof cloneInto === 'function' ? cloneInto([entry.content], pageWin) : [entry.content];
+      const opts =
+        typeof cloneInto === 'function'
+          ? cloneInto({ type: mimeType, lastModified: now }, pageWin)
+          : { type: mimeType, lastModified: now };
+      dt.items.add(new FileCtor(parts, entry.filename, opts));
+    }
     return { pageWin, dt };
   }
 
@@ -135,40 +185,43 @@
       return { ok: false, error: 'Could not locate Gemini\'s prompt editor.' };
     }
 
+    const chunks = splitMarkdownIntoChunks(filename, content);
+
     try {
       await removePreviousFileChips(filename);
       const beforeAnyCount = findAttachedFileChips('').length;
+      const firstFile = chunks[0].filename;
 
       const dropTargets = [dropZone, document.body].filter(Boolean);
       for (const target of dropTargets) {
-        const dropBundle = buildPageFileDataTransfer(filename, content, mimeType);
+        const dropBundle = buildPageFilesDataTransfer(chunks, mimeType);
         dispatchPageEvent(target, 'dragenter', 'drop', dropBundle);
         dispatchPageEvent(target, 'dragover', 'drop', dropBundle);
         dispatchPageEvent(target, 'drop', 'drop', dropBundle);
-        if (await waitForAttachedChip(filename, beforeAnyCount, 1200)) {
-          return { ok: true, method: 'drop' };
+        if (await waitForAttachedChip(firstFile, beforeAnyCount, 1200)) {
+          return { ok: true, method: 'drop', fileCount: chunks.length, chunks };
         }
       }
 
       editor.focus();
-      const pasteBundle = buildPageFileDataTransfer(filename, content, mimeType);
+      const pasteBundle = buildPageFilesDataTransfer(chunks, mimeType);
       dispatchPageEvent(editor, 'paste', 'paste', pasteBundle);
-      if (await waitForAttachedChip(filename, beforeAnyCount, 1400)) {
-        return { ok: true, method: 'paste' };
+      if (await waitForAttachedChip(firstFile, beforeAnyCount, 1400)) {
+        return { ok: true, method: 'paste', fileCount: chunks.length, chunks };
       }
 
-      const inputBundle = buildPageFileDataTransfer(filename, content, mimeType);
+      const inputBundle = buildPageFilesDataTransfer(chunks, mimeType);
       if (tryFileInputAttach(inputBundle)) {
         await sleep(120);
-        if (await waitForAttachedChip(filename, beforeAnyCount, 1600)) {
-          return { ok: true, method: 'file-input' };
+        if (await waitForAttachedChip(firstFile, beforeAnyCount, 1600)) {
+          return { ok: true, method: 'file-input', fileCount: chunks.length, chunks };
         }
       }
 
-      return { ok: false, error: 'Gemini did not accept the attached file.' };
+      return { ok: false, error: 'Gemini did not accept the attached files.', chunks };
     } catch (err) {
       log('warn', 'Direct Markdown attachment failed:', err);
-      return { ok: false, error: err?.message || 'File attachment failed.' };
+      return { ok: false, error: err?.message || 'File attachment failed.', chunks };
     }
   }
 
