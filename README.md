@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.9.0-0b57d0" alt="Version 0.9.0" />
+    <img src="https://img.shields.io/badge/Version-0.9.1-0b57d0" alt="Version 0.9.1" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -138,15 +138,16 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.9.0.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v0.9.1.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.9.0.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, and `tools/` are excluded) to Mozilla AMO.
+Upload `dist/groupir-v0.9.1.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, and `tools/` are excluded) to Mozilla AMO.
 
 ---
 
 ## Changelog
 
+- **`v0.9.1`**: Prevented Firefox Sync (`src/sync/engine.js`) from pushing an empty local state (`0` folders/chats/trash) into an empty `storage.sync` on fresh install or reinstall, protecting cloud data until Firefox Sync completes its initial pull.
 - **`v0.9.0`**:
   - **100% Untruncated Codebase Import (Auto-Chunking at 130 KB)**: `file-attach.js` automatically splits large `CODEBASE.md` snapshots cleanly along `### File:` boundaries into `<= 130 KB` chunks (`CODEBASE-1.md`, `CODEBASE-2.md`, …) and attaches all parts in a single `DataTransfer` so Gemini reads 100% of every file without hitting its ~150 KB per-file truncation ceiling.
 - **`v0.8.9`**: Added `connect-src 'self' https://api.github.com;` to `content_security_policy.extension_pages` in `manifest.json` so Firefox MV3 allows background `fetch()` calls to `api.github.com` for both `CODEBASE.md` direct import and ETag auto-refresh on push.
