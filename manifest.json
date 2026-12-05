@@ -36,7 +36,7 @@
     ]
   },
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none';"
+    "extension_pages": "default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none';"
   },
   "action": {
     "default_title": "Groupir - Gemini Quality of Life",
