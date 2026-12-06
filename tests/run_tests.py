@@ -149,9 +149,9 @@ def test_companion_tools() -> list[str]:
             errs.append(f"pack-codebase.py failed: {res.stderr.strip()}")
         else:
             cb_text = out_cb.read_text(encoding="utf-8")
-            if "### File: manifest.json" not in cb_text:
+            if not re.search(r"^### File: manifest\.json$", cb_text, re.MULTILINE):
                 errs.append("CODEBASE.md missing manifest.json section")
-            if ".png" in cb_text and "### File: docs/screenshots/" in cb_text:
+            if re.search(r"^### File: docs/screenshots/", cb_text, re.MULTILINE):
                 errs.append("CODEBASE.md leaked binary screenshots")
 
         # 2. Test antigravity-patch-watcher.py (validation, routing, deduplication)
