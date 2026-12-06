@@ -119,6 +119,7 @@
     }
 
     schedulePush() {
+      root.gistSyncEngine?.schedulePush?.();
       if (!this.hasSyncApi()) return;
       if (this.pushTimer !== null) clearTimeout(this.pushTimer);
       this.pushTimer = setTimeout(async () => {

@@ -4,7 +4,8 @@
   const root = globalThis.Groupir;
   const api = root.extApi;
   const syncEngine = root.syncEngine;
-  const { OptionsSyncCard, OptionsBackupCard } = root.options;
+  const gistEngine = root.gistSyncEngine;
+  const { OptionsSyncCard, OptionsGistCard, OptionsBackupCard } = root.options;
 
   const versionBadge = document.getElementById('version-badge');
   const feedbackBanner = document.getElementById('feedback-banner');
@@ -26,6 +27,7 @@
   }
 
   let syncCard = null;
+  let gistCard = null;
   let backupCard = null;
 
   async function refreshAll() {
@@ -34,18 +36,22 @@
       versionBadge.textContent = `v${manifest.version}`;
     }
 
-    const [status, summary] = await Promise.all([
+    const [status, gistStatus, summary] = await Promise.all([
       syncEngine.getSyncStatus(),
+      gistEngine.getStatus(),
       syncEngine.getLocalSummary(),
     ]);
 
     syncCard.render(status);
+    gistCard.render(gistStatus);
     backupCard.renderSummary(summary);
   }
 
   syncCard = new OptionsSyncCard({ showBanner, refreshAll });
+  gistCard = new OptionsGistCard({ showBanner, refreshAll });
   backupCard = new OptionsBackupCard({ showBanner, refreshAll });
   syncCard.init();
+  gistCard.init();
   backupCard.init();
 
   if (api?.storage?.onChanged) {

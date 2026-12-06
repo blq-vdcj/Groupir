@@ -28,6 +28,7 @@
     deleteDelayMs: 450,
     showSidebarTrigger: true,
     enableSync: true,
+    enableGistSync: false,
     enableGithubAutoRefresh: false,
     showTokenCounter: true,
     debugLogs: false,
@@ -66,6 +67,7 @@
     merged.excludePinned = Boolean(merged.excludePinned);
     merged.showSidebarTrigger = Boolean(merged.showSidebarTrigger);
     merged.enableSync = Boolean(merged.enableSync);
+    merged.enableGistSync = Boolean(merged.enableGistSync);
     merged.enableGithubAutoRefresh = Boolean(merged.enableGithubAutoRefresh);
     merged.showTokenCounter = Boolean(merged.showTokenCounter);
     merged.debugLogs = Boolean(merged.debugLogs);

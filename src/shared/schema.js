@@ -13,6 +13,8 @@
     SYNC_LOCAL_META: 'regroupini_sync_meta_v1',
     GITHUB_LINKS: 'regroupini_github_links_v1',
     GITHUB_TOKEN: 'regroupini_github_token_v1',
+    GIST_TOKEN: 'regroupini_gist_token_v1',
+    GIST_META: 'regroupini_gist_meta_v1',
   });
 
   const MAX_DEPTH = 2;

@@ -26,6 +26,8 @@
   "popupDebugLogs": { "message": "Journaux de débogage" },
   "optionsTitle": { "message": "Groupir — Synchro & Sauvegarde" },
   "optionsSubtitle": { "message": "Firefox Sync multi-appareils & sauvegardes JSON portables" },
+  "optionsGistTitle": { "message": "GitHub Gist Sync (PC ↔ Android)" },
+  "optionsGistSub": { "message": "Synchronisation temps réel via un Gist secret privé sur ton compte GitHub (fonctionne sur Firefox Android et survit aux réinstallations)." },
   "optionsExportBackup": { "message": "Exporter une sauvegarde" },
   "optionsImportBackup": { "message": "Importer une sauvegarde" },
   "optionsDataManagement": { "message": "Gestion des données" }

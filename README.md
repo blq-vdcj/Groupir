@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-1.1.0-0b57d0" alt="Version 1.1.0" />
+    <img src="https://img.shields.io/badge/Version-1.2.0-0b57d0" alt="Version 1.2.0" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -68,10 +68,11 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 
 ---
 
-### Native Firefox Sync & Portable JSON Backups
-- **Multi-device Firefox Sync (`browser.storage.sync`)**: automatically syncs folders, local instructions, filed chats, Trash, and settings across your Firefox profiles using Firefox's built-in end-to-end encrypted Sync (with empty-state push protection on fresh install).
+### Native Firefox Sync, GitHub Gist Sync (PC ↔ Android) & Portable JSON Backups
+- **Multi-device Firefox Sync (`browser.storage.sync`)**: automatically syncs folders, local instructions, filed chats, prompts, tags, GitHub links (URL + branch, never tokens), Trash, and settings across Firefox Desktop profiles (with empty-state push protection on fresh install).
+- **GitHub Gist Sync (PC ↔ Firefox Android)**: independent toggle in **Sync & Backup** that syncs the exact same LWW + tombstones snapshot to a private **Secret Gist** (`groupir-sync.json`) on your own GitHub account (up to 1 MB, works on Firefox Android where Mozilla does not sync `storage.sync`, and survives full extension uninstalls/reinstalls). Just paste your `Gists: Read & Write` token on each device — Groupir auto-discovers your Gist automatically.
 - **Gzip compression, sharding & LWW merge**: compresses payloads with native `CompressionStream`, shards under `7 KB` per key, tracks live `100 KB` quota usage, and resolves multi-device edits with entity-level Last-Write-Wins + 30-day tombstones.
-- **Dedicated Sync & Backup page (`options_ui`)**: export portable `.json` backups (with optional Trash inclusion — recommended before uninstalling an extension, as Firefox clears `storage.sync` on uninstall), import with **Merge** or **Replace** modes (strictly validated, max `5 MB`), and independently reset local or cloud data.
+- **Dedicated Sync & Backup page (`options_ui`)**: export portable `.json` backups (with optional Trash inclusion & 30-day reminder), import with **Merge** or **Replace** modes (strictly validated, max `5 MB`), and independently reset local or cloud data.
 
 ![Sync and Backup Options Page](docs/screenshots/07-sync-backup-options.png)
 
@@ -110,7 +111,16 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 - **Diff-Only GitHub Refresh (`DIFF.md`)**: on subsequent refreshes inside the same Gemini chat, Groupir automatically fetches `DIFF.md` (`HEAD~1..HEAD`, typically 2–15 KB instead of ~600 KB) to save ~95% of tokens (`Alt + Click` on `↻ GitHub` forces a full `CODEBASE.md` snapshot anytime).
 - **Native EN / FR Localization (`_locales/`) & 30-Day Backup Reminder**: automatically adapts extension UI labels to Firefox's language (`en` / `fr`), syncs GitHub links (URL + branch, never your local PAT), prompts, and tags via Firefox Sync, and nudges you in the popup when no JSON backup has been exported in 30+ days.
 
-![Quick Search & Command Palette](docs/screenshots/10-command-palette.png)
+<table>
+  <tr>
+    <td><img src="docs/screenshots/10-command-palette.png" alt="Quick Search and Command Palette" /></td>
+    <td><img src="docs/screenshots/11-prompt-library.png" alt="Prompt Snippets Library" /></td>
+  </tr>
+  <tr>
+    <td align="center"><em>Command Palette (Alt+Shift+K) across folders, #tags, prompts &amp; actions</em></td>
+    <td align="center"><em>Prompt Library (Alt+Shift+P) with 1-click insert &amp; Firefox Sync</em></td>
+  </tr>
+</table>
 
 ---
 
@@ -157,10 +167,10 @@ After installing, right-click the Groupir toolbar icon and choose **Always allow
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v1.1.0.zip manifest.json _locales icons src
+mkdir -p dist && zip -r dist/groupir-v1.2.0.zip manifest.json _locales icons src
 ```
 
-Upload `dist/groupir-v1.1.0.zip` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded) to Mozilla AMO.
+Upload `dist/groupir-v1.2.0.zip` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded) to Mozilla AMO.
 
 ### Run Automated Tests & Security Audit
 ```bash
@@ -171,6 +181,8 @@ python3 tests/run_tests.py
 
 ## Changelog
 
+- **`v1.2.0`**:
+  - **GitHub Gist Sync (PC ↔ Firefox Android)**: added independent **GitHub Gist Sync** backend (`src/background/gist-sync.js`, `src/sync/gist-engine.js`, `src/options/gist-card.js`) using a private Secret Gist (`groupir-sync.json`) on your own GitHub account via `api.github.com/gists` (zero extra permissions, up to 1 MB, auto-discovers existing Gist on Android, survives extension uninstalls, and coexists cleanly with Firefox Sync using the same LWW + tombstones merge engine).
 - **`v1.1.0`**:
   - **Prompt Snippets Library (`Alt + Shift + P`)**: create, edit, filter, and 1-click insert reusable prompt templates (`src/features/prompts/`), synced via Firefox Sync and searchable in the Command Palette.
   - **Cross-Folder Chat Tags (`Alt + Shift + T`)**: attach multiple `#tags` to any conversation (`src/features/tags/`) and filter by `#tag` across all folders in the Command Palette.

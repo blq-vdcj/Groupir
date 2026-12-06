@@ -187,8 +187,12 @@
     let mergedSettings = { ...localSettings };
     let mergedSettingsTs = localTs;
     if (remoteSettings && remoteTs > localTs) {
-      // Keep local device's enableSync toggle intact
-      mergedSettings = { ...remoteSettings, enableSync: localSettings.enableSync };
+      // Keep local device's sync toggles intact
+      mergedSettings = {
+        ...remoteSettings,
+        enableSync: localSettings.enableSync,
+        enableGistSync: localSettings.enableGistSync,
+      };
       mergedSettingsTs = remoteTs;
     }
 

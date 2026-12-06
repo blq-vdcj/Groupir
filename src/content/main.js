@@ -9,6 +9,7 @@
   const { log, setDebug } = root.dom;
   const sel = root.selectors;
   const syncEngine = root.syncEngine;
+  const gistSyncEngine = root.gistSyncEngine;
   const bulkDelete = root.features.bulkDelete;
   const folders = root.features.folders;
   const trash = root.features.trash;
@@ -187,6 +188,9 @@
     });
     if (syncEngine) {
       await syncEngine.init();
+    }
+    if (gistSyncEngine) {
+      await gistSyncEngine.init();
     }
 
     setupMessageBridge();

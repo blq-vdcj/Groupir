@@ -26,6 +26,8 @@
   "popupDebugLogs": { "message": "Debug logs" },
   "optionsTitle": { "message": "Groupir — Sync & Backup" },
   "optionsSubtitle": { "message": "Multi-device Firefox Sync & portable JSON backups" },
+  "optionsGistTitle": { "message": "GitHub Gist Sync (PC ↔ Android)" },
+  "optionsGistSub": { "message": "Real-time cross-device sync via a private Secret Gist on your own GitHub account (works on Firefox Android & survives reinstalls)." },
   "optionsExportBackup": { "message": "Export Backup" },
   "optionsImportBackup": { "message": "Import Backup" },
   "optionsDataManagement": { "message": "Data Management" }

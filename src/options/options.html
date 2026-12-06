@@ -20,7 +20,7 @@
           <p class="subtitle" data-i18n="optionsSubtitle">Multi-device Firefox Sync &amp; portable JSON backups</p>
         </div>
       </div>
-      <span class="version-badge" id="version-badge">v1.1.0</span>
+      <span class="version-badge" id="version-badge">v1.2.0</span>
     </header>
 
     <div class="banner" id="feedback-banner" role="status" aria-live="polite" hidden></div>
@@ -60,6 +60,51 @@
         Make sure you are signed in to your Firefox Account with <strong>Add-ons</strong> enabled in Firefox Sync
         settings.
       </p>
+    </section>
+
+    <!-- Card 1b: GitHub Gist Sync (PC <-> Android) -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="optionsGistTitle">GitHub Gist Sync (PC ↔ Android)</h2>
+          <p class="card-sub" data-i18n="optionsGistSub">Real-time cross-device sync via a private Secret Gist on your own GitHub account (works on Firefox Android &amp; survives reinstalls).</p>
+        </div>
+        <label class="switch-wrap" title="Enable or disable GitHub Gist Sync on this device">
+          <input type="checkbox" id="opt-enable-gist-sync" class="switch">
+        </label>
+      </div>
+
+      <div class="sync-status-panel">
+        <div class="sync-status-row">
+          <span class="status-dot" id="gist-dot"></span>
+          <span class="sync-status-text" id="gist-status-text">Checking GitHub Gist Sync…</span>
+          <span class="sync-meta-pill" id="gist-meta-pill">0.0 KB · Secret Gist</span>
+        </div>
+
+        <div class="sync-details-row">
+          <span class="muted" id="gist-details">Waiting for status…</span>
+          <button type="button" class="btn btn-primary" id="btn-gist-sync-now" disabled>Sync now</button>
+        </div>
+      </div>
+
+      <div class="gist-token-wrap">
+        <div class="gist-token-row">
+          <input
+            type="password"
+            id="opt-gist-token"
+            class="gist-token-input"
+            placeholder="GitHub token (Gists: Read &amp; Write)"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="GitHub token with Gists Read and Write permission"
+          >
+          <button type="button" class="btn btn-primary" id="btn-save-gist-token">Save</button>
+          <button type="button" class="btn btn-danger-outline" id="btn-clear-gist-token" hidden>Clear</button>
+        </div>
+        <p class="info-note" id="gist-token-hint">
+          Create a GitHub token with <strong>Gists: Read &amp; Write</strong> permission — stored locally only, never synced. Auto-discovers <code>groupir-sync.json</code> on your other devices.
+        </p>
+      </div>
     </section>
 
     <!-- Card 2: Export JSON Backup -->
@@ -183,7 +228,9 @@
   <script src="../sync/storage-io.js"></script>
   <script src="../sync/backup-ops.js"></script>
   <script src="../sync/engine.js"></script>
+  <script src="../sync/gist-engine.js"></script>
   <script src="sync-card.js"></script>
+  <script src="gist-card.js"></script>
   <script src="backup-card.js"></script>
   <script src="options.js"></script>
 </body>
