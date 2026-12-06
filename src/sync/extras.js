@@ -180,9 +180,25 @@
     return { prompts, tags, githubAccounts };
   }
 
+  function hasAnyUserData(snap) {
+    for (const acc of Object.values(snap?.foldersAccounts || {})) {
+      if ((acc?.folders?.length || 0) > 0 || Object.keys(acc?.items || {}).length > 0) return true;
+    }
+    for (const acc of Object.values(snap?.trashAccounts || {})) {
+      if ((acc?.folders?.length || 0) > 0 || (acc?.conversations?.length || 0) > 0) return true;
+    }
+    if (Array.isArray(snap?.prompts) && snap.prompts.length > 0) return true;
+    if (snap?.tags && Object.keys(snap.tags).length > 0) return true;
+    for (const acc of Object.values(snap?.githubAccounts || {})) {
+      if (Object.keys(acc?.folders || {}).length > 0 || Object.keys(acc?.chats || {}).length > 0) return true;
+    }
+    return false;
+  }
+
   root.sync = Object.assign(root.sync || {}, {
     PROMPTS_KEY,
     TAGS_KEY,
+    hasAnyUserData,
     sanitizeGithubAccountsSlim,
     packExtras,
     unpackExtras,

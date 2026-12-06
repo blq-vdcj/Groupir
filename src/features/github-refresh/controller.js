@@ -2,17 +2,16 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const api = root.extApi || (typeof browser !== 'undefined' ? browser : chrome);
   const { canonicalKey, showToast, syncTheme, log } = root.dom;
   const sel = root.selectors;
+  const { GITHUB_URL_RE, parseGithubRepoLabel, runNativeGithubImport } = root.githubImport;
   const {
-    GITHUB_URL_RE,
-    parseGithubRepoLabel,
-    runNativeGithubImport,
-    attachTextFileToPrompt,
-  } = root.githubImport;
-  const { GithubLinksStore, GithubCommitWatcher, GithubDialogCapture, buildGithubLinkModal } =
-    root.githubRefresh;
+    GithubLinksStore,
+    GithubCommitWatcher,
+    GithubDialogCapture,
+    buildGithubLinkModal,
+    tryDirectCodebaseImport,
+  } = root.githubRefresh;
 
   class GithubRefreshFeature {
     constructor() {
@@ -119,71 +118,6 @@
       });
     }
 
-    async _tryDirectCodebaseImport(link, { preferDiff = false } = {}) {
-      if (!api?.runtime?.sendMessage) return { ok: false, reason: 'no_runtime' };
-      const match = String(link?.repoUrl || '').match(GITHUB_URL_RE);
-      if (!match) return { ok: false, reason: 'invalid_repo' };
-      const owner = match[1];
-      const repo = match[2].replace(/\.git$/i, '');
-
-      const targets = preferDiff ? ['DIFF.md', 'CODEBASE.md'] : ['CODEBASE.md'];
-      let resp = null;
-      for (const targetFile of targets) {
-        try {
-          resp = await api.runtime.sendMessage({
-            type: 'RGI_GITHUB_FETCH_CODEBASE',
-            owner,
-            repo,
-            branch: link.branch || 'gemini',
-            targetFile,
-          });
-        } catch {
-          return { ok: false, reason: 'runtime_error' };
-        }
-        if (resp && resp.ok && resp.markdown) break;
-        if (resp?.reason !== 'not_found') break;
-      }
-
-      if (!resp || !resp.ok || !resp.markdown) {
-        return { ok: false, reason: resp?.reason || 'fetch_failed', error: resp?.error || '' };
-      }
-
-      const filename = resp.filename || 'CODEBASE.md';
-      const attached = await attachTextFileToPrompt({
-        filename,
-        content: resp.markdown,
-      });
-      if (attached.ok) {
-        return {
-          ok: true,
-          mode: 'attached',
-          isDiff: filename === 'DIFF.md',
-          filename,
-          fileCount: attached.fileCount || 1,
-          kb: Math.max(1, Math.round((resp.byteLength || 0) / 1024)),
-        };
-      }
-
-      if (root.handoff?.downloadTextFile) {
-        const parts = Array.isArray(attached.chunks) && attached.chunks.length
-          ? attached.chunks
-          : [{ filename, content: resp.markdown }];
-        for (const part of parts) {
-          root.handoff.downloadTextFile(part.filename, part.content);
-        }
-        return {
-          ok: true,
-          mode: 'downloaded',
-          isDiff: filename === 'DIFF.md',
-          filename,
-          fileCount: parts.length,
-          kb: Math.max(1, Math.round((resp.byteLength || 0) / 1024)),
-        };
-      }
-
-      return { ok: false, reason: 'attach_failed', error: attached.error || '' };
-    }
-
     async _executeRefresh(link, { toastMessage = '', forceFull = false } = {}) {
       if (this.isRefreshing) return;
       this.isRefreshing = true;
@@ -193,7 +127,7 @@
         const { convKey } = this._getActiveContext();
         const preferDiff = Boolean(!forceFull && convKey && this.refreshedChats.has(convKey));
         showToast(toastMessage || `Refreshing GitHub repo "${link.label}"…`, 'info', 2500);
-        const direct = await this._tryDirectCodebaseImport(link, { preferDiff });
+        const direct = await tryDirectCodebaseImport(link, { preferDiff });
         if (direct.ok) {
           if (convKey) this.refreshedChats.add(convKey);
           const partInfo =

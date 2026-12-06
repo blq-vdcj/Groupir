@@ -259,9 +259,11 @@ Groupir/
 │   └── pack-codebase.py              # Packs text source files into a single CODEBASE.md snapshot
 └── src/
     ├── background/                   # MV3 event-page background scripts
-    │   └── github-poller.js          # Opt-in ETag commit checker & CODEBASE.md fetcher (isolated PAT)
+    │   ├── github-poller.js          # Opt-in ETag commit checker & CODEBASE.md / DIFF.md fetcher
+    │   └── gist-sync.js              # Private GitHub Gist Sync client (PC <-> Firefox Android)
     ├── shared/                       # Reusable primitives & canonical data schemas
     │   ├── settings.js               # Persistent preferences (browser.storage.local)
+    │   ├── i18n.js                   # Native WebExtensions EN/FR localization helper
     │   ├── icons.js                  # Shared SVG paths, color/icon catalogs & visual validators
     │   ├── dom.js                    # Safe DOM builders, canonicalKey, safe maps & logging
     │   ├── events.js                 # Async sleep, waitFor, mutation check, hover & robustClick
@@ -269,15 +271,17 @@ Groupir/
     │   ├── modal.js                  # Shared Material 3 modal shell & header builder
     │   ├── schema.js                 # Storage keys, tombstones & folder account sanitizer
     │   └── schema-trash.js           # Trash account sanitizer & empty-account factory
-    ├── sync/                         # Firefox Sync & Portable JSON Backup layer
+    ├── sync/                         # Firefox Sync, GitHub Gist Sync & Portable JSON Backup layer
     │   ├── compression.js            # UTF-8 byte counter, FNV-1a hash, chunked Base64 & native gzip
+    │   ├── extras.js                 # Prompts, tags, GitHub links sync & hasAnyUserData helper
     │   ├── merge.js                  # Entity-level LWW + 30-day tombstones merge engine
     │   ├── pack.js                   # Compact array serialization for sync payloads
     │   ├── codec.js                  # < 7 KB chunk sharding, gzip packing & quota checks
     │   ├── backup.js                 # Portable JSON backup serializer & strict validator (max 5 MB)
     │   ├── storage-io.js             # Local/sync storage read, write, quota & clear helpers
     │   ├── backup-ops.js             # Local summary, JSON export/parse/import mixin
-    │   └── engine.js                 # Firefox Sync orchestrator (storage.sync <-> storage.local)
+    │   ├── engine.js                 # Firefox Sync orchestrator (storage.sync <-> storage.local)
+    │   └── gist-engine.js            # GitHub Gist Sync orchestrator (PC <-> Android)
     ├── gemini/                       # Gemini DOM adapter layer (only layer with site selectors)
     │   ├── routes.js                 # URL/account parsing, ownership & clean text helpers
     │   ├── sidebar.js                # Sidebar root, vertical mount, scroller & load-more
@@ -349,13 +353,24 @@ Groupir/
     │   │   ├── watcher.js            # Tab-focus & 45 s ETag commit watcher
     │   │   ├── capture.js            # Native Gemini GitHub import dialog auto-capture
     │   │   ├── modal.js              # Material 3 GitHub repository URL & branch modal
+    │   │   ├── codebase-import.js    # Direct CODEBASE.md / DIFF.md fetch & attachment flow
     │   │   └── controller.js         # Manual, Diff-Only & auto refresh coordinator
     │   ├── palette/                  # Quick Search & Command Palette (Alt+Shift+K)
-    │   │   ├── search-index.js       # Live index of folders, filed chats, recents & actions
+    │   │   ├── search-index.js       # Live index of folders, filed chats, #tags, prompts & actions
     │   │   ├── modal.js              # Material 3 keyboard-driven search palette modal
     │   │   └── controller.js         # Lifecycle & Alt+Shift+K shortcut coordinator
-    │   └── outline/                  # Jump to Turn floating chat outline (Alt+Shift+O)
-    │       └── controller.js         # Popover builder, smooth scroll & highlight pulse
+    │   ├── outline/                  # Jump to Turn floating chat outline (Alt+Shift+O)
+    │   │   └── controller.js         # Popover builder, smooth scroll & highlight pulse
+    │   ├── prompts/                  # Prompt Snippets Library (Alt+Shift+P)
+    │   │   ├── store.js              # Starter & custom snippets persistence + Sync hook
+    │   │   ├── modal.js              # Filterable Material 3 Prompt Library modal
+    │   │   └── controller.js         # Lifecycle, Alt+Shift+P & 1-click prompt insertion
+    │   ├── tags/                     # Cross-Folder Chat Tags (Alt+Shift+T)
+    │   │   ├── store.js              # Per-chat #tags map persistence + Sync hook
+    │   │   ├── modal.js              # Material 3 Chat Tags modal
+    │   │   └── controller.js         # Lifecycle & Alt+Shift+T coordinator
+    │   └── token-counter/            # Live Token Counter floating pill
+    │       └── controller.js         # Debounced draft + active chat token estimator
     ├── content/
     │   ├── main.js                   # SPA bootstrap, route watcher, sync init & popup bridge
     │   └── styles/                   # Modular Material 3 stylesheets
@@ -374,13 +389,17 @@ Groupir/
     │       ├── handoff-modal.css     # Antigravity Handoff modal & Rule/Skill .md chips
     │       ├── handoff-triggers.css  # Bottom-right floating dock (Outline + GitHub + Antigravity)
     │       ├── palette.css           # Quick Search & Command Palette styles
-    │       └── outline.css           # Jump to Turn outline popover & turn highlight styles
+    │       ├── outline.css           # Jump to Turn outline popover & turn highlight styles
+    │       ├── prompts.css           # Prompt Snippets Library modal styles
+    │       ├── tags.css              # Cross-folder Chat Tags modal styles
+    │       └── token-counter.css     # Live Token Counter floating pill styles
     ├── options/                      # Dedicated Sync & Backup page (options_ui tab)
     │   ├── options.html
     │   ├── options.css               # Layout, header, cards, banner & buttons
-    │   ├── options-panels.css        # Switches, sync status, quota bar & stats grid
+    │   ├── options-panels.css        # Switches, sync status, quota bar, Gist token & stats grid
     │   ├── options-import.css        # Import preview, mode radios & danger zone
     │   ├── sync-card.js              # Firefox Sync card UI & actions
+    │   ├── gist-card.js              # GitHub Gist Sync (PC <-> Android) card UI & actions
     │   ├── backup-card.js            # JSON export/import & danger zone actions
     │   └── options.js                # Options page bootstrapper & feedback banner
     └── popup/                        # Firefox toolbar popup
@@ -388,7 +407,8 @@ Groupir/
         ├── popup.css                 # Popup shell, header, status card & settings layout
         ├── popup-controls.css        # Switches, selects, mini buttons & GitHub inputs
         ├── tab-bridge.js             # Active Gemini tab status & message dispatch
-        ├── settings-panel.js         # Popup settings controls & Sync summary
+        ├── settings-panel.js         # Popup settings controls, Sync summary & 30d backup nudge
+        ├── gist-panel.js             # Popup GitHub Gist Sync (PC <-> Android) controls
         ├── github-panel.js           # Linked repo editor, Auto-Refresh & local PAT UI
         └── popup.js                  # Popup bootstrapper
 ```

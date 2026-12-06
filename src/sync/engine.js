@@ -17,6 +17,7 @@
     measureRemoteSync,
     clearLocalExtensionData,
     clearRemoteSyncData,
+    hasAnyUserData,
     syncBackupMethods,
   } = root.sync;
 
@@ -24,21 +25,6 @@
 
   function generateDeviceId() {
     return `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-  }
-
-  function hasUserData(snap) {
-    for (const acc of Object.values(snap?.foldersAccounts || {})) {
-      if ((acc?.folders?.length || 0) > 0 || Object.keys(acc?.items || {}).length > 0) return true;
-    }
-    for (const acc of Object.values(snap?.trashAccounts || {})) {
-      if ((acc?.folders?.length || 0) > 0 || (acc?.conversations?.length || 0) > 0) return true;
-    }
-    if (Array.isArray(snap?.prompts) && snap.prompts.length > 0) return true;
-    if (snap?.tags && Object.keys(snap.tags).length > 0) return true;
-    for (const acc of Object.values(snap?.githubAccounts || {})) {
-      if (Object.keys(acc?.folders || {}).length > 0 || Object.keys(acc?.chats || {}).length > 0) return true;
-    }
-    return false;
   }
 
   class SyncEngine {
@@ -175,7 +161,7 @@
           }
 
           const remoteHash = remote?.meta?.hash || null;
-          const skipEmptyInitialPush = !pushOnly && !forcePush && !remote && !hasUserData(finalSnap);
+          const skipEmptyInitialPush = !pushOnly && !forcePush && !remote && !hasAnyUserData(finalSnap);
           const needsPush = !skipEmptyInitialPush && (pushOnly || forcePush || remoteHash !== packed.hash);
 
           if (needsPush) {

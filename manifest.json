@@ -143,6 +143,7 @@
         "src/features/github-refresh/watcher.js",
         "src/features/github-refresh/capture.js",
         "src/features/github-refresh/modal.js",
+        "src/features/github-refresh/codebase-import.js",
         "src/features/github-refresh/controller.js",
         "src/features/palette/search-index.js",
         "src/features/palette/modal.js",
