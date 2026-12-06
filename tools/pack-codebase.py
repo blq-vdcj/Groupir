@@ -142,17 +142,64 @@ def pack_repository(repo_root: Path, output_path: Path, repo_label: str = "", br
     return len(files), output_path.stat().st_size
 
 
+def pack_diff(repo_root: Path, diff_output: Path, repo_label: str = "", branch: str = "main") -> tuple[bool, int]:
+    head_sha = git_output(repo_root, ["rev-parse", "HEAD"])
+    prev_sha = git_output(repo_root, ["rev-parse", "HEAD~1"])
+    if not head_sha or not prev_sha:
+        return False, 0
+
+    changed_raw = git_output(repo_root, ["diff", "--name-only", prev_sha, head_sha])
+    changed = [f for f in changed_raw.splitlines() if f and not should_skip(f)]
+    if not changed:
+        return False, 0
+
+    diff_text = git_output(repo_root, ["diff", "--unified=3", prev_sha, head_sha, "--", *changed])
+    if not diff_text.strip():
+        return False, 0
+
+    now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    fence = safe_fence(diff_text)
+    body = "\n".join([
+        f"# Codebase Diff{f': {repo_label}' if repo_label else ''}",
+        "",
+        f"- **Source branch**: `{branch}`",
+        f"- **Base commit**: `{prev_sha}` (`{prev_sha[:7]}`)",
+        f"- **Head commit**: `{head_sha}` (`{head_sha[:7]}`)",
+        f"- **Generated at**: `{now_iso}`",
+        f"- **Changed text files**: {len(changed)}",
+        "",
+        "## Changed Files",
+        *[f"- `{f}`" for f in changed],
+        "",
+        "## Unified Diff",
+        f"{fence}diff",
+        diff_text.rstrip(),
+        fence,
+        "",
+    ])
+    diff_output.parent.mkdir(parents=True, exist_ok=True)
+    diff_output.write_text(body, encoding="utf-8")
+    return True, diff_output.stat().st_size
+
+
 def main() -> int:
     default_repo = Path(__file__).resolve().parent.parent
-    parser = argparse.ArgumentParser(description="Pack repo source files into a single CODEBASE.md.")
+    parser = argparse.ArgumentParser(description="Pack repo source files into a single CODEBASE.md (and optional DIFF.md).")
     parser.add_argument("--repo-dir", type=Path, default=default_repo)
     parser.add_argument("--output", type=Path, default=default_repo / "CODEBASE.md")
+    parser.add_argument("--diff-output", type=Path, default=None, help="Optional path to write unified DIFF.md (HEAD~1..HEAD)")
     parser.add_argument("--repo-label", default="")
     parser.add_argument("--branch", default="main")
     args = parser.parse_args()
 
     count, size = pack_repository(args.repo_dir.resolve(), args.output.resolve(), args.repo_label, args.branch)
     print(f"Packed {count} files -> {args.output} ({size / 1024:.1f} KB)")
+    if args.diff_output:
+        ok, dsize = pack_diff(args.repo_dir.resolve(), args.diff_output.resolve(), args.repo_label, args.branch)
+        if ok:
+            print(f"Packed diff -> {args.diff_output} ({dsize / 1024:.1f} KB)")
+        else:
+            print("No text diff generated (initial commit or binary-only change).")
     return 0
 
 

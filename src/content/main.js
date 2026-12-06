@@ -14,6 +14,8 @@
   const trash = root.features.trash;
   const handoff = root.features.handoff;
   const githubRefresh = root.features.githubRefresh;
+  const palette = root.features.palette;
+  const outline = root.features.outline;
 
   let currentSettings = { ...root.settings.DEFAULTS };
   let lastUrl = window.location.href;
@@ -63,6 +65,7 @@
       bulkDelete.scheduleSync();
       if (handoff) handoff.onRouteChange();
       if (githubRefresh) githubRefresh.onRouteChange();
+      if (outline) outline.onRouteChange();
     }
   }
 
@@ -108,6 +111,12 @@
           }
           return Promise.resolve(buildStatusPayload());
 
+        case 'RGI_OPEN_PALETTE':
+          if (palette) {
+            palette.open();
+          }
+          return Promise.resolve(buildStatusPayload());
+
         case 'RGI_SET_GITHUB_LINK':
           if (!githubRefresh) return Promise.resolve({ ok: false, error: 'Unavailable' });
           return githubRefresh
@@ -150,6 +159,12 @@
     bulkDelete.init(currentSettings);
     if (handoff) {
       handoff.init();
+    }
+    if (palette) {
+      palette.init();
+    }
+    if (outline) {
+      outline.init();
     }
     root.settings.onChange((next) => {
       applySettings(next);

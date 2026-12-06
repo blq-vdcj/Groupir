@@ -23,6 +23,7 @@
       this.mounted = false;
       this.isRefreshing = false;
       this.modalEl = null;
+      this.refreshedChats = new Set();
     }
 
     async init(initialSettings = {}) {
@@ -118,79 +119,94 @@
       });
     }
 
-    async _tryDirectCodebaseImport(link) {
+    async _tryDirectCodebaseImport(link, { preferDiff = false } = {}) {
       if (!api?.runtime?.sendMessage) return { ok: false, reason: 'no_runtime' };
       const match = String(link?.repoUrl || '').match(GITHUB_URL_RE);
       if (!match) return { ok: false, reason: 'invalid_repo' };
       const owner = match[1];
       const repo = match[2].replace(/\.git$/i, '');
 
-      let resp;
-      try {
-        resp = await api.runtime.sendMessage({
-          type: 'RGI_GITHUB_FETCH_CODEBASE',
-          owner,
-          repo,
-          branch: link.branch || 'gemini',
-        });
-      } catch {
-        return { ok: false, reason: 'runtime_error' };
+      const targets = preferDiff ? ['DIFF.md', 'CODEBASE.md'] : ['CODEBASE.md'];
+      let resp = null;
+      for (const targetFile of targets) {
+        try {
+          resp = await api.runtime.sendMessage({
+            type: 'RGI_GITHUB_FETCH_CODEBASE',
+            owner,
+            repo,
+            branch: link.branch || 'gemini',
+            targetFile,
+          });
+        } catch {
+          return { ok: false, reason: 'runtime_error' };
+        }
+        if (resp && resp.ok && resp.markdown) break;
+        if (resp?.reason !== 'not_found') break;
       }
 
       if (!resp || !resp.ok || !resp.markdown) {
         return { ok: false, reason: resp?.reason || 'fetch_failed', error: resp?.error || '' };
       }
 
+      const filename = resp.filename || 'CODEBASE.md';
       const attached = await attachTextFileToPrompt({
-        filename: resp.filename || 'CODEBASE.md',
+        filename,
         content: resp.markdown,
       });
       if (attached.ok) {
         return {
           ok: true,
           mode: 'attached',
-          filename: resp.filename || 'CODEBASE.md',
+          isDiff: filename === 'DIFF.md',
+          filename,
           fileCount: attached.fileCount || 1,
-          kb: Math.round((resp.byteLength || 0) / 1024),
+          kb: Math.max(1, Math.round((resp.byteLength || 0) / 1024)),
         };
       }
 
       if (root.handoff?.downloadTextFile) {
         const parts = Array.isArray(attached.chunks) && attached.chunks.length
           ? attached.chunks
-          : [{ filename: resp.filename || 'CODEBASE.md', content: resp.markdown }];
+          : [{ filename, content: resp.markdown }];
         for (const part of parts) {
           root.handoff.downloadTextFile(part.filename, part.content);
         }
         return {
           ok: true,
           mode: 'downloaded',
-          filename: resp.filename || 'CODEBASE.md',
+          isDiff: filename === 'DIFF.md',
+          filename,
           fileCount: parts.length,
-          kb: Math.round((resp.byteLength || 0) / 1024),
+          kb: Math.max(1, Math.round((resp.byteLength || 0) / 1024)),
         };
       }
 
       return { ok: false, reason: 'attach_failed', error: attached.error || '' };
     }
 
-    async _executeRefresh(link, { toastMessage = '' } = {}) {
+    async _executeRefresh(link, { toastMessage = '', forceFull = false } = {}) {
       if (this.isRefreshing) return;
       this.isRefreshing = true;
       this._notifyUI();
 
       try {
+        const { convKey } = this._getActiveContext();
+        const preferDiff = Boolean(!forceFull && convKey && this.refreshedChats.has(convKey));
         showToast(toastMessage || `Refreshing GitHub repo "${link.label}"…`, 'info', 2500);
-        const direct = await this._tryDirectCodebaseImport(link);
+        const direct = await this._tryDirectCodebaseImport(link, { preferDiff });
         if (direct.ok) {
+          if (convKey) this.refreshedChats.add(convKey);
           const partInfo =
             direct.fileCount > 1
               ? `${direct.fileCount} parts (${direct.kb} KB total)`
               : `"${direct.filename}" (${direct.kb} KB)`;
+          const suffix = direct.isDiff
+            ? 'Diff-Only update (Alt+Click for full snapshot).'
+            : '100% readable by Gemini.';
           const msg =
             direct.mode === 'attached'
-              ? `Attached ${partInfo} — 100% readable by Gemini.`
-              : `Downloaded ${partInfo} — drop them into Gemini's prompt.`;
+              ? `Attached ${partInfo} — ${suffix}`
+              : `Downloaded ${partInfo} — drop into Gemini's prompt.`;
           showToast(msg, 'success', 4200);
           if (this.settings.enableGithubAutoRefresh) {
             this.watcher.scheduleQuickCheck();
@@ -231,11 +247,11 @@
       }
     }
 
-    async refreshForCurrentChat({ configure = false } = {}) {
+    async refreshForCurrentChat({ configure = false, forceFull = false } = {}) {
       if (!sel.isGeminiAppPage() || this.isRefreshing) return;
       const existing = this.getLinkForCurrentChat();
       if (existing && !configure) {
-        await this._executeRefresh(existing);
+        await this._executeRefresh(existing, { forceFull });
         return;
       }
 

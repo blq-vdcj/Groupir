@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Groupir automated test & audit suite (zero external dependencies).
+
+Runs in CI (.github/workflows/ci-audit.yml) and locally via `python3 tests/run_tests.py`.
+Excluded from AMO release archives (manifest.json + icons/ + src/ only).
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def read_text(rel: str) -> str:
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def test_manifest_and_versions() -> list[str]:
+    errs = []
+    manifest = json.loads(read_text("manifest.json"))
+    ver = manifest.get("version", "")
+
+    if manifest.get("manifest_version") != 3:
+        errs.append("manifest_version must be 3")
+    if manifest.get("name") != "Groupir - Gemini Quality of Life":
+        errs.append(f"unexpected extension name: {manifest.get('name')}")
+    if manifest.get("browser_specific_settings", {}).get("gecko", {}).get("id") != "regroupini@blq.dev":
+        errs.append("gecko.id must remain regroupini@blq.dev")
+    if manifest.get("permissions") != ["storage", "activeTab"]:
+        errs.append(f"unexpected permissions: {manifest.get('permissions')}")
+    if manifest.get("optional_host_permissions") != ["https://api.github.com/*"]:
+        errs.append(f"unexpected optional_host_permissions: {manifest.get('optional_host_permissions')}")
+
+    csp = manifest.get("content_security_policy", {}).get("extension_pages", "")
+    if "default-src 'self'" not in csp or "connect-src 'self' https://api.github.com" not in csp:
+        errs.append(f"invalid extension_pages CSP: {csp}")
+
+    for rel, needle in [
+        ("src/popup/popup.html", f"v{ver}"),
+        ("src/options/options.html", f"v{ver}"),
+        ("src/sync/backup.js", f"'{ver}'"),
+        ("src/sync/backup-ops.js", f"'{ver}'"),
+        ("README.md", f"Version-{ver}"),
+    ]:
+        if needle not in read_text(rel):
+            errs.append(f"version mismatch in {rel} (missing {needle})")
+
+    return errs
+
+
+def test_refs_and_security() -> list[str]:
+    errs = []
+    manifest = json.loads(read_text("manifest.json"))
+
+    refs = {"manifest.json", manifest["action"]["default_popup"], manifest["options_ui"]["page"]}
+    for p in (
+        list(manifest["icons"].values())
+        + manifest["background"]["scripts"]
+        + list(manifest["action"]["default_icon"].values())
+    ):
+        refs.add(p)
+
+    for cs in manifest["content_scripts"]:
+        for key in ("js", "css"):
+            lst = cs.get(key, [])
+            dups = [x for x in lst if lst.count(x) > 1]
+            if dups:
+                errs.append(f"duplicate {key} in manifest: {sorted(set(dups))}")
+            refs.update(lst)
+
+    for html_rel in (manifest["action"]["default_popup"], manifest["options_ui"]["page"]):
+        for attr in re.findall(r'(?:src|href)="([^"]+)"', read_text(html_rel)):
+            if not attr.startswith(("http://", "https://", "#")):
+                refs.add(os.path.normpath(os.path.join(os.path.dirname(html_rel), attr)))
+
+    disk = {"manifest.json"}
+    for folder in ("icons", "src"):
+        for p in (ROOT / folder).rglob("*"):
+            if p.is_file():
+                disk.add(p.relative_to(ROOT).as_posix())
+
+    if refs - disk:
+        errs.append(f"missing referenced files: {sorted(refs - disk)}")
+    if disk - refs:
+        errs.append(f"orphan files on disk: {sorted(disk - refs)}")
+
+    forbidden = [
+        ("innerHTML", re.compile(r"\binnerHTML\b")),
+        ("outerHTML", re.compile(r"\bouterHTML\b")),
+        ("insertAdjacentHTML", re.compile(r"\binsertAdjacentHTML\b")),
+        ("document.write", re.compile(r"\bdocument\.write\b")),
+        ("eval", re.compile(r"\beval\s*\(")),
+        ("new Function", re.compile(r"\bnew\s+Function\b")),
+        ("debugger", re.compile(r"\bdebugger\b")),
+        ("console.log", re.compile(r"\bconsole\.log\s*\(")),
+    ]
+
+    for rel in sorted(p for p in disk if p.endswith(".js")):
+        txt = read_text(rel)
+        if rel != "src/background/github-poller.js" and "globalThis.Groupir" not in txt:
+            errs.append(f"missing globalThis.Groupir in {rel}")
+        for label, rx in forbidden:
+            if rx.search(txt):
+                errs.append(f"forbidden '{label}' in {rel}")
+        if re.search(r"\bfetch\s*\(", txt) and rel != "src/background/github-poller.js":
+            errs.append(f"unexpected fetch() in {rel}")
+        if "GITHUB_TOKEN" in txt and not rel.startswith(
+            ("src/shared/schema", "src/popup/github-panel", "src/background/github-poller")
+        ):
+            errs.append(f"unexpected GITHUB_TOKEN reference in {rel}")
+        if "window.open(" in txt and "noopener" not in txt:
+            errs.append(f"window.open without noopener in {rel}")
+        if "onMessage.addListener" in txt and "sender" not in txt:
+            errs.append(f"onMessage listener without sender check in {rel}")
+
+    return errs
+
+
+def test_companion_tools() -> list[str]:
+    errs = []
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+
+        # 1. Test pack-codebase.py (both CODEBASE.md and DIFF.md)
+        out_cb = tmp_path / "CODEBASE.md"
+        out_diff = tmp_path / "DIFF.md"
+        res = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "tools/pack-codebase.py"),
+                "--repo-dir",
+                str(ROOT),
+                "--output",
+                str(out_cb),
+                "--diff-output",
+                str(out_diff),
+                "--repo-label",
+                "blq-vdcj/Groupir",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0 or not out_cb.is_file():
+            errs.append(f"pack-codebase.py failed: {res.stderr.strip()}")
+        else:
+            cb_text = out_cb.read_text(encoding="utf-8")
+            if "### File: manifest.json" not in cb_text:
+                errs.append("CODEBASE.md missing manifest.json section")
+            if ".png" in cb_text and "### File: docs/screenshots/" in cb_text:
+                errs.append("CODEBASE.md leaked binary screenshots")
+
+        # 2. Test antigravity-patch-watcher.py (validation, routing, deduplication)
+        dl = tmp_path / "dl"
+        repo = tmp_path / "repo"
+        dl.mkdir()
+        repo.mkdir()
+        (dl / "groupir-patch-ci-20261206-1200.md").write_text(
+            "---\nformat: groupir-antigravity-patch\nschema_version: 1\nrepo: blq-vdcj/Groupir\n---\n\n# Patch\n",
+            encoding="utf-8",
+        )
+        (dl / "groupir-patch-invalid.md").write_text("# Invalid\n", encoding="utf-8")
+
+        w1 = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "tools/antigravity-patch-watcher.py"),
+                "--watch-dir",
+                str(dl),
+                "--repo-dir",
+                str(repo),
+                "--once",
+                "--no-api",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if w1.returncode != 0:
+            errs.append(f"watcher failed: {w1.stderr.strip()}")
+        inbox = sorted(p.name for p in (repo / ".agent/inbox").glob("*.md"))
+        if inbox != ["groupir-patch-ci-20261206-1200.md"]:
+            errs.append(f"watcher inbox mismatch: {inbox}")
+
+        w2 = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "tools/antigravity-patch-watcher.py"),
+                "--watch-dir",
+                str(dl),
+                "--repo-dir",
+                str(repo),
+                "--once",
+                "--no-api",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if "0 new patches" not in w2.stdout:
+            errs.append(f"watcher dedup failed: {w2.stdout.strip()}")
+
+    return errs
+
+
+def main() -> int:
+    all_errors = []
+    for name, fn in [
+        ("manifest_and_versions", test_manifest_and_versions),
+        ("refs_and_security", test_refs_and_security),
+        ("companion_tools", test_companion_tools),
+    ]:
+        errs = fn()
+        status = "PASS" if not errs else f"FAIL ({len(errs)})"
+        print(f"[{status}] {name}")
+        for e in errs:
+            print(f"  - {e}")
+        all_errors.extend(errs)
+
+    if all_errors:
+        print(f"\nTOTAL FAILURES: {len(all_errors)}")
+        return 1
+    print("\nALL TESTS PASSED.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-0.9.1-0b57d0" alt="Version 0.9.1" />
+    <img src="https://img.shields.io/badge/Version-1.0.0-0b57d0" alt="Version 1.0.0" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -101,15 +101,27 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 
 ---
 
+### Quick Search, Command Palette & Jump to Turn
+- **Command Palette (`Alt + Shift + K`)**: instantly search across all **folders**, **filed chats** (even when hidden from *Recent*), **Recent chats**, and **quick actions** (*New folder*, *Send to Antigravity*, *Refresh GitHub*, *Jump to Turn*, *Trash*) with full `↑`/`↓`/`Enter` keyboard navigation.
+- **Jump to Turn (`Alt + Shift + O` or dock `≡` button)**: floating outline of every user prompt in the active discussion — click any turn to smoothly scroll directly to it with a subtle highlight pulse.
+- **Diff-Only GitHub Refresh (`DIFF.md`)**: on subsequent refreshes inside the same Gemini chat, Groupir automatically fetches `DIFF.md` (`HEAD~1..HEAD`, typically 2–15 KB instead of ~600 KB) to save ~95% of tokens (`Alt + Click` on `↻ GitHub` forces a full `CODEBASE.md` snapshot anytime).
+
+![Quick Search & Command Palette](docs/screenshots/10-command-palette.png)
+
+---
+
 ## Keyboard Shortcuts
 
 | Shortcut | Action |
 | :--- | :--- |
+| `Alt + Shift + K` | Open **Quick Search & Command Palette** |
+| `Alt + Shift + O` | Toggle **Jump to Turn** chat outline |
 | `Alt + Shift + S` | Toggle Multi-Select mode |
 | `Alt + Shift + H` | Open **Send to Antigravity** Markdown handoff modal |
-| `Shift + Click` | Select a range of conversations |
+| `Shift + Click` | Select a range of conversations (or edit GitHub link on `↻ GitHub`) |
+| `Alt + Click` on `↻ GitHub` | Force full `CODEBASE.md` snapshot instead of Diff-Only `DIFF.md` |
 | `Ctrl / Cmd + Click` (or Middle-Click) | Open a filed conversation in a new tab |
-| `Esc` | Close active modal or exit Multi-Select mode |
+| `Esc` | Close active modal/palette or exit Multi-Select mode |
 
 ---
 
@@ -139,15 +151,25 @@ After installing, right-click the Groupir toolbar icon and choose **Always allow
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v0.9.1.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v1.0.0.zip manifest.json icons src
 ```
 
-Upload `dist/groupir-v0.9.1.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, and `tools/` are excluded) to Mozilla AMO.
+Upload `dist/groupir-v1.0.0.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded) to Mozilla AMO.
+
+### Run Automated Tests & Security Audit
+```bash
+python3 tests/run_tests.py
+```
 
 ---
 
 ## Changelog
 
+- **`v1.0.0`**:
+  - **Quick Search & Command Palette (`Alt + Shift + K`)**: instant fuzzy search across folders, filed chats (even when hidden from *Recent*), recent chats, and extension actions (`src/features/palette/`).
+  - **Jump to Turn Chat Outline (`Alt + Shift + O` + dock `≡` button)**: floating outline of user prompts in the active chat with smooth scroll & highlight pulse (`src/features/outline/`).
+  - **Diff-Only GitHub Refresh (`DIFF.md`)**: `tools/pack-codebase.py` and `.github/workflows/gemini-branch.yml` now also publish `DIFF.md` (`HEAD~1..HEAD`); subsequent refreshes in the same Gemini chat automatically attach `DIFF.md` to save ~95% tokens (`Alt + Click` forces full `CODEBASE.md`).
+  - **Automated Test Suite & CI**: added `tests/run_tests.py` and `.github/workflows/ci-audit.yml` to verify manifest/CSP, zero orphan/missing refs, security invariants, `pack-codebase.py`, and `antigravity-patch-watcher.py` on every push.
 - **`v0.9.1`**: Prevented Firefox Sync (`src/sync/engine.js`) from pushing an empty local state (`0` folders/chats/trash) into an empty `storage.sync` on fresh install or reinstall, protecting cloud data until Firefox Sync completes its initial pull.
 - **`v0.9.0`**:
   - **100% Untruncated Codebase Import (Auto-Chunking at 130 KB)**: `file-attach.js` automatically splits large `CODEBASE.md` snapshots cleanly along `### File:` boundaries into `<= 130 KB` chunks (`CODEBASE-1.md`, `CODEBASE-2.md`, …) and attaches all parts in a single `DataTransfer` so Gemini reads 100% of every file without hitting its ~150 KB per-file truncation ceiling.
@@ -202,7 +224,10 @@ Groupir/
 ├── docs/screenshots/                 # README & AMO showcase screenshots (not packaged in .zip)
 ├── .agent/skills/review-gemini-patch/# Antigravity skill for auditing & applying Gemini patches (not packaged)
 ├── .github/workflows/                # GitHub Actions (not packaged in .zip)
-│   └── gemini-branch.yml             # Auto-generates single-file orphan "gemini" branch (CODEBASE.md)
+│   ├── ci-audit.yml                  # Automated test & security audit on push / PR
+│   └── gemini-branch.yml             # Auto-generates orphan "gemini" branch (CODEBASE.md + DIFF.md)
+├── tests/                            # Automated verification suite (not packaged in .zip)
+│   └── run_tests.py                  # Zero-dependency manifest, security, & tooling test runner
 ├── tools/                            # Local companion scripts (not packaged in .zip)
 │   ├── antigravity-patch-watcher.py  # Level 3 watcher: ~/Downloads -> .agent/inbox/ -> Antigravity API
 │   └── pack-codebase.py              # Packs text source files into a single CODEBASE.md snapshot
@@ -293,12 +318,18 @@ Groupir/
     │   │   ├── modal.js              # Material 3 Handoff modal (preview, copy, download)
     │   │   ├── quick-triggers.js     # Floating bottom-right dock (GitHub Refresh + Antigravity)
     │   │   └── controller.js         # Lifecycle, Alt+Shift+H shortcut & consolidation helper
-    │   └── github-refresh/           # 1-click GitHub Refresh & Auto-Refresh on Push
-    │       ├── store.js              # Account-scoped repo links, folder inheritance & SHA/ETag state
-    │       ├── watcher.js            # Tab-focus & 45 s ETag commit watcher
-    │       ├── capture.js            # Native Gemini GitHub import dialog auto-capture
-    │       ├── modal.js              # Material 3 GitHub repository URL & branch modal
-    │       └── controller.js         # Manual & auto refresh coordinator
+    │   ├── github-refresh/           # 1-click GitHub Refresh (CODEBASE.md / DIFF.md) & Auto-Refresh
+    │   │   ├── store.js              # Account-scoped repo links, folder inheritance & SHA/ETag state
+    │   │   ├── watcher.js            # Tab-focus & 45 s ETag commit watcher
+    │   │   ├── capture.js            # Native Gemini GitHub import dialog auto-capture
+    │   │   ├── modal.js              # Material 3 GitHub repository URL & branch modal
+    │   │   └── controller.js         # Manual, Diff-Only & auto refresh coordinator
+    │   ├── palette/                  # Quick Search & Command Palette (Alt+Shift+K)
+    │   │   ├── search-index.js       # Live index of folders, filed chats, recents & actions
+    │   │   ├── modal.js              # Material 3 keyboard-driven search palette modal
+    │   │   └── controller.js         # Lifecycle & Alt+Shift+K shortcut coordinator
+    │   └── outline/                  # Jump to Turn floating chat outline (Alt+Shift+O)
+    │       └── controller.js         # Popover builder, smooth scroll & highlight pulse
     ├── content/
     │   ├── main.js                   # SPA bootstrap, route watcher, sync init & popup bridge
     │   └── styles/                   # Modular Material 3 stylesheets
@@ -315,7 +346,9 @@ Groupir/
     │       ├── folders-studio.css    # Color wheel, icon/emoji studio & style swatches
     │       ├── trash.css             # Hidden trashed rows, Trash trigger & Trash modal
     │       ├── handoff-modal.css     # Antigravity Handoff modal & Rule/Skill .md chips
-    │       └── handoff-triggers.css  # Bottom-right floating dock (GitHub + Antigravity) & modal
+    │       ├── handoff-triggers.css  # Bottom-right floating dock (Outline + GitHub + Antigravity)
+    │       ├── palette.css           # Quick Search & Command Palette styles
+    │       └── outline.css           # Jump to Turn outline popover & turn highlight styles
     ├── options/                      # Dedicated Sync & Backup page (options_ui tab)
     │   ├── options.html
     │   ├── options.css               # Layout, header, cards, banner & buttons

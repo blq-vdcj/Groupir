@@ -49,6 +49,7 @@
         role: isUser ? 'user' : 'model',
         markdown: md,
         preview: makePreview(md),
+        element: node,
       });
     }
 

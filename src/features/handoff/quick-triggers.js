@@ -10,6 +10,7 @@
     constructor(controller) {
       this.ctrl = controller;
       this.dockEl = null;
+      this.outlineBtnEl = null;
       this.githubBtnEl = null;
       this.antigravityBtnEl = null;
     }
@@ -38,6 +39,23 @@
       }
 
       if (!this.dockEl) {
+        const outlineApi = root.features?.outline;
+        this.outlineBtnEl = outlineApi
+          ? el(
+              'button',
+              {
+                className: 'rgi-handoff-fab rgi-outline-fab',
+                attrs: {
+                  type: 'button',
+                  title: 'Jump to Turn — chat outline (Alt+Shift+O)',
+                  'aria-label': 'Jump to Turn chat outline',
+                },
+                events: { click: () => outlineApi.togglePopover() },
+              },
+              [svgIcon(UI_ICONS.checklist, 15)]
+            )
+          : null;
+
         this.githubBtnEl = ghApi
           ? el(
               'button',
@@ -45,12 +63,15 @@
                 className: 'rgi-handoff-fab rgi-github-fab',
                 attrs: {
                   type: 'button',
-                  title: 'Refresh GitHub repo in Gemini (Shift+Click to edit)',
+                  title: 'Refresh GitHub repo (Shift+Click: edit · Alt+Click: full snapshot)',
                   'aria-label': 'Refresh GitHub repository in Gemini',
                 },
                 events: {
                   click: (e) => {
-                    ghApi.refreshForCurrentChat({ configure: Boolean(e.shiftKey) });
+                    ghApi.refreshForCurrentChat({
+                      configure: Boolean(e.shiftKey),
+                      forceFull: Boolean(e.altKey),
+                    });
                   },
                 },
               },
@@ -84,7 +105,7 @@
             className: 'rgi-fab-dock',
             dataset: { rgiOwned: 'true' },
           },
-          [this.githubBtnEl, this.antigravityBtnEl]
+          [this.outlineBtnEl, this.githubBtnEl, this.antigravityBtnEl]
         );
       }
 
@@ -94,7 +115,7 @@
         this.githubBtnEl.classList.toggle('rgi-spinning', Boolean(ghApi.isRefreshing));
         this.githubBtnEl.disabled = Boolean(ghApi.isRefreshing);
         this.githubBtnEl.title = link
-          ? `Refresh GitHub: ${link.label} (Shift+Click to edit)`
+          ? `Refresh GitHub: ${link.label} (Shift+Click: edit · Alt+Click: full snapshot)`
           : 'Link & refresh GitHub repo in Gemini';
       }
 

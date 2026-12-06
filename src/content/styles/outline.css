@@ -1,0 +1,102 @@
+/* Jump to Turn floating chat outline popover (Alt+Shift+O) */
+
+.rgi-outline-popover {
+  position: fixed !important;
+  right: 20px !important;
+  bottom: 62px !important;
+  z-index: 2147483641 !important;
+  width: min(340px, calc(100vw - 32px));
+  max-height: min(420px, 60vh);
+  display: flex;
+  flex-direction: column;
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 16px !important;
+  box-shadow: var(--rgi-shadow) !important;
+  background: var(--rgi-bg) !important;
+}
+
+.rgi-outline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 10px 14px;
+  border-bottom: 1px solid var(--rgi-border);
+}
+
+.rgi-outline-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--rgi-text);
+}
+
+.rgi-outline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  overflow-y: auto;
+}
+
+.rgi-outline-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  padding: 7px 8px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: var(--rgi-text) !important;
+  text-align: left !important;
+  font-family: inherit !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transition: background-color 100ms ease;
+}
+
+.rgi-outline-row:hover {
+  background: var(--rgi-accent-soft) !important;
+}
+
+.rgi-outline-num {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--rgi-surface);
+  border: 1px solid var(--rgi-border);
+  color: var(--rgi-text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rgi-outline-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--rgi-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rgi-outline-foot {
+  padding: 6px 14px;
+  border-top: 1px solid var(--rgi-border);
+  background: var(--rgi-surface);
+  font-size: 11px;
+  color: var(--rgi-text-muted);
+}
+
+.rgi-turn-highlight {
+  outline: 2px solid var(--rgi-accent) !important;
+  outline-offset: 4px !important;
+  border-radius: 12px !important;
+  transition: outline-color 250ms ease;
+}

@@ -19,13 +19,16 @@ jobs:
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
-      - name: Pack text source files into CODEBASE.md
+      - name: Pack text source files into CODEBASE.md and DIFF.md
         run: |
           python3 tools/pack-codebase.py \
             --repo-label "${{ github.repository }}" \
             --branch "${{ github.ref_name }}" \
-            --output /tmp/CODEBASE.md
+            --output /tmp/CODEBASE.md \
+            --diff-output /tmp/DIFF.md
 
       - name: Force-update lightweight orphan branch "gemini"
         run: |
@@ -35,6 +38,10 @@ jobs:
           git rm -rf . >/dev/null 2>&1 || true
           cp /tmp/CODEBASE.md CODEBASE.md
           git add CODEBASE.md
+          if [ -f /tmp/DIFF.md ]; then
+            cp /tmp/DIFF.md DIFF.md
+            git add DIFF.md
+          fi
           SHORT_SHA="${GITHUB_SHA::7}"
-          git commit -m "Snapshot CODEBASE.md from main@${SHORT_SHA}"
+          git commit -m "Snapshot CODEBASE.md & DIFF.md from main@${SHORT_SHA}"
           git push --force origin gemini

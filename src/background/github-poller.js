@@ -107,11 +107,13 @@
   }
 
   const MAX_CODEBASE_BYTES = 2 * 1024 * 1024; // 2 MiB safety cap
+  const ALLOWED_CODEBASE_FILES = new Set(['CODEBASE.md', 'DIFF.md']);
 
-  async function fetchCodebaseMarkdown({ owner, repo, branch = 'gemini' }) {
+  async function fetchCodebaseMarkdown({ owner, repo, branch = 'gemini', targetFile = 'CODEBASE.md' }) {
     const cleanOwner = String(owner || '').trim();
     const cleanRepo = String(repo || '').trim().replace(/\.git$/i, '');
     const cleanBranch = String(branch || 'gemini').trim() || 'gemini';
+    const fileName = ALLOWED_CODEBASE_FILES.has(targetFile) ? targetFile : 'CODEBASE.md';
 
     if (!OWNER_REPO_RE.test(cleanOwner) || !OWNER_REPO_RE.test(cleanRepo) || !BRANCH_RE.test(cleanBranch)) {
       return { ok: false, reason: 'invalid_repo' };
@@ -133,7 +135,7 @@
     for (const ref of branchesToTry) {
       const url =
         `https://api.github.com/repos/${encodeURIComponent(cleanOwner)}/${encodeURIComponent(cleanRepo)}` +
-        `/contents/CODEBASE.md?ref=${encodeURIComponent(ref)}`;
+        `/contents/${encodeURIComponent(fileName)}?ref=${encodeURIComponent(ref)}`;
 
       try {
         const resp = await fetch(url, {
@@ -153,7 +155,7 @@
         if (!byteLength) return { ok: false, reason: 'empty_file' };
         if (byteLength > MAX_CODEBASE_BYTES) return { ok: false, reason: 'too_large' };
 
-        return { ok: true, filename: 'CODEBASE.md', markdown: text, byteLength, branch: ref };
+        return { ok: true, filename: fileName, markdown: text, byteLength, branch: ref };
       } catch (err) {
         return { ok: false, reason: 'network_error', error: String(err?.message || err || '') };
       }
