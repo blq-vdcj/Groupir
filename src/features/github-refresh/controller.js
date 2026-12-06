@@ -72,10 +72,6 @@
       return { convKey, folderInfo, foldersStore: foldersApi?.store || null };
     }
 
-    getLinkForFolder(folderId) {
-      return this.store.resolveEffectiveFolderLink(folderId, root.features?.folders?.store || null);
-    }
-
     getLinkForCurrentChat() {
       const { convKey, folderInfo, foldersStore } = this._getActiveContext();
       return this.store.resolveForContext({

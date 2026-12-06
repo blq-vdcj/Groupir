@@ -5,6 +5,10 @@ dist/*.xpi
 # Local Groupir -> Antigravity patch inbox (never commit user patches)
 .agent/inbox/
 
+# Python bytecode
+__pycache__/
+*.pyc
+
 # OS & editor files
 .DS_Store
 Thumbs.db

@@ -2,7 +2,7 @@
   <img src="icons/icon-96.png" alt="Groupir Logo" width="84" height="84" />
   <h1>Groupir - Gemini Quality of Life</h1>
   <p>
-    <strong>Groupir</strong> turns Google Gemini (<code>gemini.google.com/app</code>) into a clean, organized workspace with Material 3 folders &amp; subfolders, auto-purge Trash, silent bulk delete, and native Firefox Sync — 100% private, zero data collection.
+    <strong>Groupir</strong> turns Google Gemini (<code>gemini.google.com/app</code>) into a clean, organized workspace with Material 3 folders &amp; subfolders, reversible Trash, silent bulk delete, Send to Antigravity (Brief &amp; Code Patch), GitHub Refresh &amp; Auto-Refresh, and native Firefox Sync — 100% private, zero data collection.
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
@@ -69,9 +69,9 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 ---
 
 ### Native Firefox Sync & Portable JSON Backups
-- **Multi-device Firefox Sync (`browser.storage.sync`)**: automatically syncs folders, local instructions, filed chats, Trash, and settings across your Firefox profiles using Firefox's built-in end-to-end encrypted Sync.
+- **Multi-device Firefox Sync (`browser.storage.sync`)**: automatically syncs folders, local instructions, filed chats, Trash, and settings across your Firefox profiles using Firefox's built-in end-to-end encrypted Sync (with empty-state push protection on fresh install).
 - **Gzip compression, sharding & LWW merge**: compresses payloads with native `CompressionStream`, shards under `7 KB` per key, tracks live `100 KB` quota usage, and resolves multi-device edits with entity-level Last-Write-Wins + 30-day tombstones.
-- **Dedicated Sync & Backup page (`options_ui`)**: export portable `.json` backups (with optional Trash inclusion), import with **Merge** or **Replace** modes (strictly validated, max `5 MB`), and independently reset local or cloud data.
+- **Dedicated Sync & Backup page (`options_ui`)**: export portable `.json` backups (with optional Trash inclusion — recommended before uninstalling an extension, as Firefox clears `storage.sync` on uninstall), import with **Merge** or **Replace** modes (strictly validated, max `5 MB`), and independently reset local or cloud data.
 
 ![Sync and Backup Options Page](docs/screenshots/07-sync-backup-options.png)
 
@@ -91,8 +91,8 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 ---
 
 ### GitHub Refresh & Auto-Refresh on Push
-- **1-click refresh next to Antigravity**: refresh Gemini's native GitHub repository import directly from the floating `↻ GitHub` pill next to `✦ Antigravity`, or view/edit/clear the remembered repository URL directly in the toolbar popup.
-- **Full-readability `gemini` branch (GitHub Action)**: `.github/workflows/gemini-branch.yml` automatically runs `tools/pack-codebase.py` on every push to `main` and updates an orphan `gemini` branch containing a single `CODEBASE.md` file (all text source files, zero PNGs/binaries) — set branch to `gemini` (or `https://github.com/<owner>/<repo>/tree/gemini`) so Gemini reads 100% of the code instead of truncating the ZIP to a file list.
+- **1-click refresh next to Antigravity**: refresh your linked GitHub repository from the floating `↻ GitHub` pill next to `✦ Antigravity`, or view, edit, and clear the remembered repository URL directly in the toolbar popup.
+- **100% untruncated `CODEBASE.md` import (`gemini` branch + 130 KB auto-chunking)**: `.github/workflows/gemini-branch.yml` runs `tools/pack-codebase.py` on every push to `main` to maintain a single-file orphan `gemini` branch (`CODEBASE.md`, zero PNGs/binaries). When GitHub permissions are enabled, Groupir fetches `CODEBASE.md` directly via `api.github.com`, splits it cleanly along `### File:` boundaries into `<= 130 KB` parts (`CODEBASE-1.md`, `CODEBASE-2.md`, …), and attaches all parts in one `DataTransfer` so Gemini reads 100% of every file without truncation (or falls back to Gemini's native *Import code* flow for repositories without `CODEBASE.md`).
 - **Automatic repo capture**: manually importing a repository through Gemini's native `+ → Import code` dialog automatically saves the GitHub link for the active conversation and its folder.
 - **Optional Auto-Refresh on Push**: enable **Auto-refresh on push** in the toolbar popup to detect new commits via `api.github.com` ETag checks (`304 Not Modified` uses zero quota) on tab focus and every 45 seconds.
 - **Private repositories (optional)**: create a free GitHub Fine-grained Personal Access Token with **Contents: Read-only** (plus GitHub's required **Metadata: Read-only**) and paste it in the popup — stored locally only, never synced or exported.
@@ -116,8 +116,8 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 ## Privacy & Security
 
 - **Zero data collection**: declares `data_collection_permissions: { required: ["none"] }`.
-- **Zero third-party dependencies & opt-in network only**: 100% plain JavaScript, CSS, and HTML — no bundler, no analytics, and zero network calls by default. Only if you explicitly enable **GitHub Auto-Refresh**, Firefox requests `optional_host_permissions` for `https://api.github.com/*` to check commit SHAs directly from your browser.
-- **Minimal permissions & strict CSP**: only `storage` and `activeTab` required at install, explicit strict `content_security_policy` on extension pages, and content scripts strictly scoped to `https://gemini.google.com/`, `/app*`, and `/u/*/app*`.
+- **Zero third-party dependencies & opt-in network only**: 100% plain JavaScript, CSS, and HTML — no bundler, no analytics, and zero network calls by default. Only if you explicitly enable **GitHub Auto-Refresh**, Firefox requests `optional_host_permissions` for `https://api.github.com/*` to check commit SHAs and fetch `CODEBASE.md` directly from your browser.
+- **Minimal permissions & strict CSP**: only `storage` and `activeTab` required at install, explicit strict `content_security_policy` (`default-src 'self'; connect-src 'self' https://api.github.com;`) on extension pages, and content scripts strictly scoped to `https://gemini.google.com/`, `/app*`, and `/u/*/app*`.
 - **Hardened DOM & isolated storage**: zero `innerHTML`/`eval`, `Object.create(null)` safe maps, `event.isTrusted` input guards, streaming 2 MiB decompression cap, and local-only GitHub tokens isolated in the background script (never synced, backed up, or exposed to `gemini.google.com`).
 
 ---
@@ -125,7 +125,8 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 ## Installation
 
 ### From Mozilla Add-ons (Recommended)
-Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 140.0`, Firefox Android `>= 142.0`).
+Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 140.0`, Firefox Android `>= 142.0`).  
+After installing, right-click the Groupir toolbar icon and choose **Always allow on gemini.google.com** (Firefox Manifest V3 requires granting host access once), then reload Gemini (`Ctrl + Shift + R`).
 
 ### Local Development / Testing
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.
@@ -207,7 +208,7 @@ Groupir/
 │   └── pack-codebase.py              # Packs text source files into a single CODEBASE.md snapshot
 └── src/
     ├── background/                   # MV3 event-page background scripts
-    │   └── github-poller.js          # Opt-in ETag commit checker for api.github.com (isolated PAT)
+    │   └── github-poller.js          # Opt-in ETag commit checker & CODEBASE.md fetcher (isolated PAT)
     ├── shared/                       # Reusable primitives & canonical data schemas
     │   ├── settings.js               # Persistent preferences (browser.storage.local)
     │   ├── icons.js                  # Shared SVG paths, color/icon catalogs & visual validators
@@ -237,7 +238,7 @@ Groupir/
     │   ├── transcript.js             # Active Gemini conversation turn extractor
     │   ├── github-selectors.js       # Multilingual "+" button, submenu & import dialog selectors
     │   ├── github-import.js          # Gemini native GitHub code import automation (EN/FR)
-    │   ├── file-attach.js            # Direct CODEBASE.md attachment into Gemini prompt composer
+    │   ├── file-attach.js            # Direct CODEBASE.md attachment with 130 KB auto-chunking
     │   ├── deleter-stealth.js        # Stealth overlay suppression & single-chat DOM deleter
     │   └── deleter.js                # Bulk deletion runner (Pause/Resume, ETA, abort)
     ├── features/
