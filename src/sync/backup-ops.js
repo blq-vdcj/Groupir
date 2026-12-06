@@ -35,7 +35,10 @@
 
     async exportBackup({ includeTrash = true } = {}) {
       const snap = await this.readLocalSnapshot();
-      const version = this.api?.runtime?.getManifest?.()?.version || '1.0.0';
+      const version = this.api?.runtime?.getManifest?.()?.version || '1.1.0';
+      if (root.sync?.writeLocalMeta) {
+        await root.sync.writeLocalMeta(this.api, { lastBackupAt: Date.now() });
+      }
       return buildBackupObject(snap, { includeTrash, extensionVersion: version });
     },
 

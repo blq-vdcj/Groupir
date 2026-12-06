@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
+  "default_locale": "en",
   "name": "Groupir - Gemini Quality of Life",
   "short_name": "Groupir",
-  "version": "1.0.0",
-  "description": "Quality of life enhancements for gemini.google.com/app: Material 3 folders & subfolders, Trash with auto-purge, Antigravity Markdown handoff & Rules/Skills import-export, Firefox Sync & JSON backup, multi-select, and silent bulk delete.",
+  "version": "1.1.0",
+  "description": "__MSG_extDescription__",
   "browser_specific_settings": {
     "gecko": {
       "id": "regroupini@blq.dev",
@@ -59,6 +60,7 @@
       ],
       "js": [
         "src/shared/settings.js",
+        "src/shared/i18n.js",
         "src/shared/icons.js",
         "src/shared/dom.js",
         "src/shared/events.js",
@@ -68,6 +70,7 @@
         "src/shared/schema.js",
         "src/shared/schema-trash.js",
         "src/sync/compression.js",
+        "src/sync/extras.js",
         "src/sync/merge.js",
         "src/sync/pack.js",
         "src/sync/codec.js",
@@ -143,6 +146,13 @@
         "src/features/palette/modal.js",
         "src/features/palette/controller.js",
         "src/features/outline/controller.js",
+        "src/features/prompts/store.js",
+        "src/features/prompts/modal.js",
+        "src/features/prompts/controller.js",
+        "src/features/tags/store.js",
+        "src/features/tags/modal.js",
+        "src/features/tags/controller.js",
+        "src/features/token-counter/controller.js",
         "src/content/main.js"
       ],
       "css": [
@@ -161,7 +171,10 @@
         "src/content/styles/handoff-modal.css",
         "src/content/styles/handoff-triggers.css",
         "src/content/styles/palette.css",
-        "src/content/styles/outline.css"
+        "src/content/styles/outline.css",
+        "src/content/styles/prompts.css",
+        "src/content/styles/tags.css",
+        "src/content/styles/token-counter.css"
       ],
       "run_at": "document_idle"
     }

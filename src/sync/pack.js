@@ -116,6 +116,7 @@
       cfg: syncCfg,
       cfgTs: Number(snap.settingsTs) || 0,
       acc: accounts,
+      ...(root.sync.packExtras ? root.sync.packExtras(snap) : {}),
     };
   }
 
@@ -217,11 +218,13 @@
       trashAccounts[accKey] = sanitizeTrashAccount(ta, accKey);
     }
 
+    const extras = root.sync.unpackExtras ? root.sync.unpackExtras(payload) : {};
     return {
       settings: payload.cfg && typeof payload.cfg === 'object' ? root.settings.sanitize(payload.cfg) : null,
       settingsTs: Number(payload.cfgTs) || 0,
       foldersAccounts,
       trashAccounts,
+      ...extras,
     };
   }
 

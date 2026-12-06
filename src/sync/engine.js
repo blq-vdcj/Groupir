@@ -33,6 +33,11 @@
     for (const acc of Object.values(snap?.trashAccounts || {})) {
       if ((acc?.folders?.length || 0) > 0 || (acc?.conversations?.length || 0) > 0) return true;
     }
+    if (Array.isArray(snap?.prompts) && snap.prompts.length > 0) return true;
+    if (snap?.tags && Object.keys(snap.tags).length > 0) return true;
+    for (const acc of Object.values(snap?.githubAccounts || {})) {
+      if (Object.keys(acc?.folders || {}).length > 0 || Object.keys(acc?.chats || {}).length > 0) return true;
+    }
     return false;
   }
 
@@ -238,6 +243,7 @@
         compressed: Boolean(meta.compressed),
         chunkCount: measured.chunkCount,
         lastSyncAt: Number(meta.lastSyncAt) || null,
+        lastBackupAt: Number(meta.lastBackupAt) || null,
         lastSyncDirection: meta.lastSyncDirection || null,
         lastError: meta.lastError || null,
       };

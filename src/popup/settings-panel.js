@@ -31,6 +31,7 @@
       this.btnOpenBackup = document.getElementById('btn-open-backup');
       this.optExcludePinned = document.getElementById('opt-exclude-pinned');
       this.optSidebarTrigger = document.getElementById('opt-sidebar-trigger');
+      this.optTokenCounter = document.getElementById('opt-token-counter');
       this.optDelay = document.getElementById('opt-delay');
       this.optDebug = document.getElementById('opt-debug');
     }
@@ -52,6 +53,7 @@
       });
       this.optExcludePinned.addEventListener('change', onChange);
       this.optSidebarTrigger.addEventListener('change', onChange);
+      if (this.optTokenCounter) this.optTokenCounter.addEventListener('change', onChange);
       this.optDelay.addEventListener('change', onChange);
       this.optDebug.addEventListener('change', onChange);
 
@@ -97,7 +99,10 @@
       } else if (st.lastError) {
         this.syncHint.textContent = `Sync warning: ${st.lastError}`;
       } else {
-        this.syncHint.textContent = `${st.lastSyncAt ? 'Synced' : 'Active'} · ${formatKb(st.bytesUsed)} / ${formatKb(st.quotaBytes)} (${st.percentUsed}%)`;
+        const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+        const backupDue = !st.lastBackupAt || Date.now() - st.lastBackupAt > thirtyDays;
+        const backupNote = backupDue ? ' · JSON backup due' : '';
+        this.syncHint.textContent = `${st.lastSyncAt ? 'Synced' : 'Active'} · ${formatKb(st.bytesUsed)} / ${formatKb(st.quotaBytes)} (${st.percentUsed}%)${backupNote}`;
       }
     }
 
@@ -117,6 +122,7 @@
       this.optEnableSync.checked = s.enableSync;
       this.optExcludePinned.checked = s.excludePinned;
       this.optSidebarTrigger.checked = s.showSidebarTrigger;
+      if (this.optTokenCounter) this.optTokenCounter.checked = s.showTokenCounter !== false;
       this.optDelay.value = String([150, 300, 450, 800].includes(s.deleteDelayMs) ? s.deleteDelayMs : 450);
       this.optDebug.checked = s.debugLogs;
       this.updateDependentControls();
@@ -135,6 +141,7 @@
         enableSync: this.optEnableSync.checked,
         excludePinned: this.optExcludePinned.checked,
         showSidebarTrigger: this.optSidebarTrigger.checked,
+        showTokenCounter: this.optTokenCounter ? this.optTokenCounter.checked : true,
         deleteDelayMs: Number(this.optDelay.value),
         debugLogs: this.optDebug.checked,
       });

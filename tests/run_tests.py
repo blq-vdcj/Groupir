@@ -40,6 +40,13 @@ def test_manifest_and_versions() -> list[str]:
     if "default-src 'self'" not in csp or "connect-src 'self' https://api.github.com" not in csp:
         errs.append(f"invalid extension_pages CSP: {csp}")
 
+    if manifest.get("default_locale") != "en":
+        errs.append("default_locale must be 'en'")
+    en_msg = json.loads(read_text("_locales/en/messages.json"))
+    fr_msg = json.loads(read_text("_locales/fr/messages.json"))
+    if set(en_msg.keys()) != set(fr_msg.keys()):
+        errs.append(f"locale key mismatch: en-fr={set(en_msg)-set(fr_msg)}, fr-en={set(fr_msg)-set(en_msg)}")
+
     for rel, needle in [
         ("src/popup/popup.html", f"v{ver}"),
         ("src/options/options.html", f"v{ver}"),

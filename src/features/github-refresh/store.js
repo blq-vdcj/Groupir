@@ -118,6 +118,7 @@
         await api.storage.local.set({
           [STORAGE_KEYS.GITHUB_LINKS]: { accounts: this.accounts },
         });
+        root.syncEngine?.schedulePush?.();
       } catch (err) {
         log('warn', 'Failed to save GitHub links store:', err);
       }

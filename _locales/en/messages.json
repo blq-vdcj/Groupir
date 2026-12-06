@@ -1,0 +1,32 @@
+{
+  "extDescription": {
+    "message": "Quality of life enhancements for gemini.google.com/app: Material 3 folders & subfolders, Prompt Library, Chat Tags, Quick Search Palette, Jump to Turn, Live Token Counter, GitHub Refresh, Antigravity Handoff, Trash, bulk delete, and Firefox Sync."
+  },
+  "popupSectionFolders": { "message": "Folders & Subfolders" },
+  "popupSectionTrash": { "message": "Trash & Auto-Purge" },
+  "popupSectionSync": { "message": "Firefox Sync & Backup" },
+  "popupSectionGithub": { "message": "GitHub Auto-Refresh" },
+  "popupSectionSelection": { "message": "Selection & Display" },
+  "popupEnableFolders": { "message": "Enable folders" },
+  "popupHideFoldered": { "message": "Hide filed chats from Recent" },
+  "popupFolderOrder": { "message": "Folder order" },
+  "popupSidebarLayout": { "message": "Sidebar layout" },
+  "popupEnableTrash": { "message": "Move deletions to Trash" },
+  "popupAutoPurge": { "message": "Auto-purge after" },
+  "popupEnableSync": { "message": "Enable Firefox Sync" },
+  "popupSyncNow": { "message": "Sync now" },
+  "popupOpenBackup": { "message": "Backup / Import…" },
+  "popupLinkedRepo": { "message": "Linked repository (active chat)" },
+  "popupAutoRefresh": { "message": "Auto-refresh on push" },
+  "popupExcludePinned": { "message": "Exclude pinned conversations" },
+  "popupSidebarButton": { "message": "Sidebar button" },
+  "popupTokenCounter": { "message": "Live token counter" },
+  "popupTokenCounterHint": { "message": "Show estimated tokens for draft & active chat" },
+  "popupDeletionPace": { "message": "Deletion pace" },
+  "popupDebugLogs": { "message": "Debug logs" },
+  "optionsTitle": { "message": "Groupir — Sync & Backup" },
+  "optionsSubtitle": { "message": "Multi-device Firefox Sync & portable JSON backups" },
+  "optionsExportBackup": { "message": "Export Backup" },
+  "optionsImportBackup": { "message": "Import Backup" },
+  "optionsDataManagement": { "message": "Data Management" }
+}

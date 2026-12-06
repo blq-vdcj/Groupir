@@ -29,6 +29,7 @@
     showSidebarTrigger: true,
     enableSync: true,
     enableGithubAutoRefresh: false,
+    showTokenCounter: true,
     debugLogs: false,
   });
 
@@ -66,6 +67,7 @@
     merged.showSidebarTrigger = Boolean(merged.showSidebarTrigger);
     merged.enableSync = Boolean(merged.enableSync);
     merged.enableGithubAutoRefresh = Boolean(merged.enableGithubAutoRefresh);
+    merged.showTokenCounter = Boolean(merged.showTokenCounter);
     merged.debugLogs = Boolean(merged.debugLogs);
     const delay = Number(merged.deleteDelayMs);
     merged.deleteDelayMs = Number.isFinite(delay)

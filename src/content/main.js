@@ -16,6 +16,9 @@
   const githubRefresh = root.features.githubRefresh;
   const palette = root.features.palette;
   const outline = root.features.outline;
+  const prompts = root.features.prompts;
+  const tags = root.features.tags;
+  const tokenCounter = root.features.tokenCounter;
 
   let currentSettings = { ...root.settings.DEFAULTS };
   let lastUrl = window.location.href;
@@ -49,6 +52,9 @@
     if (githubRefresh) {
       githubRefresh.updateSettings(currentSettings);
     }
+    if (tokenCounter) {
+      tokenCounter.updateSettings(currentSettings);
+    }
     if (!wasSyncEnabled && currentSettings.enableSync && syncEngine) {
       syncEngine.syncNow();
     }
@@ -66,6 +72,7 @@
       if (handoff) handoff.onRouteChange();
       if (githubRefresh) githubRefresh.onRouteChange();
       if (outline) outline.onRouteChange();
+      if (tokenCounter) tokenCounter.onRouteChange();
     }
   }
 
@@ -165,6 +172,15 @@
     }
     if (outline) {
       outline.init();
+    }
+    if (prompts) {
+      await prompts.init();
+    }
+    if (tags) {
+      await tags.init();
+    }
+    if (tokenCounter) {
+      tokenCounter.init(currentSettings);
     }
     root.settings.onChange((next) => {
       applySettings(next);

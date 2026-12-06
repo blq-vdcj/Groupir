@@ -208,11 +208,13 @@
       mergedTrashAccounts[accKey] = mergeTrashAccounts(localTAcc[accKey], remoteTAcc[accKey], accKey);
     }
 
+    const extras = root.sync.mergeExtras ? root.sync.mergeExtras(localSnap, remoteSnap) : {};
     return {
       settings: mergedSettings,
       settingsTs: mergedSettingsTs,
       foldersAccounts: mergedFoldersAccounts,
       trashAccounts: mergedTrashAccounts,
+      ...extras,
     };
   }
 

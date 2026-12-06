@@ -9,7 +9,7 @@
     sanitizeTrashAccount,
     sanitizeAccountsMap,
   } = root.schema;
-  const { SYNC_META_KEY, SYNC_CHUNK_PREFIX, utf8ByteLength } = root.sync;
+  const { SYNC_META_KEY, SYNC_CHUNK_PREFIX, PROMPTS_KEY, TAGS_KEY, utf8ByteLength } = root.sync;
 
   async function readLocalMeta(api) {
     if (!api?.storage?.local) return {};
@@ -46,6 +46,9 @@
     const res = await api.storage.local.get([
       STORAGE_KEYS.FOLDERS,
       STORAGE_KEYS.TRASH,
+      STORAGE_KEYS.GITHUB_LINKS,
+      PROMPTS_KEY,
+      TAGS_KEY,
       root.settings.SETTINGS_META_KEY,
     ]);
 
@@ -54,17 +57,33 @@
       settingsTs: Number(res?.[root.settings.SETTINGS_META_KEY]) || 0,
       foldersAccounts: sanitizeAccountsMap(res?.[STORAGE_KEYS.FOLDERS]?.accounts, sanitizeFolderAccount),
       trashAccounts: sanitizeAccountsMap(res?.[STORAGE_KEYS.TRASH]?.accounts, sanitizeTrashAccount),
+      prompts: Array.isArray(res?.[PROMPTS_KEY]) ? res[PROMPTS_KEY] : null,
+      tags: res?.[TAGS_KEY] && typeof res[TAGS_KEY] === 'object' ? res[TAGS_KEY] : createSafeMap(),
+      githubAccounts:
+        res?.[STORAGE_KEYS.GITHUB_LINKS]?.accounts && typeof res[STORAGE_KEYS.GITHUB_LINKS].accounts === 'object'
+          ? res[STORAGE_KEYS.GITHUB_LINKS].accounts
+          : createSafeMap(),
     };
   }
 
   async function writeLocalSnapshot(api, snap) {
     if (!api?.storage?.local) return;
-    await api.storage.local.set({
+    const payload = {
       [root.settings.STORAGE_KEY]: root.settings.sanitize(snap.settings),
       [root.settings.SETTINGS_META_KEY]: Number(snap.settingsTs) || Date.now(),
       [STORAGE_KEYS.FOLDERS]: { accounts: snap.foldersAccounts || createSafeMap() },
       [STORAGE_KEYS.TRASH]: { accounts: snap.trashAccounts || createSafeMap() },
-    });
+    };
+    if (Array.isArray(snap.prompts) && snap.prompts.length > 0) {
+      payload[PROMPTS_KEY] = snap.prompts;
+    }
+    if (snap.tags && typeof snap.tags === 'object' && Object.keys(snap.tags).length > 0) {
+      payload[TAGS_KEY] = snap.tags;
+    }
+    if (snap.githubAccounts && typeof snap.githubAccounts === 'object' && Object.keys(snap.githubAccounts).length > 0) {
+      payload[STORAGE_KEYS.GITHUB_LINKS] = { accounts: snap.githubAccounts };
+    }
+    await api.storage.local.set(payload);
   }
 
   async function measureRemoteSync(api, fallbackBytes, fallbackChunks) {

@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-1.0.0-0b57d0" alt="Version 1.0.0" />
+    <img src="https://img.shields.io/badge/Version-1.1.0-0b57d0" alt="Version 1.1.0" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -101,10 +101,14 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 
 ---
 
-### Quick Search, Command Palette & Jump to Turn
-- **Command Palette (`Alt + Shift + K`)**: instantly search across all **folders**, **filed chats** (even when hidden from *Recent*), **Recent chats**, and **quick actions** (*New folder*, *Send to Antigravity*, *Refresh GitHub*, *Jump to Turn*, *Trash*) with full `↑`/`↓`/`Enter` keyboard navigation.
+### Quick Search, Command Palette, Prompt Library, Tags & Live Token Counter
+- **Command Palette (`Alt + Shift + K`)**: instantly search across all **folders**, **filed chats** (even when hidden from *Recent*), **Recent chats**, **`#tags`**, **prompt snippets**, and **quick actions** with full `↑`/`↓`/`Enter` keyboard navigation.
+- **Prompt Snippets Library (`Alt + Shift + P`)**: save, edit, categorize, and insert reusable prompt templates in 1 click (synced across devices via Firefox Sync, with 4 built-in developer starters).
+- **Cross-Folder Chat Tags (`Alt + Shift + T`)**: attach multiple `#tags` (`#bug`, `#archi`, `#todo`, `#review`, `#spec`, custom tags) to any conversation and filter across folders directly from the Command Palette.
 - **Jump to Turn (`Alt + Shift + O` or dock `≡` button)**: floating outline of every user prompt in the active discussion — click any turn to smoothly scroll directly to it with a subtle highlight pulse.
+- **Live Token Counter**: subtle floating pill showing estimated tokens for your draft prompt and active conversation (toggleable in the toolbar popup).
 - **Diff-Only GitHub Refresh (`DIFF.md`)**: on subsequent refreshes inside the same Gemini chat, Groupir automatically fetches `DIFF.md` (`HEAD~1..HEAD`, typically 2–15 KB instead of ~600 KB) to save ~95% of tokens (`Alt + Click` on `↻ GitHub` forces a full `CODEBASE.md` snapshot anytime).
+- **Native EN / FR Localization (`_locales/`) & 30-Day Backup Reminder**: automatically adapts extension UI labels to Firefox's language (`en` / `fr`), syncs GitHub links (URL + branch, never your local PAT), prompts, and tags via Firefox Sync, and nudges you in the popup when no JSON backup has been exported in 30+ days.
 
 ![Quick Search & Command Palette](docs/screenshots/10-command-palette.png)
 
@@ -114,7 +118,9 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 
 | Shortcut | Action |
 | :--- | :--- |
-| `Alt + Shift + K` | Open **Quick Search & Command Palette** |
+| `Alt + Shift + K` | Open **Quick Search & Command Palette** (folders, chats, `#tags`, prompts, actions) |
+| `Alt + Shift + P` | Open **Prompt Snippets Library** |
+| `Alt + Shift + T` | Manage **`#tags`** on the active conversation |
 | `Alt + Shift + O` | Toggle **Jump to Turn** chat outline |
 | `Alt + Shift + S` | Toggle Multi-Select mode |
 | `Alt + Shift + H` | Open **Send to Antigravity** Markdown handoff modal |
@@ -151,10 +157,10 @@ After installing, right-click the Groupir toolbar icon and choose **Always allow
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v1.0.0.zip manifest.json icons src
+mkdir -p dist && zip -r dist/groupir-v1.1.0.zip manifest.json _locales icons src
 ```
 
-Upload `dist/groupir-v1.0.0.zip` (containing only `manifest.json`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded) to Mozilla AMO.
+Upload `dist/groupir-v1.1.0.zip` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded) to Mozilla AMO.
 
 ### Run Automated Tests & Security Audit
 ```bash
@@ -165,6 +171,12 @@ python3 tests/run_tests.py
 
 ## Changelog
 
+- **`v1.1.0`**:
+  - **Prompt Snippets Library (`Alt + Shift + P`)**: create, edit, filter, and 1-click insert reusable prompt templates (`src/features/prompts/`), synced via Firefox Sync and searchable in the Command Palette.
+  - **Cross-Folder Chat Tags (`Alt + Shift + T`)**: attach multiple `#tags` to any conversation (`src/features/tags/`) and filter by `#tag` across all folders in the Command Palette.
+  - **Live Token Counter**: subtle floating pill estimating tokens for both the draft prompt and active conversation (`src/features/token-counter/`), toggleable in the popup.
+  - **Expanded Firefox Sync & 30-Day JSON Backup Reminder**: syncs GitHub repo links (URL + branch only — PAT stays 100% local), prompts, and tags via `src/sync/extras.js`, plus a subtle popup nudge when no JSON backup has been exported in 30+ days.
+  - **Native WebExtensions i18n (`_locales/en` & `_locales/fr`)**: automatic English / French localization for extension metadata, popup, and options page via `src/shared/i18n.js`.
 - **`v1.0.0`**:
   - **Quick Search & Command Palette (`Alt + Shift + K`)**: instant fuzzy search across folders, filed chats (even when hidden from *Recent*), recent chats, and extension actions (`src/features/palette/`).
   - **Jump to Turn Chat Outline (`Alt + Shift + O` + dock `≡` button)**: floating outline of user prompts in the active chat with smooth scroll & highlight pulse (`src/features/outline/`).
@@ -219,6 +231,7 @@ python3 tests/run_tests.py
 ```text
 Groupir/
 ├── manifest.json                     # Firefox Manifest V3 (gecko >= 140, gecko_android >= 142)
+├── _locales/                         # Native WebExtensions i18n (en, fr)
 ├── LICENSE                           # MIT License
 ├── icons/                            # PNG icons (48, 96, 128)
 ├── docs/screenshots/                 # README & AMO showcase screenshots (not packaged in .zip)

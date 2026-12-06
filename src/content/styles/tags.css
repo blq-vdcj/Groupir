@@ -1,0 +1,57 @@
+/* Cross-folder Chat Tags modal (Alt+Shift+T) */
+
+.rgi-modal-tags {
+  max-width: 460px;
+}
+
+.rgi-tags-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+  align-items: center;
+}
+
+.rgi-tags-add-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.rgi-tags-add-row .rgi-field-input {
+  flex: 1 1 auto;
+}
+
+.rgi-tag-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 4px 10px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--rgi-border) !important;
+  background: var(--rgi-surface) !important;
+  color: var(--rgi-text) !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+}
+
+.rgi-tag-chip:hover {
+  border-color: var(--rgi-accent) !important;
+  color: var(--rgi-accent) !important;
+}
+
+.rgi-tag-chip-active {
+  background: var(--rgi-accent-soft) !important;
+  border-color: var(--rgi-accent) !important;
+  color: var(--rgi-accent) !important;
+}
+
+.rgi-tags-empty {
+  font-size: 12px;
+  color: var(--rgi-text-muted);
+}

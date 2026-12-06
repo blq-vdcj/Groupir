@@ -13,6 +13,8 @@
     const handoffApi = root.features?.handoff;
     const githubApi = root.features?.githubRefresh;
     const outlineApi = root.features?.outline;
+    const promptsApi = root.features?.prompts;
+    const tagsApi = root.features?.tags;
 
     // 1. Quick Actions
     const actions = [
@@ -51,6 +53,24 @@
         shortcut: 'Alt+Click',
         run: () => githubApi?.refreshForCurrentChat?.({ forceFull: true }),
         visible: Boolean(githubApi && githubApi.getLinkForCurrentChat?.()),
+      },
+      {
+        id: 'act-prompts',
+        kind: 'action',
+        title: 'Prompt Library (Snippets)',
+        subtitle: 'Insert, create, or edit reusable prompt templates',
+        shortcut: 'Alt+Shift+P',
+        run: () => promptsApi?.openModal?.(),
+        visible: Boolean(promptsApi),
+      },
+      {
+        id: 'act-tags',
+        kind: 'action',
+        title: 'Manage tags on active chat',
+        subtitle: 'Add or remove #tags for cross-folder filtering',
+        shortcut: 'Alt+Shift+T',
+        run: () => tagsApi?.openModal?.(),
+        visible: Boolean(tagsApi),
       },
       {
         id: 'act-outline',
@@ -111,27 +131,44 @@
       const filedItems = Object.values(foldersApi.store.state?.items || {});
       for (const item of filedItems) {
         const folderPath = foldersApi.getFolderPathLabel?.(item.folderId) || 'Folder';
+        const chatTags = tagsApi?.getTagsForChat?.(item.key) || [];
+        const tagSuffix = chatTags.length ? ` · ${chatTags.map((t) => `#${t}`).join(' ')}` : '';
         items.push({
           id: `filed:${item.key}`,
           kind: 'chat',
           title: item.title || 'Untitled conversation',
-          subtitle: `Filed in ${folderPath}`,
+          subtitle: `Filed in ${folderPath}${tagSuffix}`,
           run: () => foldersApi.openConversation?.(item.id || item.key, item.title),
         });
       }
     }
 
-    // 4. Live Recent Conversations (deduplicated against filed chats)
+    // 4. Prompt Snippets
+    if (promptsApi?.store) {
+      for (const snippet of promptsApi.store.getAll()) {
+        items.push({
+          id: `prompt:${snippet.id}`,
+          kind: 'action',
+          title: `Insert: ${snippet.title}`,
+          subtitle: `${snippet.category} · ${snippet.body.slice(0, 72)}`,
+          run: () => promptsApi.insertPrompt(snippet.id),
+        });
+      }
+    }
+
+    // 5. Live Recent Conversations (deduplicated against filed chats)
     const seenIds = new Set(items.filter((i) => i.kind === 'chat').map((i) => i.id.slice(6)));
     const recents = sel.getConversationRows?.({ includeHiddenByFolders: false }) || [];
     for (const conv of recents) {
       if (!conv.id || seenIds.has(conv.id)) continue;
       seenIds.add(conv.id);
+      const chatTags = tagsApi?.getTagsForChat?.(conv.id) || [];
+      const tagSuffix = chatTags.length ? ` · ${chatTags.map((t) => `#${t}`).join(' ')}` : '';
       items.push({
         id: `recent:${conv.id}`,
         kind: 'chat',
         title: conv.title || 'Untitled conversation',
-        subtitle: conv.pinned ? 'Recent · Pinned' : 'Recent',
+        subtitle: `${conv.pinned ? 'Recent · Pinned' : 'Recent'}${tagSuffix}`,
         run: () => {
           if (conv.linkEl && conv.linkEl.isConnected) {
             conv.linkEl.click();

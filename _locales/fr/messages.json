@@ -1,0 +1,32 @@
+{
+  "extDescription": {
+    "message": "Améliorations pour gemini.google.com/app : dossiers & sous-dossiers Material 3, bibliothèque de prompts, tags, palette de recherche, sommaire, compteur de tokens, GitHub Refresh, Antigravity Handoff, corbeille, suppression en masse et Firefox Sync."
+  },
+  "popupSectionFolders": { "message": "Dossiers & Sous-dossiers" },
+  "popupSectionTrash": { "message": "Corbeille & Auto-purge" },
+  "popupSectionSync": { "message": "Firefox Sync & Sauvegarde" },
+  "popupSectionGithub": { "message": "GitHub Auto-Refresh" },
+  "popupSectionSelection": { "message": "Sélection & Affichage" },
+  "popupEnableFolders": { "message": "Activer les dossiers" },
+  "popupHideFoldered": { "message": "Masquer les chats classés de Récents" },
+  "popupFolderOrder": { "message": "Ordre des dossiers" },
+  "popupSidebarLayout": { "message": "Disposition latérale" },
+  "popupEnableTrash": { "message": "Envoyer les suppressions à la corbeille" },
+  "popupAutoPurge": { "message": "Auto-purge après" },
+  "popupEnableSync": { "message": "Activer Firefox Sync" },
+  "popupSyncNow": { "message": "Synchroniser" },
+  "popupOpenBackup": { "message": "Sauvegarde / Import…" },
+  "popupLinkedRepo": { "message": "Dépôt lié (discussion active)" },
+  "popupAutoRefresh": { "message": "Rafraîchir auto au push" },
+  "popupExcludePinned": { "message": "Protéger les discussions épinglées" },
+  "popupSidebarButton": { "message": "Bouton dans la barre latérale" },
+  "popupTokenCounter": { "message": "Compteur de tokens en direct" },
+  "popupTokenCounterHint": { "message": "Affiche l'estimation de tokens du prompt et du chat" },
+  "popupDeletionPace": { "message": "Cadence de suppression" },
+  "popupDebugLogs": { "message": "Journaux de débogage" },
+  "optionsTitle": { "message": "Groupir — Synchro & Sauvegarde" },
+  "optionsSubtitle": { "message": "Firefox Sync multi-appareils & sauvegardes JSON portables" },
+  "optionsExportBackup": { "message": "Exporter une sauvegarde" },
+  "optionsImportBackup": { "message": "Importer une sauvegarde" },
+  "optionsDataManagement": { "message": "Gestion des données" }
+}
