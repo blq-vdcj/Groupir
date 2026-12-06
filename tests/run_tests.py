@@ -117,7 +117,7 @@ def test_refs_and_security() -> list[str]:
         if re.search(r"\bfetch\s*\(", txt) and not rel.startswith("src/background/"):
             errs.append(f"unexpected fetch() in {rel}")
         if ("GITHUB_TOKEN" in txt or "GIST_TOKEN" in txt) and not rel.startswith(
-            ("src/shared/schema", "src/popup/github-panel", "src/options/gist-card", "src/sync/gist-engine", "src/background/")
+            ("src/shared/schema", "src/popup/github-panel", "src/popup/gist-panel", "src/options/gist-card", "src/sync/gist-engine", "src/background/")
         ):
             errs.append(f"unexpected token reference in {rel}")
         if "window.open(" in txt and "noopener" not in txt:

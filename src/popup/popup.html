@@ -17,7 +17,7 @@
         <h1>Groupir</h1>
         <p class="subtitle">Quality of Life · Gemini</p>
       </div>
-      <span class="version-badge" id="version-badge">v1.2.0</span>
+      <span class="version-badge" id="version-badge">v1.2.1</span>
     </header>
 
     <section class="status-card" id="status-card">
@@ -130,6 +130,34 @@
       <div class="sync-bar-row">
         <button type="button" class="btn-mini" id="btn-sync-now">Sync now</button>
         <button type="button" class="btn-mini" id="btn-open-backup">Backup / Import…</button>
+      </div>
+
+      <label class="setting-row">
+        <span class="setting-copy">
+          <span class="setting-title">GitHub Gist Sync (PC ↔ Android)</span>
+          <span class="setting-hint" id="gist-sync-hint">Private Secret Gist · works PC ↔ Firefox Android</span>
+        </span>
+        <input type="checkbox" id="opt-enable-gist-sync" class="switch">
+      </label>
+
+      <div class="gh-token-box" id="popup-gist-box" hidden>
+        <div class="gh-token-row">
+          <input
+            type="password"
+            id="opt-popup-gist-token"
+            class="token-input"
+            placeholder="GitHub token (Gists: Read &amp; Write)"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="GitHub Gist Sync token"
+          >
+          <button type="button" class="btn-mini btn-mini-fit" id="btn-save-popup-gist-token">Save</button>
+          <button type="button" class="btn-mini btn-mini-fit" id="btn-clear-popup-gist-token" hidden>Clear</button>
+        </div>
+        <span class="setting-hint" id="popup-gist-token-hint">Paste a GitHub token with Gists (Read &amp; Write) permission.</span>
+        <div class="sync-bar-row">
+          <button type="button" class="btn-mini" id="btn-gist-sync-now" disabled>Gist Sync now</button>
+        </div>
       </div>
     </section>
 
@@ -254,6 +282,7 @@
   <script src="../sync/gist-engine.js"></script>
   <script src="tab-bridge.js"></script>
   <script src="settings-panel.js"></script>
+  <script src="gist-panel.js"></script>
   <script src="github-panel.js"></script>
   <script src="popup.js"></script>
 </body>

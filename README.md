@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-1.2.0-0b57d0" alt="Version 1.2.0" />
+    <img src="https://img.shields.io/badge/Version-1.2.1-0b57d0" alt="Version 1.2.1" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -167,10 +167,10 @@ After installing, right-click the Groupir toolbar icon and choose **Always allow
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v1.2.0.zip manifest.json _locales icons src
+mkdir -p dist && zip -r dist/groupir-v1.2.1.zip manifest.json _locales icons src
 ```
 
-Upload `dist/groupir-v1.2.0.zip` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded) to Mozilla AMO.
+Upload `dist/groupir-v1.2.1.zip` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded) to Mozilla AMO.
 
 ### Run Automated Tests & Security Audit
 ```bash
@@ -181,6 +181,7 @@ python3 tests/run_tests.py
 
 ## Changelog
 
+- **`v1.2.1`**: Added **GitHub Gist Sync (PC ↔ Android)** toggle, local token input, and `Gist Sync now` button directly inside the toolbar popup (`src/popup/gist-panel.js`) so users can discover and configure it without opening the Options page.
 - **`v1.2.0`**:
   - **GitHub Gist Sync (PC ↔ Firefox Android)**: added independent **GitHub Gist Sync** backend (`src/background/gist-sync.js`, `src/sync/gist-engine.js`, `src/options/gist-card.js`) using a private Secret Gist (`groupir-sync.json`) on your own GitHub account via `api.github.com/gists` (zero extra permissions, up to 1 MB, auto-discovers existing Gist on Android, survives extension uninstalls, and coexists cleanly with Firefox Sync using the same LWW + tombstones merge engine).
 - **`v1.1.0`**:
