@@ -29,15 +29,22 @@
     for (const scope of scopes) {
       if (!scope || !scope.isConnected) continue;
 
-      const byTestId = scope.querySelector(
-        'button[data-test-id="actions-menu-button"], [data-test-id="actions-menu-button"] button, [data-test-id="actions-menu-button"]'
+      const byTestIdBtn = scope.querySelector(
+        'button[data-test-id="actions-menu-button"], [data-test-id="actions-menu-button"] button'
       );
-      if (byTestId && !isOwnedByExtension(byTestId)) return byTestId;
+      if (byTestIdBtn && !isOwnedByExtension(byTestIdBtn)) return byTestIdBtn;
 
       const byClass = scope.querySelector(
-        'button.mat-mdc-menu-trigger[aria-haspopup="menu"], button.conversation-actions-menu-button, .conversation-actions-container button'
+        'button.mat-mdc-menu-trigger[aria-haspopup="menu"], button[aria-haspopup="menu"], button.conversation-actions-menu-button, .conversation-actions-container button'
       );
       if (byClass && !isOwnedByExtension(byClass)) return byClass;
+
+      const wrapperTestId = scope.querySelector('[data-test-id="actions-menu-button"]');
+      if (wrapperTestId && !isOwnedByExtension(wrapperTestId)) {
+        const innerBtn =
+          wrapperTestId.tagName === 'BUTTON' ? wrapperTestId : wrapperTestId.querySelector('button');
+        return innerBtn && !isOwnedByExtension(innerBtn) ? innerBtn : wrapperTestId;
+      }
 
       const buttons = scope.querySelectorAll('button');
       for (const btn of buttons) {
@@ -73,7 +80,9 @@
     ) {
       if (
         parent.querySelectorAll(itemSelector).length === 1 &&
-        parent.querySelector('button[data-test-id="actions-menu-button"], .conversation-actions-container')
+        parent.querySelector(
+          'button[data-test-id="actions-menu-button"], [data-test-id="actions-menu-button"], button[aria-haspopup="menu"], .conversation-actions-container'
+        )
       ) {
         return parent;
       }
