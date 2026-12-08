@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Quality of life enhancements for gemini.google.com/app: Material 3 folders & subfolders, Prompt Library, Chat Tags, Quick Search Palette, Jump to Turn, Live Token Counter, GitHub Refresh, Antigravity Handoff, Trash, bulk delete, and Firefox Sync."
+    "message": "Gemini QoL: folders & subfolders, bulk delete, Trash, prompt library, tags, quick search, token counter, GitHub & Gist sync."
   },
   "popupSectionFolders": { "message": "Folders & Subfolders" },
   "popupSectionTrash": { "message": "Trash & Auto-Purge" },

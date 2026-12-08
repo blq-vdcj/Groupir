@@ -47,6 +47,10 @@ def test_manifest_and_versions() -> list[str]:
     fr_msg = json.loads(read_text("_locales/fr/messages.json"))
     if set(en_msg.keys()) != set(fr_msg.keys()):
         errs.append(f"locale key mismatch: en-fr={set(en_msg)-set(fr_msg)}, fr-en={set(fr_msg)-set(en_msg)}")
+    for lang, data in (("en", en_msg), ("fr", fr_msg)):
+        desc_len = len(data.get("extDescription", {}).get("message", ""))
+        if desc_len == 0 or desc_len > 132:
+            errs.append(f"extDescription ({lang}) length {desc_len} must be 1..132 chars (Chrome Web Store limit)")
 
     for rel, needle in [
         ("src/popup/popup.html", f"v{ver}"),

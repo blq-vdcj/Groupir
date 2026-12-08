@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Améliorations pour gemini.google.com/app : dossiers & sous-dossiers Material 3, bibliothèque de prompts, tags, palette de recherche, sommaire, compteur de tokens, GitHub Refresh, Antigravity Handoff, corbeille, suppression en masse et Firefox Sync."
+    "message": "Améliorations Gemini : dossiers, suppression en masse, corbeille, prompts, tags, recherche rapide, tokens, GitHub & Gist Sync."
   },
   "popupSectionFolders": { "message": "Dossiers & Sous-dossiers" },
   "popupSectionTrash": { "message": "Corbeille & Auto-purge" },
