@@ -178,14 +178,19 @@
   }
 
   if (api?.runtime?.onMessage) {
-    api.runtime.onMessage.addListener((message, sender) => {
+    api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (sender && api.runtime.id && sender.id && sender.id !== api.runtime.id) {
         return undefined;
       }
       if (!message || typeof message !== 'object') return undefined;
-      if (message.type === 'RGI_GIST_PULL') return pullGist();
-      if (message.type === 'RGI_GIST_PUSH') return pushGist(message);
-      return undefined;
+
+      let task = null;
+      if (message.type === 'RGI_GIST_PULL') task = pullGist();
+      else if (message.type === 'RGI_GIST_PUSH') task = pushGist(message);
+      if (!task) return undefined;
+
+      task.then(sendResponse, () => sendResponse({ ok: false, reason: 'internal_error' }));
+      return true;
     });
   }
 })();

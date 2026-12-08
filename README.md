@@ -167,10 +167,12 @@ After installing, right-click the Groupir toolbar icon and choose **Always allow
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v1.2.3.zip manifest.json _locales icons src
+python3 tools/build-packages.py
 ```
 
-Upload `dist/groupir-v1.2.3.zip` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded) to Mozilla AMO.
+This generates both release archives in `dist/` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded):
+- **Firefox (AMO)**: `dist/groupir-v1.2.3-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
+- **Chrome (Chrome Web Store)**: `dist/groupir-v1.2.3-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
 
 ### Run Automated Tests & Security Audit
 ```bash

@@ -188,19 +188,22 @@
   }
 
   if (api?.runtime?.onMessage) {
-    api.runtime.onMessage.addListener((message, sender) => {
+    api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (sender && api.runtime.id && sender.id && sender.id !== api.runtime.id) {
         return undefined;
       }
       if (!message || typeof message !== 'object') return undefined;
 
+      let task = null;
       if (message.type === 'RGI_GITHUB_CHECK_COMMIT') {
-        return checkLatestCommit(message);
+        task = checkLatestCommit(message);
+      } else if (message.type === 'RGI_GITHUB_FETCH_CODEBASE') {
+        task = fetchCodebaseMarkdown(message);
       }
-      if (message.type === 'RGI_GITHUB_FETCH_CODEBASE') {
-        return fetchCodebaseMarkdown(message);
-      }
-      return undefined;
+      if (!task) return undefined;
+
+      task.then(sendResponse, () => sendResponse({ ok: false, reason: 'internal_error' }));
+      return true;
     });
   }
 })();

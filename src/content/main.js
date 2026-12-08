@@ -81,66 +81,86 @@
     const api = root.extApi;
     if (!api || !api.runtime || !api.runtime.onMessage) return;
 
-    api.runtime.onMessage.addListener((message, sender) => {
+    api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (sender && api.runtime.id && sender.id && sender.id !== api.runtime.id) {
         return undefined;
       }
       if (!message || typeof message !== 'object') return undefined;
 
+      const replyAsync = (promise) => {
+        Promise.resolve(promise).then(sendResponse, () => sendResponse({ ok: false, error: 'Internal error' }));
+        return true;
+      };
+
       switch (message.type) {
         case 'RGI_GET_STATUS':
-          return Promise.resolve(buildStatusPayload());
+          sendResponse(buildStatusPayload());
+          return false;
 
         case 'RGI_TOGGLE_SELECTION': {
           const desired =
             typeof message.enabled === 'boolean' ? message.enabled : undefined;
           bulkDelete.toggleSelectionMode(desired);
-          return Promise.resolve(buildStatusPayload());
+          sendResponse(buildStatusPayload());
+          return false;
         }
 
         case 'RGI_LOAD_MORE':
-          return bulkDelete.loadMoreRecent().then(() => buildStatusPayload());
+          return replyAsync(bulkDelete.loadMoreRecent().then(() => buildStatusPayload()));
 
         case 'RGI_NEW_FOLDER':
           if (folders && folders.isEnabled()) {
             folders.openFolderEditorModal(null);
           }
-          return Promise.resolve(buildStatusPayload());
+          sendResponse(buildStatusPayload());
+          return false;
 
         case 'RGI_OPEN_TRASH':
           if (trash && trash.isEnabled()) {
             trash.openModal();
           }
-          return Promise.resolve(buildStatusPayload());
+          sendResponse(buildStatusPayload());
+          return false;
 
         case 'RGI_OPEN_HANDOFF':
           if (handoff) {
             handoff.openModal();
           }
-          return Promise.resolve(buildStatusPayload());
+          sendResponse(buildStatusPayload());
+          return false;
 
         case 'RGI_OPEN_PALETTE':
           if (palette) {
             palette.open();
           }
-          return Promise.resolve(buildStatusPayload());
+          sendResponse(buildStatusPayload());
+          return false;
 
         case 'RGI_SET_GITHUB_LINK':
-          if (!githubRefresh) return Promise.resolve({ ok: false, error: 'Unavailable' });
-          return githubRefresh
-            .setLinkForCurrentChat({
-              repoUrl: message.repoUrl || '',
-              branch: message.branch || '',
-            })
-            .then((res) => ({ ...buildStatusPayload(), ...res }));
+          if (!githubRefresh) {
+            sendResponse({ ok: false, error: 'Unavailable' });
+            return false;
+          }
+          return replyAsync(
+            githubRefresh
+              .setLinkForCurrentChat({
+                repoUrl: message.repoUrl || '',
+                branch: message.branch || '',
+              })
+              .then((res) => ({ ...buildStatusPayload(), ...res }))
+          );
 
         case 'RGI_CLEAR_GITHUB_LINK':
-          if (!githubRefresh) return Promise.resolve({ ok: false, error: 'Unavailable' });
-          return githubRefresh.clearLinkForCurrentChat().then(() => buildStatusPayload());
+          if (!githubRefresh) {
+            sendResponse({ ok: false, error: 'Unavailable' });
+            return false;
+          }
+          return replyAsync(githubRefresh.clearLinkForCurrentChat().then(() => buildStatusPayload()));
 
         case 'RGI_UPDATE_SETTINGS':
           applySettings(message.settings || {});
-          return Promise.resolve(buildStatusPayload());
+          sendResponse(buildStatusPayload());
+          return false;
 
         default:
           return undefined;

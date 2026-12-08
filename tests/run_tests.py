@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,7 +65,12 @@ def test_refs_and_security() -> list[str]:
     errs = []
     manifest = json.loads(read_text("manifest.json"))
 
-    refs = {"manifest.json", manifest["action"]["default_popup"], manifest["options_ui"]["page"]}
+    refs = {
+        "manifest.json",
+        "src/background/service-worker.js",
+        manifest["action"]["default_popup"],
+        manifest["options_ui"]["page"],
+    }
     for p in (
         list(manifest["icons"].values())
         + manifest["background"]["scripts"]
@@ -208,6 +214,40 @@ def test_companion_tools() -> list[str]:
         )
         if "0 new patches" not in w2.stdout:
             errs.append(f"watcher dedup failed: {w2.stdout.strip()}")
+
+        # 3. Test build-packages.py (Firefox + Chrome dual archives)
+        pkg_dir = tmp_path / "dist"
+        pkg = subprocess.run(
+            [sys.executable, str(ROOT / "tools/build-packages.py"), "--out-dir", str(pkg_dir)],
+            capture_output=True,
+            text=True,
+        )
+        ver = json.loads(read_text("manifest.json")).get("version", "")
+        ff_zip = pkg_dir / f"groupir-v{ver}-firefox.zip"
+        ch_zip = pkg_dir / f"groupir-v{ver}-chrome.zip"
+        if pkg.returncode != 0 or not ff_zip.is_file() or not ch_zip.is_file():
+            errs.append(f"build-packages.py failed: {pkg.stderr.strip()}")
+        else:
+            with zipfile.ZipFile(ff_zip) as zf:
+                ff_names = set(zf.namelist())
+                ff_m = json.loads(zf.read("manifest.json").decode("utf-8"))
+                if "browser_specific_settings" not in ff_m or "scripts" not in ff_m.get("background", {}):
+                    errs.append("firefox archive manifest missing gecko settings or background.scripts")
+                if "_locales/en/messages.json" not in ff_names or "_locales/fr/messages.json" not in ff_names:
+                    errs.append("firefox archive missing _locales")
+                if "src/background/service-worker.js" in ff_names:
+                    errs.append("firefox archive should not include chrome-only service-worker.js")
+            with zipfile.ZipFile(ch_zip) as zf:
+                ch_names = set(zf.namelist())
+                ch_m = json.loads(zf.read("manifest.json").decode("utf-8"))
+                if "browser_specific_settings" in ch_m:
+                    errs.append("chrome archive manifest must not contain browser_specific_settings")
+                if ch_m.get("background") != {"service_worker": "src/background/service-worker.js"}:
+                    errs.append(f"chrome archive unexpected background: {ch_m.get('background')}")
+                if "src/background/service-worker.js" not in ch_names:
+                    errs.append("chrome archive missing src/background/service-worker.js")
+                if "_locales/en/messages.json" not in ch_names or "_locales/fr/messages.json" not in ch_names:
+                    errs.append("chrome archive missing _locales")
 
     return errs
 
