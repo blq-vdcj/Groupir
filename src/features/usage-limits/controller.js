@@ -2,7 +2,7 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { el, showToast, log } = root.dom;
+  const { el, showToast, log, ensureBottomDock, syncTelemetryDock } = root.dom;
   const sel = root.selectors;
   const { isUsagePage, normalizedAccountKey, scrapeUsageFromDoc, formatAge, runSilentUsageRefresh } =
     root.usageLimits;
@@ -192,6 +192,7 @@
     render() {
       if (!this.enabled || !sel.isGeminiAppPage() || isUsagePage()) {
         if (this.pillEl && this.pillEl.isConnected) this.pillEl.hidden = true;
+        syncTelemetryDock();
         return;
       }
 
@@ -213,33 +214,45 @@
       }
 
       const snap = this._getBestSnapshot();
-      this.pillEl.classList.remove('rgi-usage-warn', 'rgi-usage-danger');
+      this.pillEl.classList.remove('rgi-usage-empty');
 
       if (!snap || (snap.currentPct === null && snap.weeklyPct === null)) {
+        this.pillEl.classList.add('rgi-usage-empty');
         this.pillEl.textContent = 'Usage ↻';
         this.pillEl.title = 'Click to refresh your 5h & weekly limits (Shift+Click: open /usage)';
       } else {
-        const parts = [];
+        const frag = document.createDocumentFragment();
         const tipLines = [];
-        if (snap.currentPct !== null) {
-          parts.push(`5h: ${snap.currentPct}%`);
-          tipLines.push(`Current (5h): ${snap.currentPct}% used (${100 - snap.currentPct}% left)${snap.currentReset ? ` · ${snap.currentReset}` : ''}`);
-        }
-        if (snap.weeklyPct !== null) {
-          parts.push(`7d: ${snap.weeklyPct}%`);
-          tipLines.push(`Weekly: ${snap.weeklyPct}% used (${100 - snap.weeklyPct}% left)${snap.weeklyReset ? ` · ${snap.weeklyReset}` : ''}`);
-        }
+        const addGauge = (shortLbl, longLbl, pct, resetText) => {
+          if (pct === null) return;
+          const levelClass = pct >= 90 ? ' rgi-usage-danger' : pct >= 70 ? ' rgi-usage-warn' : '';
+          frag.appendChild(
+            el('span', { className: 'rgi-usage-row' }, [
+              el('span', { className: 'rgi-usage-lbl', text: shortLbl }),
+              el('span', { className: 'rgi-usage-track' }, [
+                el('span', {
+                  className: `rgi-usage-fill${levelClass}`,
+                  style: { width: `${Math.max(0, Math.min(100, pct))}%` },
+                }),
+              ]),
+              el('span', { className: 'rgi-usage-pct', text: `${pct}%` }),
+            ])
+          );
+          tipLines.push(
+            `${longLbl}: ${pct}% used (${100 - pct}% left)${resetText ? ` · ${resetText}` : ''}`
+          );
+        };
+        addGauge('5h', 'Current (5h)', snap.currentPct, snap.currentReset);
+        addGauge('7d', 'Weekly', snap.weeklyPct, snap.weeklyReset);
         tipLines.push(`Updated ${formatAge(snap.updatedAt)} · Click to refresh (Shift+Click: open /usage)`);
-        this.pillEl.textContent = parts.join(' · ');
+        this.pillEl.replaceChildren(frag);
         this.pillEl.title = tipLines.join('\n');
-
-        const peak = Math.max(snap.currentPct ?? 0, snap.weeklyPct ?? 0);
-        if (peak >= 90) this.pillEl.classList.add('rgi-usage-danger');
-        else if (peak >= 70) this.pillEl.classList.add('rgi-usage-warn');
       }
 
-      if (!this.pillEl.isConnected && document.body) document.body.appendChild(this.pillEl);
+      const slot = ensureBottomDock()?.usageSlot;
+      if (slot && this.pillEl.parentElement !== slot) slot.appendChild(this.pillEl);
       this.pillEl.hidden = false;
+      syncTelemetryDock();
     }
   }
 

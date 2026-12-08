@@ -1,42 +1,69 @@
-/* Usage Limits (5h & Weekly) floating pill */
+/* Usage Limits (5h & Weekly) inline dual-gauge segment */
 
 .rgi-usage-pill {
-  position: fixed !important;
-  right: 20px !important;
-  bottom: 86px !important;
-  z-index: 2147483639 !important;
-  padding: 3px 9px !important;
-  border-radius: 999px !important;
-  border: 1px solid var(--rgi-border) !important;
-  background: var(--rgi-surface) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  background: transparent !important;
   color: var(--rgi-text-muted) !important;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
   font-size: 11px !important;
   font-weight: 600 !important;
-  line-height: 1.3 !important;
-  opacity: 0.85;
+  line-height: 1 !important;
   cursor: pointer !important;
-  pointer-events: auto;
   user-select: none;
   -moz-user-select: none;
-  box-shadow: var(--rgi-shadow) !important;
-  transition: opacity 140ms ease, border-color 140ms ease, color 140ms ease;
+  box-shadow: none !important;
+  transition: color 140ms ease;
 }
 
 .rgi-usage-pill:hover {
-  opacity: 1;
-  border-color: var(--rgi-accent) !important;
   color: var(--rgi-text) !important;
 }
 
-.rgi-usage-pill.rgi-usage-warn {
-  border-color: #d97706 !important;
-  color: #d97706 !important;
+.rgi-usage-row {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
 }
 
-.rgi-usage-pill.rgi-usage-danger {
-  border-color: var(--rgi-danger) !important;
-  color: var(--rgi-danger) !important;
+.rgi-usage-lbl {
+  color: var(--rgi-text-muted);
+}
+
+.rgi-usage-track {
+  display: block !important;
+  width: 34px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--rgi-surface-hover);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.rgi-usage-fill {
+  display: block !important;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 999px;
+  background: var(--rgi-accent);
+  transition: width 220ms ease;
+}
+
+.rgi-usage-fill.rgi-usage-warn {
+  background: #d97706;
+}
+
+.rgi-usage-fill.rgi-usage-danger {
+  background: var(--rgi-danger);
+}
+
+.rgi-usage-pct {
+  color: var(--rgi-text);
 }
 
 .rgi-usage-pill[hidden] {

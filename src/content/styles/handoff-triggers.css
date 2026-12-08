@@ -1,37 +1,101 @@
-/* Floating bottom-right action dock (GitHub Refresh + Antigravity Handoff) & GitHub link modal */
+/* Unified bottom-right Material 3 dock (Telemetry bar + Segmented Action bar, equal width & height) */
 
-.rgi-fab-dock {
+.rgi-bottom-dock {
   position: fixed !important;
   right: 20px !important;
-  bottom: 20px !important;
+  bottom: 18px !important;
   z-index: 2147483640 !important;
   display: inline-flex !important;
-  align-items: center !important;
-  gap: 8px !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  pointer-events: none;
 }
 
+.rgi-telemetry-pill,
+.rgi-fab-dock {
+  width: 100% !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--rgi-border) !important;
+  background: var(--rgi-surface) !important;
+  box-shadow: var(--rgi-shadow) !important;
+  pointer-events: auto;
+}
+
+.rgi-telemetry-pill {
+  padding: 0 12px !important;
+  gap: 10px !important;
+  opacity: 0.9;
+  transition: opacity 140ms ease, border-color 140ms ease;
+}
+
+.rgi-telemetry-pill:hover {
+  opacity: 1;
+}
+
+.rgi-telemetry-pill[hidden],
+.rgi-telemetry-slot[hidden],
+.rgi-telemetry-sep[hidden],
 .rgi-fab-dock[hidden] {
   display: none !important;
 }
 
-.rgi-handoff-fab {
+.rgi-telemetry-slot {
   display: inline-flex !important;
   align-items: center !important;
+}
+
+.rgi-telemetry-sep {
+  width: 1px !important;
+  height: 14px !important;
+  background: var(--rgi-border) !important;
+  flex-shrink: 0 !important;
+}
+
+.rgi-fab-dock {
+  padding: 2px 3px !important;
+  gap: 0 !important;
+}
+
+.rgi-seg-sep {
+  width: 1px !important;
+  height: 16px !important;
+  background: var(--rgi-border) !important;
+  margin: 0 2px !important;
+  flex-shrink: 0 !important;
+}
+
+.rgi-handoff-fab {
+  flex: 1 1 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   gap: 6px !important;
-  padding: 7px 13px !important;
+  height: 28px !important;
+  padding: 0 11px !important;
   margin: 0 !important;
   border-radius: 999px !important;
-  border: 1px solid var(--rgi-border) !important;
-  background: var(--rgi-surface) !important;
+  border: none !important;
+  background: transparent !important;
   color: var(--rgi-text) !important;
   font-family: "Google Sans", Roboto, Arial, sans-serif !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   line-height: 1.2 !important;
   cursor: pointer !important;
-  box-shadow: var(--rgi-shadow) !important;
-  opacity: 0.88;
-  transition: opacity 140ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.rgi-handoff-fab.rgi-outline-fab {
+  flex: 0 0 auto !important;
+  padding: 0 10px !important;
 }
 
 .rgi-handoff-fab[hidden] {
@@ -52,11 +116,8 @@
 }
 
 .rgi-handoff-fab:hover:not(:disabled) {
-  opacity: 1;
   background: var(--rgi-accent-soft) !important;
-  border-color: var(--rgi-accent) !important;
   color: var(--rgi-accent) !important;
-  transform: translateY(-1px);
 }
 
 .rgi-handoff-fab:hover:not(:disabled) > .rgi-svg-icon {
@@ -64,9 +125,8 @@
 }
 
 .rgi-handoff-fab:focus-visible {
-  opacity: 1;
   outline: 2px solid var(--rgi-accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 @keyframes rgi-spin {

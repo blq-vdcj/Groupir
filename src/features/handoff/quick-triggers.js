@@ -2,7 +2,7 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { el, svgIcon } = root.dom;
+  const { el, svgIcon, ensureBottomDock } = root.dom;
   const UI_ICONS = root.icons.UI;
   const sel = root.selectors;
 
@@ -99,13 +99,23 @@
           ]
         );
 
+        const segSep = () => el('span', { className: 'rgi-seg-sep', attrs: { 'aria-hidden': 'true' } });
+        const dockChildren = [];
+        if (this.outlineBtnEl) dockChildren.push(this.outlineBtnEl);
+        if (this.githubBtnEl) {
+          if (dockChildren.length) dockChildren.push(segSep());
+          dockChildren.push(this.githubBtnEl);
+        }
+        if (dockChildren.length) dockChildren.push(segSep());
+        dockChildren.push(this.antigravityBtnEl);
+
         this.dockEl = el(
           'div',
           {
             className: 'rgi-fab-dock',
             dataset: { rgiOwned: 'true' },
           },
-          [this.outlineBtnEl, this.githubBtnEl, this.antigravityBtnEl]
+          dockChildren
         );
       }
 
@@ -119,8 +129,9 @@
           : 'Link & refresh GitHub repo in Gemini';
       }
 
-      if (!this.dockEl.isConnected && document.body) {
-        document.body.appendChild(this.dockEl);
+      const host = ensureBottomDock()?.dock || document.body;
+      if (host && this.dockEl.parentElement !== host) {
+        host.appendChild(this.dockEl);
       }
       this.dockEl.hidden = false;
     }

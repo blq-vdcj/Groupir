@@ -123,9 +123,46 @@
     }, durationMs);
   }
 
+  function ensureBottomDock() {
+    if (!document.body) return null;
+    let dock = document.querySelector('.rgi-bottom-dock[data-rgi-owned="true"]');
+    if (!dock) {
+      const usageSlot = el('span', { className: 'rgi-telemetry-slot', dataset: { rgiSlot: 'usage' } });
+      const sep = el('span', { className: 'rgi-telemetry-sep', attrs: { 'aria-hidden': 'true' } });
+      const tokensSlot = el('span', { className: 'rgi-telemetry-slot', dataset: { rgiSlot: 'tokens' } });
+      const telemetry = el(
+        'div',
+        { className: 'rgi-telemetry-pill', dataset: { rgiOwned: 'true' }, attrs: { hidden: true } },
+        [usageSlot, sep, tokensSlot]
+      );
+      dock = el('div', { className: 'rgi-bottom-dock', dataset: { rgiOwned: 'true' } }, [telemetry]);
+      document.body.appendChild(dock);
+    }
+    return {
+      dock,
+      telemetry: dock.querySelector('.rgi-telemetry-pill'),
+      usageSlot: dock.querySelector('[data-rgi-slot="usage"]'),
+      sep: dock.querySelector('.rgi-telemetry-sep'),
+      tokensSlot: dock.querySelector('[data-rgi-slot="tokens"]'),
+    };
+  }
+
+  function syncTelemetryDock() {
+    const refs = ensureBottomDock();
+    if (!refs || !refs.telemetry) return;
+    const hasUsage = Boolean(refs.usageSlot?.firstElementChild && !refs.usageSlot.firstElementChild.hidden);
+    const hasTokens = Boolean(refs.tokensSlot?.firstElementChild && !refs.tokensSlot.firstElementChild.hidden);
+    refs.usageSlot.hidden = !hasUsage;
+    refs.tokensSlot.hidden = !hasTokens;
+    refs.sep.hidden = !(hasUsage && hasTokens);
+    refs.telemetry.hidden = !(hasUsage || hasTokens);
+  }
+
   root.dom = Object.assign(root.dom || {}, {
     detectDarkTheme,
     syncTheme,
     showToast,
+    ensureBottomDock,
+    syncTelemetryDock,
   });
 })();

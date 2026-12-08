@@ -2,7 +2,7 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { el, log } = root.dom;
+  const { el, log, ensureBottomDock, syncTelemetryDock } = root.dom;
   const sel = root.selectors;
 
   function estimateTokens(text) {
@@ -38,6 +38,7 @@
       this.enabled = nextSettings.showTokenCounter !== false;
       if (!this.enabled) {
         if (this.pillEl && this.pillEl.isConnected) this.pillEl.hidden = true;
+        syncTelemetryDock();
         return;
       }
       this.scheduleUpdate();
@@ -67,6 +68,7 @@
     render() {
       if (!this.enabled || !sel.isGeminiAppPage()) {
         if (this.pillEl && this.pillEl.isConnected) this.pillEl.hidden = true;
+        syncTelemetryDock();
         return;
       }
 
@@ -81,11 +83,12 @@
 
       if (draftTok === 0 && chatTok === 0) {
         if (this.pillEl && this.pillEl.isConnected) this.pillEl.hidden = true;
+        syncTelemetryDock();
         return;
       }
 
       if (!this.pillEl) {
-        this.pillEl = el('div', {
+        this.pillEl = el('span', {
           className: 'rgi-token-pill',
           dataset: { rgiOwned: 'true' },
           attrs: { role: 'status', 'aria-live': 'off' },
@@ -102,10 +105,12 @@
       this.pillEl.textContent = label;
       this.pillEl.title = `Estimated tokens — Draft prompt: ~${draftTok.toLocaleString()} · Active chat (${turns.length} msgs): ~${chatTok.toLocaleString()}`;
 
-      if (!this.pillEl.isConnected && document.body) {
-        document.body.appendChild(this.pillEl);
+      const slot = ensureBottomDock()?.tokensSlot;
+      if (slot && this.pillEl.parentElement !== slot) {
+        slot.appendChild(this.pillEl);
       }
       this.pillEl.hidden = false;
+      syncTelemetryDock();
     }
   }
 
