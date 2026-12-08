@@ -7,7 +7,7 @@
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
     <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3" />
-    <img src="https://img.shields.io/badge/Version-1.3.5-0b57d0" alt="Version 1.3.5" />
+    <img src="https://img.shields.io/badge/Version-1.3.6-0b57d0" alt="Version 1.3.6" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -158,7 +158,7 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 After installing, right-click the Groupir toolbar icon and choose **Always allow on gemini.google.com** (Firefox Manifest V3 requires granting host access once), then reload Gemini (`Ctrl + Shift + R`).
 
 ### From Chrome Web Store (Chrome / Chromium)
-Install directly from the **Chrome Web Store** (or load the unpacked `dist/groupir-v1.3.5-chrome.zip` archive via `chrome://extensions` with **Developer mode** enabled), then open or reload `https://gemini.google.com/app`.
+Install directly from the **Chrome Web Store** (or load the unpacked `dist/groupir-v1.3.6-chrome.zip` archive via `chrome://extensions` with **Developer mode** enabled), then open or reload `https://gemini.google.com/app`.
 
 ### Local Development / Testing (Firefox)
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.
@@ -175,8 +175,8 @@ python3 tools/build-packages.py
 ```
 
 This generates both release archives in `dist/` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded):
-- **Firefox (AMO)**: `dist/groupir-v1.3.5-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
-- **Chrome (Chrome Web Store)**: `dist/groupir-v1.3.5-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
+- **Firefox (AMO)**: `dist/groupir-v1.3.6-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
+- **Chrome (Chrome Web Store)**: `dist/groupir-v1.3.6-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
 
 ### Run Automated Tests & Security Audit
 ```bash
@@ -187,6 +187,7 @@ python3 tests/run_tests.py
 
 ## Changelog
 
+- **`v1.3.6`**: Automatic **Usage Limits** refresh without keeping `/usage` open (`src/background/usage-refresh.js` opens a silent inactive tab, captures live `5h` & `7d` percentages, and auto-closes immediately — zero extra permissions, works on Firefox & Chrome MV3).
 - **`v1.3.5`**: **Unified Material 3 bottom-right dock** — harmonized equal-width, equal-height (`34 px`) telemetry bar (inline `5h` & `7d` progress gauges + live token counter) stacked cleanly above a segmented action bar (`≡ | ↻ GitHub | ✦ Antigravity`), plus modular split of `src/features/usage-limits/` (`scraper.js`, `silent-refresh.js`, `controller.js`).
 - **`v1.3.4`**: Real-time **Usage Limits** auto-refresh via silent same-origin `/usage` iframe (on load, 6s after each prompt, every 5 min, and on click), normalized `u/0` ↔ `default` account key matching, and resilient `% used` fallback parser.
 - **`v1.3.3`**: Added **Usage Limits pill** (`src/features/usage-limits/`) in the bottom-right corner — automatically captures your official 5h & weekly percentages and reset times from `gemini.google.com/usage` (EN/FR), syncs live across open Gemini tabs, and opens `/usage` in 1 click to refresh.
@@ -276,7 +277,8 @@ Groupir/
     ├── background/                   # MV3 background scripts (Firefox scripts + Chrome service worker)
     │   ├── service-worker.js         # Chrome MV3 service worker entrypoint (importScripts)
     │   ├── github-poller.js          # Opt-in ETag commit checker & CODEBASE.md / DIFF.md fetcher
-    │   └── gist-sync.js              # Private GitHub Gist Sync client (cross-browser & Android)
+    │   ├── gist-sync.js              # Private GitHub Gist Sync client (cross-browser & Android)
+    │   └── usage-refresh.js          # Auto-closing background /usage tab refresher (zero extra perms)
     ├── shared/                       # Reusable primitives & canonical data schemas
     │   ├── settings.js               # Persistent preferences (browser.storage.local)
     │   ├── i18n.js                   # Native WebExtensions EN/FR localization helper

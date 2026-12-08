@@ -4,12 +4,20 @@
   const root = (globalThis.Groupir = globalThis.Groupir || {});
   const { el, showToast, log, ensureBottomDock, syncTelemetryDock } = root.dom;
   const sel = root.selectors;
-  const { isUsagePage, normalizedAccountKey, scrapeUsageFromDoc, formatAge, runSilentUsageRefresh } =
-    root.usageLimits;
+  const {
+    isUsagePage,
+    isBgUsageTab,
+    normalizedAccountKey,
+    scrapeUsageFromDoc,
+    formatAge,
+    requestBackgroundUsageRefresh,
+    notifyBackgroundUsageDone,
+  } = root.usageLimits;
 
   const USAGE_STORAGE_KEY = 'regroupini_usage_limits_v1';
-  const AUTO_REFRESH_MS = 5 * 60 * 1000;
-  const MIN_SILENT_INTERVAL_MS = 30 * 1000;
+  const AUTO_REFRESH_MS = 10 * 60 * 1000;
+  const POST_PROMPT_MIN_GAP_MS = 3 * 60 * 1000;
+  const MANUAL_COOLDOWN_MS = 15 * 1000;
 
   class UsageLimitsFeature {
     constructor() {
@@ -22,9 +30,8 @@
       this.scrapeObserver = null;
       this.lastScrapedSig = null;
 
-      this.iframeBlocked = false;
-      this.isSilentRefreshing = false;
-      this.lastSilentAttemptAt = 0;
+      this.isRefreshing = false;
+      this.lastRefreshRequestAt = 0;
       this.postPromptTimer = null;
 
       this._onStorageChanged = this._onStorageChanged.bind(this);
@@ -46,10 +53,18 @@
       } else {
         this.render();
         document.addEventListener('keydown', this._onPromptActivity, true);
-        setTimeout(() => this.refreshSilently(), 1800);
+        const snap = this._getBestSnapshot();
+        if (!snap || Date.now() - (snap.updatedAt || 0) > AUTO_REFRESH_MS) {
+          setTimeout(() => this.refreshInBackground(), 1500);
+        }
         setInterval(() => {
-          if (!document.hidden && this.enabled && !isUsagePage()) this.refreshSilently();
-        }, AUTO_REFRESH_MS);
+          if (!document.hidden && this.enabled && !isUsagePage()) {
+            const cur = this._getBestSnapshot();
+            if (!cur || Date.now() - (cur.updatedAt || 0) >= AUTO_REFRESH_MS) {
+              this.refreshInBackground();
+            }
+          }
+        }, 60 * 1000);
       }
       log('debug', 'UsageLimitsFeature initialized');
     }
@@ -78,7 +93,10 @@
       if (this.postPromptTimer) clearTimeout(this.postPromptTimer);
       this.postPromptTimer = setTimeout(() => {
         this.postPromptTimer = null;
-        this.refreshSilently();
+        const cur = this._getBestSnapshot();
+        if (!cur || Date.now() - (cur.updatedAt || 0) >= POST_PROMPT_MIN_GAP_MS) {
+          this.refreshInBackground();
+        }
       }, 6000);
     }
 
@@ -121,6 +139,7 @@
       const next = changes[USAGE_STORAGE_KEY]?.newValue;
       if (next && typeof next === 'object') {
         this.dataByAccount = Object.assign(Object.create(null), next);
+        this.isRefreshing = false;
         this.render();
       }
     }
@@ -146,7 +165,7 @@
       this.scrapeTimer = setTimeout(() => {
         this.scrapeTimer = null;
         this._tryScrapeNow();
-      }, 450);
+      }, 350);
     }
 
     async _tryScrapeNow() {
@@ -155,6 +174,11 @@
       if (snapshot) {
         const sig = `${snapshot.currentPct}|${snapshot.weeklyPct}|${snapshot.currentReset}|${snapshot.weeklyReset}`;
         await this._saveSnapshot(snapshot);
+        if (isBgUsageTab()) {
+          this._stopUsageWatcher();
+          notifyBackgroundUsageDone();
+          return;
+        }
         if (sig !== this.lastScrapedSig) {
           this.lastScrapedSig = sig;
           const parts = [];
@@ -165,28 +189,19 @@
         return;
       }
       this.scrapeAttempts += 1;
-      if (this.scrapeAttempts < 20) this._scheduleScrape();
+      if (this.scrapeAttempts < 24) this._scheduleScrape();
+      else if (isBgUsageTab()) notifyBackgroundUsageDone();
     }
 
-    refreshSilently({ force = false, openTabOnFail = false } = {}) {
-      if (!this.enabled || isUsagePage() || !document.body) return;
-      const openUsageTab = () => {
-        window.open(`https://gemini.google.com${sel.getAccountPrefix()}/usage`, '_blank', 'noopener,noreferrer');
-      };
-      if (this.iframeBlocked) {
-        if (openTabOnFail) openUsageTab();
-        return;
-      }
-      if (this.isSilentRefreshing) return;
-      if (!force && Date.now() - this.lastSilentAttemptAt < MIN_SILENT_INTERVAL_MS) return;
-
-      this.isSilentRefreshing = true;
-      this.lastSilentAttemptAt = Date.now();
-      runSilentUsageRefresh({
-        onSnapshot: async (snap) => { await this._saveSnapshot(snap); this.render(); },
-        onBlocked: () => { this.iframeBlocked = true; },
-        onDone: (ok) => { this.isSilentRefreshing = false; if (!ok && openTabOnFail) openUsageTab(); },
-      });
+    async refreshInBackground({ force = false } = {}) {
+      if (!this.enabled || isUsagePage() || this.isRefreshing) return;
+      if (!force && Date.now() - this.lastRefreshRequestAt < MANUAL_COOLDOWN_MS) return;
+      this.isRefreshing = true;
+      this.lastRefreshRequestAt = Date.now();
+      const ok = await requestBackgroundUsageRefresh();
+      setTimeout(() => {
+        this.isRefreshing = false;
+      }, ok ? 10000 : 2000);
     }
 
     render() {
@@ -203,11 +218,11 @@
           attrs: { type: 'button', 'aria-label': 'Gemini usage limits (click to refresh)' },
           events: {
             click: (e) => {
-              if (e.shiftKey || this.iframeBlocked) {
+              if (e.shiftKey) {
                 window.open(`https://gemini.google.com${sel.getAccountPrefix()}/usage`, '_blank', 'noopener,noreferrer');
                 return;
               }
-              this.refreshSilently({ force: true, openTabOnFail: true });
+              this.refreshInBackground({ force: true });
             },
           },
         });
@@ -219,7 +234,7 @@
       if (!snap || (snap.currentPct === null && snap.weeklyPct === null)) {
         this.pillEl.classList.add('rgi-usage-empty');
         this.pillEl.textContent = 'Usage ↻';
-        this.pillEl.title = 'Click to refresh your 5h & weekly limits (Shift+Click: open /usage)';
+        this.pillEl.title = 'Click to sync your 5h & weekly limits (Shift+Click: open /usage)';
       } else {
         const frag = document.createDocumentFragment();
         const tipLines = [];

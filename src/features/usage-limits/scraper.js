@@ -115,8 +115,13 @@
     return hrs < 24 ? `${hrs}h ago` : `${Math.round(hrs / 24)}d ago`;
   }
 
+  function isBgUsageTab() {
+    return isUsagePage() && window.location.hash === '#rgi-bg-usage';
+  }
+
   root.usageLimits = Object.assign(root.usageLimits || {}, {
     isUsagePage,
+    isBgUsageTab,
     normalizedAccountKey,
     scrapeUsageFromDoc,
     formatAge,
