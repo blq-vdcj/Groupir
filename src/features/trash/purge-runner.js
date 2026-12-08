@@ -59,6 +59,7 @@
       let purgedConvs = 0;
       let failedCount = 0;
       let cancelled = false;
+      let firstErrorReason = '';
 
       if (liveTargets.length > 0) {
         this.progress = { completed: 0, total: liveTargets.length, failed: 0 };
@@ -95,6 +96,7 @@
           purgedConvs = summary.succeeded;
           failedCount = summary.failed;
           cancelled = summary.cancelled;
+          firstErrorReason = summary.errors?.[0]?.reason || '';
 
           const deletedKeys = new Set(summary.deletedIds.map(canonicalKey).filter(Boolean));
           if (deletedKeys.size > 0) {
@@ -123,12 +125,21 @@
         purgedConvs,
         unloadedCount,
         failedCount,
+        firstErrorReason,
       });
 
       return { purgedFolders, purgedConvs, unloaded: unloadedCount, failed: failedCount };
     }
 
-    _notifyOutcome({ silentAuto, cancelled, purgedFolders, purgedConvs, unloadedCount, failedCount }) {
+    _notifyOutcome({
+      silentAuto,
+      cancelled,
+      purgedFolders,
+      purgedConvs,
+      unloadedCount,
+      failedCount,
+      firstErrorReason = '',
+    }) {
       if (silentAuto) {
         const totalAuto = purgedFolders + purgedConvs;
         if (totalAuto > 0) {
@@ -153,7 +164,9 @@
         if (unloadedCount > 0) {
           notes.push(`${unloadedCount} older chat${unloadedCount > 1 ? 's' : ''} not loaded in sidebar`);
         }
-        if (failedCount > 0) notes.push(`${failedCount} failed`);
+        if (failedCount > 0) {
+          notes.push(firstErrorReason ? `${failedCount} failed: ${firstErrorReason}` : `${failedCount} failed`);
+        }
         showToast(
           `${parts.length > 0 ? `Deleted ${parts.join(' and ')}` : 'Nothing purged'}${
             notes.length > 0 ? ` (${notes.join('; ')})` : ''

@@ -2,13 +2,44 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { sleep } = root.dom;
+  const { sleep, waitFor, isVisible } = root.dom;
+  const sel = root.selectors;
   const {
     enableStealthMode,
     disableStealthMode,
     dismissStrayOverlays,
     deleteSingleConversation,
   } = root.deleterStealth;
+
+  function findSidebarToggleButton() {
+    const direct = document.querySelector(
+      'button[data-test-id="side-nav-menu-button"], button[aria-label*="main menu" i], button[aria-label*="menu principal" i], button[aria-label*="toggle navigation" i]'
+    );
+    if (direct && !sel.isOwnedByExtension(direct) && isVisible(direct)) return direct;
+    for (const btn of document.querySelectorAll('button')) {
+      if (sel.isOwnedByExtension(btn) || !isVisible(btn)) continue;
+      const icon = btn.querySelector('mat-icon, [fonticon], [data-mat-icon-name]');
+      if (icon && sel.getMatIconName(icon) === 'menu') return btn;
+    }
+    return null;
+  }
+
+  async function ensureSidebarExpanded() {
+    const isExpanded = () => {
+      const sb = sel.findSidebarRoot();
+      if (!sb) return false;
+      const r = sb.getBoundingClientRect();
+      return r.width >= 150 && r.right > 50;
+    };
+    if (isExpanded()) return { openedByUs: false, toggleBtn: null };
+
+    const toggleBtn = findSidebarToggleButton();
+    if (!toggleBtn) return { openedByUs: false, toggleBtn: null };
+    toggleBtn.click();
+    await waitFor(isExpanded, { timeoutMs: 900, intervalMs: 50 });
+    await sleep(140);
+    return { openedByUs: true, toggleBtn };
+  }
 
   async function sleepAbortable(ms, shouldAbort) {
     const step = 50;
@@ -39,6 +70,7 @@
       errors: [],
     };
 
+    const sidebarGuard = await ensureSidebarExpanded();
     enableStealthMode();
     let activeElapsedMs = 0;
 
@@ -116,6 +148,13 @@
       await sleep(120);
     } finally {
       disableStealthMode();
+      if (sidebarGuard.openedByUs && sidebarGuard.toggleBtn?.isConnected) {
+        try {
+          sidebarGuard.toggleBtn.click();
+        } catch {
+          // Ignore restore failure
+        }
+      }
     }
 
     return summary;
