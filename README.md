@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-1.2.3-0b57d0" alt="Version 1.2.3" />
+    <img src="https://img.shields.io/badge/Version-1.3.0-0b57d0" alt="Version 1.3.0" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -171,8 +171,8 @@ python3 tools/build-packages.py
 ```
 
 This generates both release archives in `dist/` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded):
-- **Firefox (AMO)**: `dist/groupir-v1.2.3-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
-- **Chrome (Chrome Web Store)**: `dist/groupir-v1.2.3-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
+- **Firefox (AMO)**: `dist/groupir-v1.3.0-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
+- **Chrome (Chrome Web Store)**: `dist/groupir-v1.3.0-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
 
 ### Run Automated Tests & Security Audit
 ```bash
@@ -183,7 +183,7 @@ python3 tests/run_tests.py
 
 ## Changelog
 
-- **`v1.2.3`**: Fixed sidebar scroll jumping back up when scrolling to the bottom of Recent in multi-select mode (`preserveSidebarScroll()`, atomic skip-when-unchanged rendering for Toolbar/Folders/Trash, `overflow-anchor: none` on injected sidebar blocks, and `mousedown` focus guard on selectable rows).
+- **`v1.3.0`**: **Chrome Web Store (MV3) support** (`src/background/service-worker.js`, dual Firefox/Chrome packaging via `tools/build-packages.py`, Chrome-compatible `sendResponse` message bridge) + fixed sidebar scroll jumping back up at the bottom of Recent in multi-select mode (`preserveSidebarScroll()`, atomic skip-when-unchanged rendering, `overflow-anchor: none`, and `mousedown` focus guard).
 - **`v1.2.2`**: Modular refactoring — extracted `src/features/github-refresh/codebase-import.js`, deduplicated `hasAnyUserData()` into `src/sync/extras.js`, refreshed all 11 showcase screenshots, and updated the architecture tree in `README.md`.
 - **`v1.2.1`**: Added **GitHub Gist Sync (PC ↔ Android)** toggle, local token input, and `Gist Sync now` button directly inside the toolbar popup (`src/popup/gist-panel.js`) so users can discover and configure it without opening the Options page.
 - **`v1.2.0`**:
