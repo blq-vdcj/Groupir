@@ -17,7 +17,7 @@
         <h1>Groupir</h1>
         <p class="subtitle">Quality of Life · Gemini</p>
       </div>
-      <span class="version-badge" id="version-badge">v1.3.0</span>
+      <span class="version-badge" id="version-badge">v1.3.1</span>
     </header>
 
     <section class="status-card" id="status-card">
@@ -121,21 +121,21 @@
 
       <label class="setting-row">
         <span class="setting-copy">
-          <span class="setting-title">Enable Firefox Sync</span>
-          <span class="setting-hint" id="sync-hint">Checking Firefox Sync…</span>
+          <span class="setting-title" data-i18n="popupEnableSync">Enable Firefox Sync</span>
+          <span class="setting-hint" id="sync-hint" data-brand-sync>Checking Firefox Sync…</span>
         </span>
         <input type="checkbox" id="opt-enable-sync" class="switch">
       </label>
 
       <div class="sync-bar-row">
-        <button type="button" class="btn-mini" id="btn-sync-now">Sync now</button>
-        <button type="button" class="btn-mini" id="btn-open-backup">Backup / Import…</button>
+        <button type="button" class="btn-mini" id="btn-sync-now" data-i18n="popupSyncNow">Sync now</button>
+        <button type="button" class="btn-mini" id="btn-open-backup" data-i18n="popupOpenBackup">Backup / Import…</button>
       </div>
 
       <label class="setting-row">
         <span class="setting-copy">
-          <span class="setting-title">GitHub Gist Sync (PC ↔ Android)</span>
-          <span class="setting-hint" id="gist-sync-hint">Private Secret Gist · works PC ↔ Firefox Android</span>
+          <span class="setting-title">GitHub Gist Sync (Cross-Device)</span>
+          <span class="setting-hint" id="gist-sync-hint">Private Secret Gist · Chrome, Firefox &amp; Android</span>
         </span>
         <input type="checkbox" id="opt-enable-gist-sync" class="switch">
       </label>

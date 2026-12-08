@@ -20,20 +20,20 @@
           <p class="subtitle" data-i18n="optionsSubtitle">Multi-device Firefox Sync &amp; portable JSON backups</p>
         </div>
       </div>
-      <span class="version-badge" id="version-badge">v1.3.0</span>
+      <span class="version-badge" id="version-badge">v1.3.1</span>
     </header>
 
     <div class="banner" id="feedback-banner" role="status" aria-live="polite" hidden></div>
 
-    <!-- Card 1: Firefox Sync -->
+    <!-- Card 1: Browser Sync -->
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>Firefox Sync</h2>
-          <p class="card-sub">Automatically sync settings, folders, filed chats, and Trash across your Firefox devices.
+          <h2 data-brand-sync>Firefox Sync</h2>
+          <p class="card-sub" data-brand-sync>Automatically sync settings, folders, filed chats, and Trash across your Firefox devices.
           </p>
         </div>
-        <label class="switch-wrap" title="Enable or disable Firefox Sync on this device">
+        <label class="switch-wrap" data-brand-sync title="Enable or disable Firefox Sync on this device">
           <input type="checkbox" id="opt-enable-sync" class="switch">
         </label>
       </div>
@@ -41,11 +41,11 @@
       <div class="sync-status-panel">
         <div class="sync-status-row">
           <span class="status-dot" id="sync-dot"></span>
-          <span class="sync-status-text" id="sync-status-text">Checking Firefox Sync…</span>
+          <span class="sync-status-text" id="sync-status-text" data-brand-sync>Checking Firefox Sync…</span>
           <span class="sync-meta-pill" id="sync-meta-pill">0 KB / 100 KB</span>
         </div>
 
-        <div class="quota-track" aria-label="Firefox Sync storage usage">
+        <div class="quota-track" data-brand-sync aria-label="Firefox Sync storage usage">
           <div class="quota-fill" id="sync-quota-fill"></div>
         </div>
 
@@ -55,7 +55,7 @@
         </div>
       </div>
 
-      <p class="info-note">
+      <p class="info-note" id="sync-info-note">
         Uses Firefox's built-in end-to-end encrypted Sync storage (zero external servers, zero data collection).
         Make sure you are signed in to your Firefox Account with <strong>Add-ons</strong> enabled in Firefox Sync
         settings.
@@ -173,7 +173,7 @@
           <input type="radio" name="import-mode" value="replace">
           <span class="radio-copy">
             <strong>Replace existing data</strong>
-            <span class="muted">Overwrites local folders and Trash (and Firefox Sync copy if enabled).</span>
+            <span class="muted" data-brand-sync>Overwrites local folders and Trash (and Firefox Sync copy if enabled).</span>
           </span>
         </label>
       </fieldset>
@@ -203,8 +203,8 @@
 
         <div class="danger-row">
           <div>
-            <strong>Clear Firefox Sync cloud copy</strong>
-            <p class="muted">Deletes synced Groupir chunks from Firefox Sync (keeps local data intact).</p>
+            <strong data-brand-sync>Clear Firefox Sync cloud copy</strong>
+            <p class="muted" data-brand-sync>Deletes synced Groupir chunks from Firefox Sync (keeps local data intact).</p>
           </div>
           <button type="button" class="btn btn-danger-outline" id="btn-clear-sync">Clear cloud sync</button>
         </div>

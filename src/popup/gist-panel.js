@@ -60,7 +60,7 @@
         : 'Paste a GitHub token with Gists (Read & Write) permission.';
 
       if (!active) {
-        this.hint.textContent = 'Private Secret Gist · works PC ↔ Firefox Android';
+        this.hint.textContent = 'Private Secret Gist · Chrome, Firefox & Android';
       } else if (!st.hasToken) {
         this.hint.textContent = 'Enabled · paste your GitHub Gist token below';
       } else if (st.lastError) {

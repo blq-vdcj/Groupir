@@ -68,8 +68,9 @@
       });
 
       wireTwoStepDangerButton(this.btnClearSync, 'Clear cloud sync', async () => {
+        const syncName = root.i18n?.getBrowserBrand?.().syncName || 'Browser Sync';
         await syncEngine.clearSyncCloudData();
-        this.showBanner('Cleared Groupir data from Firefox Sync cloud storage.', 'info');
+        this.showBanner(`Cleared Groupir data from ${syncName} cloud storage.`, 'info');
         await this.refreshAll();
       });
     }
@@ -158,11 +159,12 @@
         this.parsedImport = null;
         this.importFileInput.value = '';
         this.importPreview.hidden = true;
+        const syncName = root.i18n?.getBrowserBrand?.().syncName || 'Browser Sync';
         const syncNote =
           res.sync && !res.sync.ok && res.sync.error === 'quota_exceeded'
-            ? ' (Saved locally; Firefox Sync 100 KB quota exceeded.)'
+            ? ` (Saved locally; ${syncName} 100 KB quota exceeded.)`
             : res.sync && res.sync.ok
-              ? ' and synced to Firefox Sync.'
+              ? ` and synced to ${syncName}.`
               : '.';
         this.showBanner(
           mode === 'replace'

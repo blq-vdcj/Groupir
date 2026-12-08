@@ -167,7 +167,7 @@
         buildModalHeader({
           titleId: 'rgi-prompts-modal-title',
           title: 'Prompt Library',
-          subtitle: 'Reusable snippets · Alt+Shift+P · synced via Firefox Sync',
+          subtitle: `Reusable snippets · Alt+Shift+P · synced via ${root.i18n?.getBrowserBrand?.().syncName || 'Browser Sync'}`,
           icon: UI_ICONS.note,
           badgeVariant: 'accent',
           onClose: () => ctrl.closeModal(),

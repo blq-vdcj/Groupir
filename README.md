@@ -2,11 +2,12 @@
   <img src="icons/icon-96.png" alt="Groupir Logo" width="84" height="84" />
   <h1>Groupir - Gemini Quality of Life</h1>
   <p>
-    <strong>Groupir</strong> turns Google Gemini (<code>gemini.google.com/app</code>) into a clean, organized workspace with Material 3 folders &amp; subfolders, reversible Trash, silent bulk delete, Send to Antigravity (Brief &amp; Code Patch), GitHub Refresh &amp; Auto-Refresh, and native Firefox Sync — 100% private, zero data collection.
+    <strong>Groupir</strong> turns Google Gemini (<code>gemini.google.com/app</code>) into a clean, organized workspace with Material 3 folders &amp; subfolders, reversible Trash, silent bulk delete, Send to Antigravity (Brief &amp; Code Patch), GitHub Refresh &amp; Auto-Refresh, and native Browser / GitHub Gist Sync — 100% private, zero data collection.
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-1.3.0-0b57d0" alt="Version 1.3.0" />
+    <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3" />
+    <img src="https://img.shields.io/badge/Version-1.3.1-0b57d0" alt="Version 1.3.1" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -152,11 +153,14 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 
 ## Installation
 
-### From Mozilla Add-ons (Recommended)
+### From Mozilla Add-ons (Firefox)
 Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 140.0`, Firefox Android `>= 142.0`).  
 After installing, right-click the Groupir toolbar icon and choose **Always allow on gemini.google.com** (Firefox Manifest V3 requires granting host access once), then reload Gemini (`Ctrl + Shift + R`).
 
-### Local Development / Testing
+### From Chrome Web Store (Chrome / Chromium)
+Install directly from the **Chrome Web Store** (or load the unpacked `dist/groupir-v1.3.1-chrome.zip` archive via `chrome://extensions` with **Developer mode** enabled), then open or reload `https://gemini.google.com/app`.
+
+### Local Development / Testing (Firefox)
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.
 2. Click **Load Temporary Add-on…**.
 3. Select `manifest.json` at the root of this repository.
@@ -164,15 +168,15 @@ After installing, right-click the Groupir toolbar icon and choose **Always allow
 
 ---
 
-## Package for Firefox / AMO
+## Package for Firefox (AMO) & Chrome Web Store
 
 ```bash
 python3 tools/build-packages.py
 ```
 
 This generates both release archives in `dist/` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded):
-- **Firefox (AMO)**: `dist/groupir-v1.3.0-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
-- **Chrome (Chrome Web Store)**: `dist/groupir-v1.3.0-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
+- **Firefox (AMO)**: `dist/groupir-v1.3.1-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
+- **Chrome (Chrome Web Store)**: `dist/groupir-v1.3.1-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
 
 ### Run Automated Tests & Security Audit
 ```bash
@@ -183,6 +187,7 @@ python3 tests/run_tests.py
 
 ## Changelog
 
+- **`v1.3.1`**: Dynamic browser Sync branding (*Firefox Sync* on Firefox / *Chrome Sync* on Chrome via `src/shared/i18n.js`), added `PRIVACY.md` for Chrome Web Store & AMO, updated `README.md` for dual Firefox/Chrome installation & packaging, and refreshed all 11 showcase screenshots.
 - **`v1.3.0`**: **Chrome Web Store (MV3) support** (`src/background/service-worker.js`, dual Firefox/Chrome packaging via `tools/build-packages.py`, Chrome-compatible `sendResponse` message bridge) + fixed sidebar scroll jumping back up at the bottom of Recent in multi-select mode (`preserveSidebarScroll()`, atomic skip-when-unchanged rendering, `overflow-anchor: none`, and `mousedown` focus guard).
 - **`v1.2.2`**: Modular refactoring — extracted `src/features/github-refresh/codebase-import.js`, deduplicated `hasAnyUserData()` into `src/sync/extras.js`, refreshed all 11 showcase screenshots, and updated the architecture tree in `README.md`.
 - **`v1.2.1`**: Added **GitHub Gist Sync (PC ↔ Android)** toggle, local token input, and `Gist Sync now` button directly inside the toolbar popup (`src/popup/gist-panel.js`) so users can discover and configure it without opening the Options page.
@@ -250,6 +255,7 @@ Groupir/
 ├── manifest.json                     # Firefox Manifest V3 (gecko >= 140, gecko_android >= 142)
 ├── _locales/                         # Native WebExtensions i18n (en, fr)
 ├── LICENSE                           # MIT License
+├── PRIVACY.md                        # Privacy Policy (AMO & Chrome Web Store)
 ├── icons/                            # PNG icons (48, 96, 128)
 ├── docs/screenshots/                 # README & AMO showcase screenshots (not packaged in .zip)
 ├── .agent/skills/review-gemini-patch/# Antigravity skill for auditing & applying Gemini patches (not packaged)
@@ -260,11 +266,13 @@ Groupir/
 │   └── run_tests.py                  # Zero-dependency manifest, security, & tooling test runner
 ├── tools/                            # Local companion scripts (not packaged in .zip)
 │   ├── antigravity-patch-watcher.py  # Level 3 watcher: ~/Downloads -> .agent/inbox/ -> Antigravity API
+│   ├── build-packages.py             # Dual-target release packager (Firefox AMO + Chrome Web Store)
 │   └── pack-codebase.py              # Packs text source files into a single CODEBASE.md snapshot
 └── src/
-    ├── background/                   # MV3 event-page background scripts
+    ├── background/                   # MV3 background scripts (Firefox scripts + Chrome service worker)
+    │   ├── service-worker.js         # Chrome MV3 service worker entrypoint (importScripts)
     │   ├── github-poller.js          # Opt-in ETag commit checker & CODEBASE.md / DIFF.md fetcher
-    │   └── gist-sync.js              # Private GitHub Gist Sync client (PC <-> Firefox Android)
+    │   └── gist-sync.js              # Private GitHub Gist Sync client (cross-browser & Android)
     ├── shared/                       # Reusable primitives & canonical data schemas
     │   ├── settings.js               # Persistent preferences (browser.storage.local)
     │   ├── i18n.js                   # Native WebExtensions EN/FR localization helper

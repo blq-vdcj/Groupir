@@ -68,7 +68,7 @@
       if (!active) {
         this.dot.className = 'status-dot warn';
         this.statusText.textContent = 'GitHub Gist Sync disabled';
-        this.details.textContent = 'Enable to sync PC ↔ Firefox Android via a private GitHub Gist.';
+        this.details.textContent = 'Enable to sync across Chrome, Firefox & Android via a private GitHub Gist.';
         return;
       }
 
