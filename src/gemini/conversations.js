@@ -35,7 +35,7 @@
       if (byTestId && !isOwnedByExtension(byTestId)) return byTestId;
 
       const byClass = scope.querySelector(
-        'button.conversation-actions-menu-button, .conversation-actions-container button'
+        'button.mat-mdc-menu-trigger[aria-haspopup="menu"], button.conversation-actions-menu-button, .conversation-actions-container button'
       );
       if (byClass && !isOwnedByExtension(byClass)) return byClass;
 

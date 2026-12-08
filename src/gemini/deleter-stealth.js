@@ -140,10 +140,11 @@
         };
       }
 
-      robustClick(actionsBtn);
+      actionsBtn.focus?.({ preventScroll: true });
+      actionsBtn.click();
 
       let deleteItem = await waitFor(() => sel.findDeleteMenuItem(), {
-        timeoutMs: 900,
+        timeoutMs: 1100,
         intervalMs: 35,
         shouldAbort,
       });
@@ -152,10 +153,9 @@
         log('debug', 'Retrying actions menu click for:', live.title);
         didScroll = true;
         rowEl.scrollIntoView({ block: 'center', behavior: 'instant' });
-        await sleep(60);
+        await sleep(80);
         simulateHover([rowEl, linkEl, actionsBtn]);
-        actionsBtn.focus?.({ preventScroll: true });
-        actionsBtn.click();
+        robustClick(actionsBtn);
         deleteItem = await waitFor(() => sel.findDeleteMenuItem(), {
           timeoutMs: 1600,
           intervalMs: 40,
