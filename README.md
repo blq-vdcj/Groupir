@@ -7,7 +7,7 @@
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
     <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3" />
-    <img src="https://img.shields.io/badge/Version-1.3.9-0b57d0" alt="Version 1.3.9" />
+    <img src="https://img.shields.io/badge/Version-1.4.0-0b57d0" alt="Version 1.4.0" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -162,7 +162,7 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 After installing, right-click the Groupir toolbar icon and choose **Always allow on gemini.google.com** (Firefox Manifest V3 requires granting host access once), then reload Gemini (`Ctrl + Shift + R`).
 
 ### From Chrome Web Store (Chrome / Chromium)
-Install directly from the **Chrome Web Store** (or load the unpacked `dist/groupir-v1.3.9-chrome.zip` archive via `chrome://extensions` with **Developer mode** enabled), then open or reload `https://gemini.google.com/app`.
+Install directly from the **Chrome Web Store** (or load the unpacked `dist/groupir-v1.4.0-chrome.zip` archive via `chrome://extensions` with **Developer mode** enabled), then open or reload `https://gemini.google.com/app`.
 
 ### Local Development / Testing (Firefox)
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.
@@ -179,8 +179,8 @@ python3 tools/build-packages.py
 ```
 
 This generates both release archives in `dist/` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded):
-- **Firefox (AMO)**: `dist/groupir-v1.3.9-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
-- **Chrome (Chrome Web Store)**: `dist/groupir-v1.3.9-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
+- **Firefox (AMO)**: `dist/groupir-v1.4.0-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
+- **Chrome (Chrome Web Store)**: `dist/groupir-v1.4.0-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
 
 ### Run Automated Tests & Security Audit
 ```bash
@@ -191,7 +191,7 @@ python3 tests/run_tests.py
 
 ## Changelog
 
-- **`v1.3.9`**: Added **Fork / Continue in a fresh chat** (`Alt + Shift + F`, `⑂` dock button, `src/features/fork-chat/controller.js` — summarizes context, opens a fresh chat in the same folder, carries over the linked GitHub repo, and pre-fills the prompt) and **Wide Mode (Standard / Wide / Full width) + Zen Mode** (`Alt + Shift + Z`, `src/features/layout-mode/controller.js` + `layout-mode.css`).
+- **`v1.4.0`**: **Fork / Continue in a fresh chat** (`Alt + Shift + F`, `⑂` dock button — summarizes context, opens a fresh chat in the same folder, carries over the linked GitHub repo, and pre-fills the prompt), **Wide Mode (Standard / Wide / Full width) + Zen Mode** (`Alt + Shift + Z`), and **fixed Trash permanent purge on Gemini's new `gds-sidenav-list` DOM** (`button.mat-mdc-menu-trigger[aria-haspopup="menu"]`, instant stealth row box, clean `.click()` trigger, and `.cdk-overlay-container` / `:popover-open` menu scanning).
 - **`v1.3.8`**: **Full 10-domain audit fixes & Popup Sync/Backup redesign** — separated **Sync** (conditional controls shown only when toggled on) and **Backup & Import** into independent popup sections, added `Usage limits (5h / 7d)` popup toggle (`showUsageLimits`), hardened Chrome MV3 Service Worker tab tracking (`storage.session`), wired all 13 missing `data-i18n` keys + CI unused-locale guard, aligned `tab-bridge.js` Gemini URL detection, and added keyboard focus trap + focus restore to all modals (`0` files over 250 lines).
 - **`v1.3.7`**: Fixed Trash permanent purge reliability (`ensureSidebarExpanded()` in `src/gemini/deleter.js` for collapsed/mobile sidebars, real bounding box on `.rgi-row-pending-delete.rgi-force-actions` in `src/content/styles/stealth.css`, explicit error reasons in `purge-runner.js`), and refreshed all 11 showcase screenshots with the unified `v1.3.7` bottom-right dual-gauge dock.
 - **`v1.3.6`**: Automatic **Usage Limits** refresh without keeping `/usage` open (`src/background/usage-refresh.js` opens a silent inactive tab, captures live `5h` & `7d` percentages, and auto-closes immediately — zero extra permissions, works on Firefox & Chrome MV3).
