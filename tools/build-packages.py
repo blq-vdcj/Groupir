@@ -74,6 +74,12 @@ def main() -> int:
 
     chrome_manifest = build_chrome_manifest(firefox_manifest)
 
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for old in out_dir.glob("groupir-v*.zip"):
+        old.unlink()
+    for old in out_dir.glob("groupir-v*.xpi"):
+        old.unlink()
+
     firefox_zip = out_dir / f"groupir-v{version}-firefox.zip"
     firefox_xpi = out_dir / f"groupir-v{version}-firefox.xpi"
     chrome_zip = out_dir / f"groupir-v{version}-chrome.zip"
