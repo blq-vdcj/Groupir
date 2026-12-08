@@ -31,6 +31,7 @@
     enableGistSync: false,
     enableGithubAutoRefresh: false,
     showTokenCounter: true,
+    showUsageLimits: true,
     debugLogs: false,
   });
 
@@ -70,6 +71,7 @@
     merged.enableGistSync = Boolean(merged.enableGistSync);
     merged.enableGithubAutoRefresh = Boolean(merged.enableGithubAutoRefresh);
     merged.showTokenCounter = Boolean(merged.showTokenCounter);
+    merged.showUsageLimits = Boolean(merged.showUsageLimits);
     merged.debugLogs = Boolean(merged.debugLogs);
     const delay = Number(merged.deleteDelayMs);
     merged.deleteDelayMs = Number.isFinite(delay)

@@ -85,7 +85,9 @@
       const tabs = await api.tabs.query({ active: true, currentWindow: true });
       this.activeTab = tabs && tabs.length > 0 ? tabs[0] : null;
       const url = this.activeTab?.url || '';
-      const isGemini = /^https:\/\/gemini\.google\.com\/($|(?:u\/\d+\/)?app(?:[/?#]|$))/i.test(url);
+      const isGemini =
+        /^https:\/\/gemini\.google\.com\//i.test(url) &&
+        !/^https:\/\/gemini\.google\.com\/(faq|updates|policy|privacy|terms|about)(\/|$)/i.test(url);
 
       if (!isGemini) {
         this._setStatus(

@@ -71,7 +71,10 @@
     ]);
   }
 
-  // Builds a consistent Material 3 backdrop + dialog container with click-outside dismissal
+  const FOCUSABLE_SELECTOR =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  // Builds a consistent Material 3 backdrop + dialog container with click-outside dismissal & keyboard focus trap
   function createModalDialog({
     titleId,
     dialogClass = '',
@@ -79,6 +82,8 @@
     canDismiss = null,
     children = [],
   }) {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
     const dialog = el(
       'div',
       {
@@ -89,7 +94,25 @@
           'aria-labelledby': titleId,
         },
         dataset: { rgiOwned: 'true' },
-        events: { click: (e) => e.stopPropagation() },
+        events: {
+          click: (e) => e.stopPropagation(),
+          keydown: (e) => {
+            if (e.key !== 'Tab') return;
+            const focusables = Array.from(dialog.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+              (n) => n.offsetParent !== null
+            );
+            if (focusables.length === 0) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          },
+        },
       },
       children
     );
@@ -109,6 +132,18 @@
       },
       [dialog]
     );
+
+    const origRemove = backdrop.remove.bind(backdrop);
+    backdrop.remove = () => {
+      origRemove();
+      if (previousFocus && previousFocus.isConnected && !document.querySelector('.rgi-modal-backdrop')) {
+        try {
+          previousFocus.focus({ preventScroll: true });
+        } catch {
+          // Ignore focus restore error
+        }
+      }
+    };
 
     return { backdrop, dialog };
   }

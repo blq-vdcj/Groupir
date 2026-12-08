@@ -17,7 +17,7 @@
         <h1>Groupir</h1>
         <p class="subtitle">Quality of Life · Gemini</p>
       </div>
-      <span class="version-badge" id="version-badge">v1.3.7</span>
+      <span class="version-badge" id="version-badge">v1.3.8</span>
     </header>
 
     <section class="status-card" id="status-card">
@@ -60,7 +60,7 @@
 
       <label class="setting-row" id="row-hide-foldered">
         <span class="setting-copy">
-          <span class="setting-title">Hide filed chats from Recent</span>
+          <span class="setting-title" data-i18n="popupHideFoldered">Hide filed chats from Recent</span>
           <span class="setting-hint">Keep Recent uncluttered once organized</span>
         </span>
         <input type="checkbox" id="opt-hide-foldered" class="switch">
@@ -68,7 +68,7 @@
 
       <label class="setting-row setting-row-select" id="row-folder-sort">
         <span class="setting-copy">
-          <span class="setting-title">Folder order</span>
+          <span class="setting-title" data-i18n="popupFolderOrder">Folder order</span>
           <span class="setting-hint">Manual drag/arrows or alphabetical</span>
         </span>
         <select id="opt-folder-sort" class="select-input">
@@ -80,7 +80,7 @@
 
       <label class="setting-row setting-row-select" id="row-sidebar-layout">
         <span class="setting-copy">
-          <span class="setting-title">Sidebar layout</span>
+          <span class="setting-title" data-i18n="popupSidebarLayout">Sidebar layout</span>
           <span class="setting-hint">Order of Folders, Trash &amp; Recent</span>
         </span>
         <select id="opt-sidebar-layout" class="select-input">
@@ -96,7 +96,7 @@
 
       <label class="setting-row">
         <span class="setting-copy">
-          <span class="setting-title">Move deletions to Trash</span>
+          <span class="setting-title" data-i18n="popupEnableTrash">Move deletions to Trash</span>
           <span class="setting-hint">Allow restoring deleted folders &amp; chats before permanent purge</span>
         </span>
         <input type="checkbox" id="opt-enable-trash" class="switch">
@@ -104,7 +104,7 @@
 
       <label class="setting-row setting-row-select" id="row-trash-purge">
         <span class="setting-copy">
-          <span class="setting-title">Auto-purge after</span>
+          <span class="setting-title" data-i18n="popupAutoPurge">Auto-purge after</span>
           <span class="setting-hint">Permanent deletion schedule</span>
         </span>
         <select id="opt-trash-purge" class="select-input">
@@ -117,7 +117,7 @@
     </section>
 
     <section class="settings-section">
-      <h2 data-i18n="popupSectionSync">Firefox Sync &amp; Backup</h2>
+      <h2 data-i18n="popupSectionSync">Sync</h2>
 
       <label class="setting-row">
         <span class="setting-copy">
@@ -127,9 +127,8 @@
         <input type="checkbox" id="opt-enable-sync" class="switch">
       </label>
 
-      <div class="sync-bar-row">
+      <div class="sync-bar-row" id="popup-sync-actions" hidden>
         <button type="button" class="btn-mini" id="btn-sync-now" data-i18n="popupSyncNow">Sync now</button>
-        <button type="button" class="btn-mini" id="btn-open-backup" data-i18n="popupOpenBackup">Backup / Import…</button>
       </div>
 
       <label class="setting-row">
@@ -162,10 +161,23 @@
     </section>
 
     <section class="settings-section">
+      <h2 data-i18n="popupSectionBackup">Backup &amp; Import</h2>
+      <div class="setting-row">
+        <span class="setting-copy">
+          <span class="setting-title" data-i18n="popupBackupTitle">Portable JSON backup</span>
+          <span class="setting-hint" id="backup-hint" data-i18n="popupBackupHint">Export or restore folders, Trash, prompts &amp; settings</span>
+        </span>
+      </div>
+      <div class="sync-bar-row">
+        <button type="button" class="btn-mini" id="btn-open-backup" data-i18n="popupOpenBackup">Backup / Import…</button>
+      </div>
+    </section>
+
+    <section class="settings-section">
       <h2 data-i18n="popupSectionGithub">GitHub Auto-Refresh</h2>
 
       <div class="gh-token-box" id="gh-repo-box">
-        <span class="setting-title">Linked repository (active chat)</span>
+        <span class="setting-title" data-i18n="popupLinkedRepo">Linked repository (active chat)</span>
         <div class="gh-token-row">
           <input
             type="url"
@@ -184,7 +196,7 @@
 
       <label class="setting-row">
         <span class="setting-copy">
-          <span class="setting-title">Auto-refresh on push</span>
+          <span class="setting-title" data-i18n="popupAutoRefresh">Auto-refresh on push</span>
           <span class="setting-hint" id="gh-auto-hint">Checks api.github.com via ETag when tab is active</span>
         </span>
         <input type="checkbox" id="opt-github-auto" class="switch">
@@ -213,7 +225,7 @@
 
       <label class="setting-row">
         <span class="setting-copy">
-          <span class="setting-title">Exclude pinned conversations</span>
+          <span class="setting-title" data-i18n="popupExcludePinned">Exclude pinned conversations</span>
           <span class="setting-hint">Protects pinned chats from selection</span>
         </span>
         <input type="checkbox" id="opt-exclude-pinned" class="switch">
@@ -235,9 +247,17 @@
         <input type="checkbox" id="opt-token-counter" class="switch">
       </label>
 
+      <label class="setting-row">
+        <span class="setting-copy">
+          <span class="setting-title" data-i18n="popupUsageLimits">Usage limits (5h / 7d)</span>
+          <span class="setting-hint" data-i18n="popupUsageLimitsHint">Show live Gemini 5h &amp; weekly gauges in bottom dock</span>
+        </span>
+        <input type="checkbox" id="opt-usage-limits" class="switch">
+      </label>
+
       <label class="setting-row setting-row-select">
         <span class="setting-copy">
-          <span class="setting-title">Deletion pace</span>
+          <span class="setting-title" data-i18n="popupDeletionPace">Deletion pace</span>
           <span class="setting-hint">Delay between permanent deletions</span>
         </span>
         <select id="opt-delay" class="select-input">
@@ -250,7 +270,7 @@
 
       <label class="setting-row">
         <span class="setting-copy">
-          <span class="setting-title">Debug logs</span>
+          <span class="setting-title" data-i18n="popupDebugLogs">Debug logs</span>
           <span class="setting-hint">Detailed logging in DevTools console (F12)</span>
         </span>
         <input type="checkbox" id="opt-debug" class="switch">

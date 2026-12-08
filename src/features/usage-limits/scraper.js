@@ -2,6 +2,7 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
+  const { el } = root.dom;
   const sel = root.selectors;
 
   const USAGE_PATH_RE = /^(?:\/u\/\d+)?\/usage(?:\/|$)/i;
@@ -119,11 +120,46 @@
     return isUsagePage() && window.location.hash === '#rgi-bg-usage';
   }
 
+  function renderUsageGaugesInto(pillEl, snap) {
+    pillEl.classList.remove('rgi-usage-empty');
+    if (!snap || (snap.currentPct === null && snap.weeklyPct === null)) {
+      pillEl.classList.add('rgi-usage-empty');
+      pillEl.textContent = 'Usage ↻';
+      pillEl.title = 'Click to sync your 5h & weekly limits (Shift+Click: open /usage)';
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    const tipLines = [];
+    const addGauge = (shortLbl, longLbl, pct, resetText) => {
+      if (pct === null) return;
+      const levelClass = pct >= 90 ? ' rgi-usage-danger' : pct >= 70 ? ' rgi-usage-warn' : '';
+      frag.appendChild(
+        el('span', { className: 'rgi-usage-row' }, [
+          el('span', { className: 'rgi-usage-lbl', text: shortLbl }),
+          el('span', { className: 'rgi-usage-track' }, [
+            el('span', {
+              className: `rgi-usage-fill${levelClass}`,
+              style: { width: `${Math.max(0, Math.min(100, pct))}%` },
+            }),
+          ]),
+          el('span', { className: 'rgi-usage-pct', text: `${pct}%` }),
+        ])
+      );
+      tipLines.push(`${longLbl}: ${pct}% used (${100 - pct}% left)${resetText ? ` · ${resetText}` : ''}`);
+    };
+    addGauge('5h', 'Current (5h)', snap.currentPct, snap.currentReset);
+    addGauge('7d', 'Weekly', snap.weeklyPct, snap.weeklyReset);
+    tipLines.push(`Updated ${formatAge(snap.updatedAt)} · Click to refresh (Shift+Click: open /usage)`);
+    pillEl.replaceChildren(frag);
+    pillEl.title = tipLines.join('\n');
+  }
+
   root.usageLimits = Object.assign(root.usageLimits || {}, {
     isUsagePage,
     isBgUsageTab,
     normalizedAccountKey,
     scrapeUsageFromDoc,
     formatAge,
+    renderUsageGaugesInto,
   });
 })();

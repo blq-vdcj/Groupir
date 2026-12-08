@@ -52,6 +52,19 @@ def test_manifest_and_versions() -> list[str]:
         if desc_len == 0 or desc_len > 132:
             errs.append(f"extDescription ({lang}) length {desc_len} must be 1..132 chars (Chrome Web Store limit)")
 
+    used_i18n = {"extDescription"}
+    for p in (ROOT / "src").rglob("*"):
+        if p.suffix in (".html", ".js"):
+            src_txt = p.read_text(encoding="utf-8")
+            used_i18n.update(re.findall(r'data-i18n="([^"]+)"', src_txt))
+            used_i18n.update(re.findall(r"\bt\(\s*['\"]([^'\"]+)['\"]", src_txt))
+    unused_i18n = sorted(set(en_msg.keys()) - used_i18n)
+    missing_i18n = sorted(used_i18n - set(en_msg.keys()))
+    if unused_i18n:
+        errs.append(f"unused locale keys in _locales: {unused_i18n}")
+    if missing_i18n:
+        errs.append(f"missing locale keys referenced in src/: {missing_i18n}")
+
     for rel, needle in [
         ("src/popup/popup.html", f"v{ver}"),
         ("src/options/options.html", f"v{ver}"),

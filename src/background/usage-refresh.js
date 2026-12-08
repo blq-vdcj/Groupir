@@ -3,17 +3,41 @@
 
   const api = typeof browser !== 'undefined' ? browser : chrome;
   const SAFE_PREFIX_RE = /^(?:\/u\/\d+)?$/;
+  const BG_USAGE_HASH = '#rgi-bg-usage';
   const BG_TAB_TIMEOUT_MS = 12000;
+  const SESSION_KEY = 'rgi_bg_usage_tabs';
 
   const trackedBgTabs = new Map();
   let inflightRefresh = false;
 
+  async function persistTrackedIds() {
+    try {
+      await api?.storage?.session?.set?.({ [SESSION_KEY]: Array.from(trackedBgTabs.keys()) });
+    } catch {
+      // storage.session unavailable in older contexts
+    }
+  }
+
+  async function isTrackedBgTab(tabId, tabUrl = '') {
+    if (trackedBgTabs.has(tabId)) return true;
+    if (typeof tabUrl === 'string' && tabUrl.includes('gemini.google.com') && tabUrl.endsWith(BG_USAGE_HASH)) {
+      return true;
+    }
+    try {
+      const res = await api?.storage?.session?.get?.(SESSION_KEY);
+      const ids = Array.isArray(res?.[SESSION_KEY]) ? res[SESSION_KEY] : [];
+      return ids.includes(tabId);
+    } catch {
+      return false;
+    }
+  }
+
   function closeTrackedTab(tabId) {
-    if (!trackedBgTabs.has(tabId)) return;
     const timer = trackedBgTabs.get(tabId);
     if (timer) clearTimeout(timer);
     trackedBgTabs.delete(tabId);
     inflightRefresh = trackedBgTabs.size > 0;
+    persistTrackedIds();
     try {
       api.tabs?.remove?.(tabId)?.catch?.(() => {});
     } catch {
@@ -24,7 +48,7 @@
   async function startBackgroundUsageRefresh(prefix = '') {
     if (inflightRefresh || !api?.tabs?.create) return { ok: false, reason: 'busy_or_unavailable' };
     const cleanPrefix = SAFE_PREFIX_RE.test(String(prefix || '')) ? String(prefix || '') : '';
-    const url = `https://gemini.google.com${cleanPrefix}/usage#rgi-bg-usage`;
+    const url = `https://gemini.google.com${cleanPrefix}/usage${BG_USAGE_HASH}`;
     inflightRefresh = true;
     try {
       const tab = await api.tabs.create({ url, active: false });
@@ -34,6 +58,7 @@
       }
       const timer = setTimeout(() => closeTrackedTab(tab.id), BG_TAB_TIMEOUT_MS);
       trackedBgTabs.set(tab.id, timer);
+      await persistTrackedIds();
       return { ok: true, tabId: tab.id };
     } catch {
       inflightRefresh = false;
@@ -48,6 +73,7 @@
       if (timer) clearTimeout(timer);
       trackedBgTabs.delete(tabId);
       inflightRefresh = trackedBgTabs.size > 0;
+      persistTrackedIds();
     });
   }
 
@@ -63,8 +89,13 @@
         return true;
       }
       if (message.type === 'RGI_USAGE_BG_DONE') {
-        if (sender?.tab?.id && trackedBgTabs.has(sender.tab.id)) {
-          closeTrackedTab(sender.tab.id);
+        const tabId = sender?.tab?.id;
+        if (typeof tabId === 'number') {
+          isTrackedBgTab(tabId, sender?.tab?.url || '').then((allowed) => {
+            if (allowed) closeTrackedTab(tabId);
+            sendResponse({ ok: true });
+          });
+          return true;
         }
         sendResponse({ ok: true });
         return false;

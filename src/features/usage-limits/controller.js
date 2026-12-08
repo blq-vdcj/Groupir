@@ -9,7 +9,7 @@
     isBgUsageTab,
     normalizedAccountKey,
     scrapeUsageFromDoc,
-    formatAge,
+    renderUsageGaugesInto,
     requestBackgroundUsageRefresh,
     notifyBackgroundUsageDone,
   } = root.usageLimits;
@@ -228,41 +228,7 @@
         });
       }
 
-      const snap = this._getBestSnapshot();
-      this.pillEl.classList.remove('rgi-usage-empty');
-
-      if (!snap || (snap.currentPct === null && snap.weeklyPct === null)) {
-        this.pillEl.classList.add('rgi-usage-empty');
-        this.pillEl.textContent = 'Usage ↻';
-        this.pillEl.title = 'Click to sync your 5h & weekly limits (Shift+Click: open /usage)';
-      } else {
-        const frag = document.createDocumentFragment();
-        const tipLines = [];
-        const addGauge = (shortLbl, longLbl, pct, resetText) => {
-          if (pct === null) return;
-          const levelClass = pct >= 90 ? ' rgi-usage-danger' : pct >= 70 ? ' rgi-usage-warn' : '';
-          frag.appendChild(
-            el('span', { className: 'rgi-usage-row' }, [
-              el('span', { className: 'rgi-usage-lbl', text: shortLbl }),
-              el('span', { className: 'rgi-usage-track' }, [
-                el('span', {
-                  className: `rgi-usage-fill${levelClass}`,
-                  style: { width: `${Math.max(0, Math.min(100, pct))}%` },
-                }),
-              ]),
-              el('span', { className: 'rgi-usage-pct', text: `${pct}%` }),
-            ])
-          );
-          tipLines.push(
-            `${longLbl}: ${pct}% used (${100 - pct}% left)${resetText ? ` · ${resetText}` : ''}`
-          );
-        };
-        addGauge('5h', 'Current (5h)', snap.currentPct, snap.currentReset);
-        addGauge('7d', 'Weekly', snap.weeklyPct, snap.weeklyReset);
-        tipLines.push(`Updated ${formatAge(snap.updatedAt)} · Click to refresh (Shift+Click: open /usage)`);
-        this.pillEl.replaceChildren(frag);
-        this.pillEl.title = tipLines.join('\n');
-      }
+      renderUsageGaugesInto(this.pillEl, this._getBestSnapshot());
 
       const slot = ensureBottomDock()?.usageSlot;
       if (slot && this.pillEl.parentElement !== slot) slot.appendChild(this.pillEl);

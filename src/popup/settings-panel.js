@@ -27,11 +27,14 @@
       this.rowTrashPurge = document.getElementById('row-trash-purge');
       this.optEnableSync = document.getElementById('opt-enable-sync');
       this.syncHint = document.getElementById('sync-hint');
+      this.syncActionsRow = document.getElementById('popup-sync-actions');
       this.btnSyncNow = document.getElementById('btn-sync-now');
+      this.backupHint = document.getElementById('backup-hint');
       this.btnOpenBackup = document.getElementById('btn-open-backup');
       this.optExcludePinned = document.getElementById('opt-exclude-pinned');
       this.optSidebarTrigger = document.getElementById('opt-sidebar-trigger');
       this.optTokenCounter = document.getElementById('opt-token-counter');
+      this.optUsageLimits = document.getElementById('opt-usage-limits');
       this.optDelay = document.getElementById('opt-delay');
       this.optDebug = document.getElementById('opt-debug');
     }
@@ -54,6 +57,7 @@
       this.optExcludePinned.addEventListener('change', onChange);
       this.optSidebarTrigger.addEventListener('change', onChange);
       if (this.optTokenCounter) this.optTokenCounter.addEventListener('change', onChange);
+      if (this.optUsageLimits) this.optUsageLimits.addEventListener('change', onChange);
       this.optDelay.addEventListener('change', onChange);
       this.optDebug.addEventListener('change', onChange);
 
@@ -81,14 +85,25 @@
       this.optSidebarLayout.disabled = !hasSidebarSections;
       this.rowSidebarLayout.classList.toggle('is-disabled', !hasSidebarSections);
 
-      this.btnSyncNow.disabled = !this.optEnableSync.checked || !syncEngine.hasSyncApi();
+      const syncChecked = this.optEnableSync.checked;
+      if (this.syncActionsRow) this.syncActionsRow.hidden = !syncChecked;
+      this.btnSyncNow.disabled = !syncChecked || !syncEngine.hasSyncApi();
     }
 
     async refreshSyncSummary() {
       if (!syncEngine) return;
       const st = await syncEngine.getSyncStatus();
       this.optEnableSync.disabled = !st.available;
+      if (this.syncActionsRow) this.syncActionsRow.hidden = !st.enabled;
       this.btnSyncNow.disabled = !st.available || !st.enabled;
+
+      const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+      const backupDue = !st.lastBackupAt || Date.now() - st.lastBackupAt > thirtyDays;
+      if (this.backupHint && backupDue) {
+        this.backupHint.textContent = st.lastBackupAt
+          ? 'Last JSON backup was over 30 days ago'
+          : 'No JSON backup exported yet — recommended';
+      }
 
       if (!st.available) {
         this.syncHint.textContent = 'Unavailable in this context';
@@ -99,10 +114,7 @@
       } else if (st.lastError) {
         this.syncHint.textContent = `Sync warning: ${st.lastError}`;
       } else {
-        const thirtyDays = 30 * 24 * 60 * 60 * 1000;
-        const backupDue = !st.lastBackupAt || Date.now() - st.lastBackupAt > thirtyDays;
-        const backupNote = backupDue ? ' · JSON backup due' : '';
-        this.syncHint.textContent = `${st.lastSyncAt ? 'Synced' : 'Active'} · ${formatKb(st.bytesUsed)} / ${formatKb(st.quotaBytes)} (${st.percentUsed}%)${backupNote}`;
+        this.syncHint.textContent = `${st.lastSyncAt ? 'Synced' : 'Active'} · ${formatKb(st.bytesUsed)} / ${formatKb(st.quotaBytes)} (${st.percentUsed}%)`;
       }
     }
 
@@ -123,6 +135,7 @@
       this.optExcludePinned.checked = s.excludePinned;
       this.optSidebarTrigger.checked = s.showSidebarTrigger;
       if (this.optTokenCounter) this.optTokenCounter.checked = s.showTokenCounter !== false;
+      if (this.optUsageLimits) this.optUsageLimits.checked = s.showUsageLimits !== false;
       this.optDelay.value = String([150, 300, 450, 800].includes(s.deleteDelayMs) ? s.deleteDelayMs : 450);
       this.optDebug.checked = s.debugLogs;
       this.updateDependentControls();
@@ -142,6 +155,7 @@
         excludePinned: this.optExcludePinned.checked,
         showSidebarTrigger: this.optSidebarTrigger.checked,
         showTokenCounter: this.optTokenCounter ? this.optTokenCounter.checked : true,
+        showUsageLimits: this.optUsageLimits ? this.optUsageLimits.checked : true,
         deleteDelayMs: Number(this.optDelay.value),
         debugLogs: this.optDebug.checked,
       });
