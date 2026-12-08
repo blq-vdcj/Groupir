@@ -11,6 +11,7 @@
     constructor(controller) {
       this.ctrl = controller;
       this.rowWrapEl = null;
+      this._lastRenderSig = null;
       this.dragDrop = new TrashDragDrop(controller);
     }
 
@@ -19,6 +20,7 @@
     }
 
     teardown() {
+      this._lastRenderSig = null;
       if (this.rowWrapEl && this.rowWrapEl.isConnected) {
         this.rowWrapEl.remove();
       }
@@ -117,11 +119,14 @@
 
     render() {
       if (!this.rowWrapEl) return;
-      this.rowWrapEl.textContent = '';
 
       const total = this.ctrl.getTotalCount();
       const policy = this.ctrl.getPolicy();
       const isOpen = this.ctrl.modal.isOpen();
+      const renderSig = `${total}|${policy}|${isOpen ? 1 : 0}`;
+      if (this.rowWrapEl.childElementCount > 0 && this._lastRenderSig === renderSig) {
+        return;
+      }
 
       const btn = el(
         'button',
@@ -150,7 +155,8 @@
       );
 
       this.dragDrop.attachDropTarget(btn);
-      this.rowWrapEl.appendChild(btn);
+      this.rowWrapEl.replaceChildren(btn);
+      this._lastRenderSig = renderSig;
     }
   }
 

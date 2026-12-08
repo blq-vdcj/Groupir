@@ -32,7 +32,7 @@
       ) {
         return;
       }
-      if (event.shiftKey && target.closest('.rgi-row-selectable[data-rgi-conv-id]')) {
+      if (target.closest('.rgi-row-selectable[data-rgi-conv-id]')) {
         event.preventDefault();
       }
     }

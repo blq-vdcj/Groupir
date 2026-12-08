@@ -73,14 +73,18 @@
     }
 
     removeToolbar() {
-      if (this.toolbarEl && this.toolbarEl.isConnected) {
-        this.toolbarEl.remove();
+      if (this.toolbarEl) {
+        delete this.toolbarEl.dataset.rgiRenderSig;
+        if (this.toolbarEl.isConnected) {
+          this.toolbarEl.remove();
+        }
       }
     }
 
     render() {
       if (!this.toolbarEl) return;
       if (this.ctrl.isDeleting) {
+        delete this.toolbarEl.dataset.rgiRenderSig;
         if (this.progressView.isMounted()) {
           this.progressView.update();
           return;
@@ -90,12 +94,12 @@
         return;
       }
       this.progressView.reset();
-      this.toolbarEl.textContent = '';
       renderSelectionToolbarControls(this.toolbarEl, this.ctrl);
     }
 
     updateProgressUI() {
       if (!this.toolbarEl || !this.ctrl.isDeleting) return;
+      delete this.toolbarEl.dataset.rgiRenderSig;
       if (!this.progressView.isMounted()) {
         this.toolbarEl.textContent = '';
         this.progressView.mountInto(this.toolbarEl);

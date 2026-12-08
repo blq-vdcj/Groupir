@@ -171,10 +171,12 @@
         return;
       }
 
-      this.treeView.syncRecentRows(sidebar);
-      if (this.treeView.ensureMounted(sidebar)) {
-        this.treeView.render();
-      }
+      sel.preserveSidebarScroll(sidebar, () => {
+        this.treeView.syncRecentRows(sidebar);
+        if (this.treeView.ensureMounted(sidebar)) {
+          this.treeView.render();
+        }
+      });
       this.newChat.renderPill();
     }
 

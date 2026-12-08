@@ -9,6 +9,7 @@
   width: 100%;
   max-width: 100%;
   flex: 0 0 auto;
+  overflow-anchor: none;
   margin: 0 0 8px;
   padding: 0 8px;
   box-sizing: border-box;

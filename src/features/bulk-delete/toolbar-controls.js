@@ -10,6 +10,14 @@
     const eligible = ctrl.settings.excludePinned ? all.filter((c) => !c.isPinned) : all;
     const pinnedSkipped = ctrl.settings.excludePinned ? all.length - eligible.length : 0;
     const selectedCount = eligible.filter((c) => ctrl.selectedIds.has(c.id)).length;
+    const foldersApi = root.features?.folders;
+    const foldersEnabled = Boolean(foldersApi?.isEnabled());
+    const selectedFolderCount = foldersEnabled ? foldersApi.getSelectedFolderIds().length : 0;
+    const renderSig = `${selectedCount}|${eligible.length}|${pinnedSkipped}|${foldersEnabled ? 1 : 0}|${selectedFolderCount}|${ctrl.isLoadingMore ? 1 : 0}`;
+    if (toolbarEl.dataset.rgiRenderSig === renderSig && toolbarEl.childElementCount > 0) {
+      return;
+    }
+
     const allSelected = eligible.length > 0 && selectedCount === eligible.length;
     const someSelected = selectedCount > 0 && !allSelected;
 
@@ -99,9 +107,6 @@
       ]),
     ]);
 
-    const foldersApi = root.features?.folders;
-    const foldersEnabled = Boolean(foldersApi?.isEnabled());
-    const selectedFolderCount = foldersEnabled ? foldersApi.getSelectedFolderIds().length : 0;
     const totalSelectedCount = selectedCount + selectedFolderCount;
 
     const deleteBtn = el(
@@ -155,9 +160,12 @@
     if (pinnedSkipped > 0) hintParts.push(`${pinnedSkipped} pinned excluded`);
     hintParts.push('Shift+Click: range');
 
-    toolbarEl.appendChild(topRow);
-    toolbarEl.appendChild(actionsBlock);
-    toolbarEl.appendChild(el('div', { className: 'rgi-tb-meta', text: hintParts.join(' · ') }));
+    const frag = document.createDocumentFragment();
+    frag.appendChild(topRow);
+    frag.appendChild(actionsBlock);
+    frag.appendChild(el('div', { className: 'rgi-tb-meta', text: hintParts.join(' · ') }));
+    toolbarEl.replaceChildren(frag);
+    toolbarEl.dataset.rgiRenderSig = renderSig;
   }
 
   root.bulkDelete = Object.assign(root.bulkDelete || {}, { renderSelectionToolbarControls });

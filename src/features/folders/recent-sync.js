@@ -48,12 +48,18 @@
             });
             (conv.linkEl || conv.rowEl).appendChild(badge);
           }
-          badge.textContent = '';
-          badge.setAttribute('title', `Folder: ${store.getFolderPathLabel(folder.id)}`);
-          badge.appendChild(
-            el('span', { className: 'rgi-recent-folder-dot', style: { backgroundColor: folder.color } })
-          );
-          badge.appendChild(el('span', { className: 'rgi-recent-folder-badge-name', text: folder.name }));
+          const pathLabel = store.getFolderPathLabel(folder.id);
+          const badgeSig = `${folder.color}|${folder.name}|${pathLabel}`;
+          if (badge.dataset.rgiBadgeSig !== badgeSig) {
+            const frag = document.createDocumentFragment();
+            frag.appendChild(
+              el('span', { className: 'rgi-recent-folder-dot', style: { backgroundColor: folder.color } })
+            );
+            frag.appendChild(el('span', { className: 'rgi-recent-folder-badge-name', text: folder.name }));
+            badge.setAttribute('title', `Folder: ${pathLabel}`);
+            badge.replaceChildren(frag);
+            badge.dataset.rgiBadgeSig = badgeSig;
+          }
         } else if (badge) {
           badge.remove();
         }

@@ -17,6 +17,7 @@
     constructor(controller) {
       this.ctrl = controller;
       this.sectionEl = null;
+      this._lastRenderSig = null;
       this.dragDrop = new FoldersDragDrop(controller);
     }
 
@@ -29,6 +30,7 @@
     }
 
     teardown() {
+      this._lastRenderSig = null;
       if (this.sectionEl && this.sectionEl.isConnected) {
         this.sectionEl.remove();
       }
@@ -62,7 +64,6 @@
 
     render() {
       if (!this.sectionEl) return;
-      this.sectionEl.textContent = '';
 
       const st = this.store.state;
       const sortMode = this.ctrl.settings.folderSortMode || 'manual';
@@ -70,11 +71,28 @@
       const isDeleting = Boolean(root.features?.bulkDelete?.isDeleting);
       const currentInfo = sel.getCurrentConversationInfo();
       const activeKey = currentInfo ? canonicalKey(currentInfo.id) : null;
-      const rootFolders = this.store.getChildFolders(null, sortMode);
-
+      const selectedIdsKey = inSelectionMode ? this.ctrl.getSelectedFolderIds().slice().sort().join(',') : '';
       const isCardActive =
-        (inSelectionMode && this.ctrl.getSelectedFolderIds().length > 0) ||
+        (inSelectionMode && selectedIdsKey.length > 0) ||
         Boolean(this.ctrl.modalEl && this.ctrl.modalEl.isConnected);
+      const renderSig = [
+        st.sectionCollapsed ? '1' : '0',
+        sortMode,
+        inSelectionMode ? '1' : '0',
+        isDeleting ? '1' : '0',
+        activeKey || '',
+        isCardActive ? '1' : '0',
+        this.ctrl.newChat?.activeFolderId || '',
+        selectedIdsKey,
+        JSON.stringify(st.folders),
+        JSON.stringify(st.items),
+      ].join('|');
+
+      if (this.sectionEl.childElementCount > 0 && this._lastRenderSig === renderSig) {
+        return;
+      }
+
+      const rootFolders = this.store.getChildFolders(null, sortMode);
 
       const card = el('div', {
         className: `rgi-panel rgi-folders-card${st.sectionCollapsed ? ' rgi-folders-collapsed' : ''}${
@@ -118,7 +136,8 @@
         card.appendChild(body);
       }
 
-      this.sectionEl.appendChild(card);
+      this.sectionEl.replaceChildren(card);
+      this._lastRenderSig = renderSig;
     }
   }
 

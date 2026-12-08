@@ -5,6 +5,7 @@
   width: 100%;
   max-width: 100%;
   flex: 0 0 auto;
+  overflow-anchor: none;
   margin: 4px 0 8px;
   padding: 0 8px;
   font-family: "Google Sans", Roboto, Arial, sans-serif;

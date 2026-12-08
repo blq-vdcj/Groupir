@@ -163,19 +163,21 @@
         return;
       }
 
-      this.sidebarEntry.syncTrashedRows(sidebar);
+      sel.preserveSidebarScroll(sidebar, () => {
+        this.sidebarEntry.syncTrashedRows(sidebar);
 
-      const sidebarWidth = sidebar.getBoundingClientRect().width;
-      if (sidebarWidth > 0 && sidebarWidth < 150) {
-        if (this.sidebarEntry.rowWrapEl && this.sidebarEntry.rowWrapEl.isConnected) {
-          this.sidebarEntry.rowWrapEl.remove();
+        const sidebarWidth = sidebar.getBoundingClientRect().width;
+        if (sidebarWidth > 0 && sidebarWidth < 150) {
+          if (this.sidebarEntry.rowWrapEl && this.sidebarEntry.rowWrapEl.isConnected) {
+            this.sidebarEntry.rowWrapEl.remove();
+          }
+          return;
         }
-        return;
-      }
 
-      if (this.sidebarEntry.ensureMounted(sidebar)) {
-        this.sidebarEntry.render();
-      }
+        if (this.sidebarEntry.ensureMounted(sidebar)) {
+          this.sidebarEntry.render();
+        }
+      });
     }
   }
 

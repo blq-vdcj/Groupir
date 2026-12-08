@@ -220,6 +220,20 @@
     return null;
   }
 
+  function preserveSidebarScroll(sidebarRoot, fn) {
+    const scroller = findScrollableHistoryContainer(sidebarRoot);
+    const prevScrollTop = scroller ? scroller.scrollTop : null;
+    try {
+      return fn();
+    } finally {
+      if (scroller && prevScrollTop !== null && scroller.isConnected) {
+        if (Math.abs(scroller.scrollTop - prevScrollTop) > 1) {
+          scroller.scrollTop = prevScrollTop;
+        }
+      }
+    }
+  }
+
   root.selectors = Object.assign(root.selectors || {}, {
     findSidebarRoot,
     findConversationsListContainer,
@@ -228,5 +242,6 @@
     findVerticalSidebarAnchor,
     findLoadMoreButton,
     findScrollableHistoryContainer,
+    preserveSidebarScroll,
   });
 })();

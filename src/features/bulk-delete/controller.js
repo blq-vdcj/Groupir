@@ -200,16 +200,18 @@
         return;
       }
 
-      this.toolbar.ensureSidebarTrigger(sidebar);
+      sel.preserveSidebarScroll(sidebar, () => {
+        this.toolbar.ensureSidebarTrigger(sidebar);
 
-      if (this.selectionMode) {
-        this.toolbar.ensureToolbar(sidebar);
-        this.selection.syncCheckboxes(sidebar);
-        this.toolbar.render();
-      } else {
-        this.toolbar.removeToolbar();
-        this.selection.cleanupRowDecorations();
-      }
+        if (this.selectionMode) {
+          this.toolbar.ensureToolbar(sidebar);
+          this.selection.syncCheckboxes(sidebar);
+          this.toolbar.render();
+        } else {
+          this.toolbar.removeToolbar();
+          this.selection.cleanupRowDecorations();
+        }
+      });
     }
 
     loadMoreRecent() {
