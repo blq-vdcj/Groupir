@@ -20,6 +20,7 @@
   const prompts = root.features.prompts;
   const tags = root.features.tags;
   const tokenCounter = root.features.tokenCounter;
+  const usageLimits = root.features.usageLimits;
 
   let currentSettings = { ...root.settings.DEFAULTS };
   let lastUrl = window.location.href;
@@ -56,6 +57,9 @@
     if (tokenCounter) {
       tokenCounter.updateSettings(currentSettings);
     }
+    if (usageLimits) {
+      usageLimits.updateSettings(currentSettings);
+    }
     if (!wasSyncEnabled && currentSettings.enableSync && syncEngine) {
       syncEngine.syncNow();
     }
@@ -74,6 +78,7 @@
       if (githubRefresh) githubRefresh.onRouteChange();
       if (outline) outline.onRouteChange();
       if (tokenCounter) tokenCounter.onRouteChange();
+      if (usageLimits) usageLimits.onRouteChange();
     }
   }
 
@@ -193,6 +198,7 @@
     if (prompts) await safeInit('prompts', () => prompts.init());
     if (tags) await safeInit('tags', () => tags.init());
     if (tokenCounter) await safeInit('tokenCounter', () => tokenCounter.init(currentSettings));
+    if (usageLimits) await safeInit('usageLimits', () => usageLimits.init(currentSettings));
 
     root.settings.onChange((next) => {
       applySettings(next);

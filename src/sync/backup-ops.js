@@ -35,7 +35,7 @@
 
     async exportBackup({ includeTrash = true } = {}) {
       const snap = await this.readLocalSnapshot();
-      const version = this.api?.runtime?.getManifest?.()?.version || '1.3.2';
+      const version = this.api?.runtime?.getManifest?.()?.version || '1.3.3';
       if (root.sync?.writeLocalMeta) {
         await root.sync.writeLocalMeta(this.api, { lastBackupAt: Date.now() });
       }
