@@ -17,7 +17,7 @@
         <h1>Groupir</h1>
         <p class="subtitle">Quality of Life · Gemini</p>
       </div>
-      <span class="version-badge" id="version-badge">v1.3.8</span>
+      <span class="version-badge" id="version-badge">v1.3.9</span>
     </header>
 
     <section class="status-card" id="status-card">
@@ -253,6 +253,26 @@
           <span class="setting-hint" data-i18n="popupUsageLimitsHint">Show live Gemini 5h &amp; weekly gauges in bottom dock</span>
         </span>
         <input type="checkbox" id="opt-usage-limits" class="switch">
+      </label>
+
+      <label class="setting-row setting-row-select">
+        <span class="setting-copy">
+          <span class="setting-title" data-i18n="popupReadingWidth">Reading width</span>
+          <span class="setting-hint" data-i18n="popupReadingWidthHint">Expand chat width for code blocks &amp; tables</span>
+        </span>
+        <select id="opt-reading-width" class="select-input">
+          <option value="standard">Standard</option>
+          <option value="wide">Wide</option>
+          <option value="full">Full width</option>
+        </select>
+      </label>
+
+      <label class="setting-row">
+        <span class="setting-copy">
+          <span class="setting-title" data-i18n="popupZenMode">Zen mode</span>
+          <span class="setting-hint" data-i18n="popupZenModeHint">Hide sidebar &amp; distractions (Alt+Shift+Z)</span>
+        </span>
+        <input type="checkbox" id="opt-zen-mode" class="switch">
       </label>
 
       <label class="setting-row setting-row-select">

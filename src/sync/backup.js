@@ -11,7 +11,7 @@
   const BACKUP_SCHEMA_VERSION = 1;
   const MAX_BACKUP_BYTES = 5 * 1024 * 1024; // 5 MB safety cap
 
-  function buildBackupObject(snap, { includeTrash = true, extensionVersion = '1.3.8' } = {}) {
+  function buildBackupObject(snap, { includeTrash = true, extensionVersion = '1.3.9' } = {}) {
     const foldersOut = {};
     for (const [accKey, acc] of Object.entries(snap.foldersAccounts || {})) {
       if (!isSafeKey(accKey)) continue;

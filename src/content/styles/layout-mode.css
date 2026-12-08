@@ -1,0 +1,71 @@
+/* Customizable Reading Width (Wide / Full) & Distraction-Free Zen Mode */
+
+:root.rgi-width-wide conversation-container,
+:root.rgi-width-wide .conversation-container,
+:root.rgi-width-wide .chat-history-scroll-container .conversation-container,
+:root.rgi-width-wide user-query,
+:root.rgi-width-wide model-response,
+:root.rgi-width-wide .response-container,
+:root.rgi-width-wide input-container,
+:root.rgi-width-wide .input-area-container {
+  max-width: min(1140px, 88vw) !important;
+  width: 100% !important;
+}
+
+:root.rgi-width-full conversation-container,
+:root.rgi-width-full .conversation-container,
+:root.rgi-width-full .chat-history-scroll-container .conversation-container,
+:root.rgi-width-full user-query,
+:root.rgi-width-full model-response,
+:root.rgi-width-full .response-container,
+:root.rgi-width-full input-container,
+:root.rgi-width-full .input-area-container {
+  max-width: min(1600px, 96vw) !important;
+  width: 100% !important;
+}
+
+/* Zen Mode: hide sidebar & chrome distractions */
+:root.rgi-zen-mode bard-sidenav,
+:root.rgi-zen-mode side-navigation-content,
+:root.rgi-zen-mode mat-sidenav,
+:root.rgi-zen-mode [data-test-id="side-nav"],
+:root.rgi-zen-mode .rgi-bottom-dock,
+:root.rgi-zen-mode upsell-button,
+:root.rgi-zen-mode .hallucination-disclaimer {
+  display: none !important;
+}
+
+:root.rgi-zen-mode mat-sidenav-content,
+:root.rgi-zen-mode .mat-drawer-content {
+  margin-left: 0 !important;
+  width: 100% !important;
+}
+
+.rgi-zen-exit-btn {
+  position: fixed !important;
+  top: 14px !important;
+  left: 14px !important;
+  z-index: 2147483641 !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--rgi-border) !important;
+  background: var(--rgi-surface) !important;
+  color: var(--rgi-text-muted) !important;
+  font-family: "Google Sans", Roboto, Arial, sans-serif !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  opacity: 0.45;
+  box-shadow: var(--rgi-shadow) !important;
+  transition: opacity 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.rgi-zen-exit-btn:hover {
+  opacity: 1;
+  border-color: var(--rgi-accent) !important;
+  color: var(--rgi-accent) !important;
+}
+
+.rgi-zen-exit-btn[hidden] {
+  display: none !important;
+}

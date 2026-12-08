@@ -21,6 +21,8 @@
   const tags = root.features.tags;
   const tokenCounter = root.features.tokenCounter;
   const usageLimits = root.features.usageLimits;
+  const forkChat = root.features.forkChat;
+  const layoutMode = root.features.layoutMode;
 
   let currentSettings = { ...root.settings.DEFAULTS };
   let lastUrl = window.location.href;
@@ -60,6 +62,9 @@
     if (usageLimits) {
       usageLimits.updateSettings(currentSettings);
     }
+    if (layoutMode) {
+      layoutMode.applySettings(currentSettings);
+    }
     if (!wasSyncEnabled && currentSettings.enableSync && syncEngine) {
       syncEngine.syncNow();
     }
@@ -79,6 +84,8 @@
       if (outline) outline.onRouteChange();
       if (tokenCounter) tokenCounter.onRouteChange();
       if (usageLimits) usageLimits.onRouteChange();
+      if (forkChat) forkChat.onRouteChange();
+      if (layoutMode) layoutMode.onRouteChange();
     }
   }
 
@@ -199,6 +206,8 @@
     if (tags) await safeInit('tags', () => tags.init());
     if (tokenCounter) await safeInit('tokenCounter', () => tokenCounter.init(currentSettings));
     if (usageLimits) await safeInit('usageLimits', () => usageLimits.init(currentSettings));
+    if (forkChat) await safeInit('forkChat', () => forkChat.init());
+    if (layoutMode) await safeInit('layoutMode', () => layoutMode.init(currentSettings));
 
     root.settings.onChange((next) => {
       applySettings(next);

@@ -16,6 +16,7 @@
     'folders-recent-trash',
     'recent-folders-trash',
   ]);
+  const READING_WIDTHS = Object.freeze(['standard', 'wide', 'full']);
 
   const DEFAULTS = Object.freeze({
     enableFolders: true,
@@ -32,6 +33,8 @@
     enableGithubAutoRefresh: false,
     showTokenCounter: true,
     showUsageLimits: true,
+    readingWidth: 'standard',
+    zenMode: false,
     debugLogs: false,
   });
 
@@ -72,6 +75,10 @@
     merged.enableGithubAutoRefresh = Boolean(merged.enableGithubAutoRefresh);
     merged.showTokenCounter = Boolean(merged.showTokenCounter);
     merged.showUsageLimits = Boolean(merged.showUsageLimits);
+    merged.readingWidth = READING_WIDTHS.includes(merged.readingWidth)
+      ? merged.readingWidth
+      : DEFAULTS.readingWidth;
+    merged.zenMode = Boolean(merged.zenMode);
     merged.debugLogs = Boolean(merged.debugLogs);
     const delay = Number(merged.deleteDelayMs);
     merged.deleteDelayMs = Number.isFinite(delay)

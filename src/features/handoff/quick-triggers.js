@@ -40,6 +40,7 @@
 
       if (!this.dockEl) {
         const outlineApi = root.features?.outline;
+        const forkApi = root.features?.forkChat;
         this.outlineBtnEl = outlineApi
           ? el(
               'button',
@@ -53,6 +54,22 @@
                 events: { click: () => outlineApi.togglePopover() },
               },
               [svgIcon(UI_ICONS.checklist, 15)]
+            )
+          : null;
+
+        this.forkBtnEl = forkApi
+          ? el(
+              'button',
+              {
+                className: 'rgi-handoff-fab rgi-outline-fab',
+                attrs: {
+                  type: 'button',
+                  title: 'Fork / Continue in a fresh chat (Alt+Shift+F)',
+                  'aria-label': 'Fork conversation into a new chat',
+                },
+                events: { click: () => forkApi.forkCurrentChat() },
+              },
+              [svgIcon(UI_ICONS.fork, 15)]
             )
           : null;
 
@@ -102,6 +119,10 @@
         const segSep = () => el('span', { className: 'rgi-seg-sep', attrs: { 'aria-hidden': 'true' } });
         const dockChildren = [];
         if (this.outlineBtnEl) dockChildren.push(this.outlineBtnEl);
+        if (this.forkBtnEl) {
+          if (dockChildren.length) dockChildren.push(segSep());
+          dockChildren.push(this.forkBtnEl);
+        }
         if (this.githubBtnEl) {
           if (dockChildren.length) dockChildren.push(segSep());
           dockChildren.push(this.githubBtnEl);

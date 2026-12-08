@@ -13,6 +13,8 @@
     const handoffApi = root.features?.handoff;
     const githubApi = root.features?.githubRefresh;
     const outlineApi = root.features?.outline;
+    const forkApi = root.features?.forkChat;
+    const layoutApi = root.features?.layoutMode;
     const promptsApi = root.features?.prompts;
     const tagsApi = root.features?.tags;
 
@@ -80,6 +82,33 @@
         shortcut: 'Alt+Shift+O',
         run: () => outlineApi?.togglePopover?.(),
         visible: Boolean(outlineApi),
+      },
+      {
+        id: 'act-fork',
+        kind: 'action',
+        title: 'Fork / Continue in new chat',
+        subtitle: 'Summarize context & start a fresh chat in the same folder + GitHub repo',
+        shortcut: 'Alt+Shift+F',
+        run: () => forkApi?.forkCurrentChat?.(),
+        visible: Boolean(forkApi),
+      },
+      {
+        id: 'act-zen',
+        kind: 'action',
+        title: 'Toggle Zen mode',
+        subtitle: 'Hide sidebar and distractions for focused reading',
+        shortcut: 'Alt+Shift+Z',
+        run: () => layoutApi?.toggleZenMode?.(),
+        visible: Boolean(layoutApi),
+      },
+      {
+        id: 'act-width',
+        kind: 'action',
+        title: 'Cycle reading width (Standard / Wide / Full)',
+        subtitle: 'Expand Gemini chat width for wide code blocks & tables',
+        shortcut: '',
+        run: () => layoutApi?.cycleReadingWidth?.(),
+        visible: Boolean(layoutApi),
       },
       {
         id: 'act-select',

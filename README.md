@@ -7,7 +7,7 @@
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
     <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3" />
-    <img src="https://img.shields.io/badge/Version-1.3.8-0b57d0" alt="Version 1.3.8" />
+    <img src="https://img.shields.io/badge/Version-1.3.9-0b57d0" alt="Version 1.3.9" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -108,7 +108,9 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 - **Prompt Snippets Library (`Alt + Shift + P`)**: save, edit, categorize, and insert reusable prompt templates in 1 click (synced across devices via Firefox Sync, with 4 built-in developer starters).
 - **Cross-Folder Chat Tags (`Alt + Shift + T`)**: attach multiple `#tags` (`#bug`, `#archi`, `#todo`, `#review`, `#spec`, custom tags) to any conversation and filter across folders directly from the Command Palette.
 - **Jump to Turn (`Alt + Shift + O` or dock `≡` button)**: floating outline of every user prompt in the active discussion — click any turn to smoothly scroll directly to it with a subtle highlight pulse.
-- **Live Token Counter**: subtle floating pill showing estimated tokens for your draft prompt and active conversation (toggleable in the toolbar popup).
+- **Live Token Counter & Usage Limits (`5h` / `7d`)**: harmonized Material 3 bottom-right dock pairing live `5h` and `7d` usage gauges (auto-synced from `gemini.google.com/usage` in the background) with estimated draft + chat tokens (both toggleable in the popup).
+- **Fork / Continue in a fresh chat (`Alt + Shift + F` or `⑂` dock button)**: when a discussion gets heavy, generate a clean Markdown continuation brief in 1 click, open a fresh chat directly in the same folder, carry over the linked GitHub repo, and pre-fill the prompt box.
+- **Customizable Reading Width (Wide / Full) & Zen Mode (`Alt + Shift + Z`)**: expand Gemini's chat column (`Standard`, `Wide`, or `Full width`) so wide code blocks and tables never get cramped, and toggle distraction-free **Zen Mode** anytime.
 - **Diff-Only GitHub Refresh (`DIFF.md`)**: on subsequent refreshes inside the same Gemini chat, Groupir automatically fetches `DIFF.md` (`HEAD~1..HEAD`, typically 2–15 KB instead of ~600 KB) to save ~95% of tokens (`Alt + Click` on `↻ GitHub` forces a full `CODEBASE.md` snapshot anytime).
 - **Native EN / FR Localization (`_locales/`) & 30-Day Backup Reminder**: automatically adapts extension UI labels to Firefox's language (`en` / `fr`), syncs GitHub links (URL + branch, never your local PAT), prompts, and tags via Firefox Sync, and nudges you in the popup when no JSON backup has been exported in 30+ days.
 
@@ -133,6 +135,8 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 | `Alt + Shift + P` | Open **Prompt Snippets Library** |
 | `Alt + Shift + T` | Manage **`#tags`** on the active conversation |
 | `Alt + Shift + O` | Toggle **Jump to Turn** chat outline |
+| `Alt + Shift + F` | **Fork / Continue in a fresh chat** (same folder & GitHub repo) |
+| `Alt + Shift + Z` | Toggle **Zen Mode** (hide sidebar & distractions) |
 | `Alt + Shift + S` | Toggle Multi-Select mode |
 | `Alt + Shift + H` | Open **Send to Antigravity** Markdown handoff modal |
 | `Shift + Click` | Select a range of conversations (or edit GitHub link on `↻ GitHub`) |
@@ -158,7 +162,7 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 After installing, right-click the Groupir toolbar icon and choose **Always allow on gemini.google.com** (Firefox Manifest V3 requires granting host access once), then reload Gemini (`Ctrl + Shift + R`).
 
 ### From Chrome Web Store (Chrome / Chromium)
-Install directly from the **Chrome Web Store** (or load the unpacked `dist/groupir-v1.3.8-chrome.zip` archive via `chrome://extensions` with **Developer mode** enabled), then open or reload `https://gemini.google.com/app`.
+Install directly from the **Chrome Web Store** (or load the unpacked `dist/groupir-v1.3.9-chrome.zip` archive via `chrome://extensions` with **Developer mode** enabled), then open or reload `https://gemini.google.com/app`.
 
 ### Local Development / Testing (Firefox)
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.
@@ -175,8 +179,8 @@ python3 tools/build-packages.py
 ```
 
 This generates both release archives in `dist/` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded):
-- **Firefox (AMO)**: `dist/groupir-v1.3.8-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
-- **Chrome (Chrome Web Store)**: `dist/groupir-v1.3.8-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
+- **Firefox (AMO)**: `dist/groupir-v1.3.9-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
+- **Chrome (Chrome Web Store)**: `dist/groupir-v1.3.9-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
 
 ### Run Automated Tests & Security Audit
 ```bash
@@ -187,6 +191,7 @@ python3 tests/run_tests.py
 
 ## Changelog
 
+- **`v1.3.9`**: Added **Fork / Continue in a fresh chat** (`Alt + Shift + F`, `⑂` dock button, `src/features/fork-chat/controller.js` — summarizes context, opens a fresh chat in the same folder, carries over the linked GitHub repo, and pre-fills the prompt) and **Wide Mode (Standard / Wide / Full width) + Zen Mode** (`Alt + Shift + Z`, `src/features/layout-mode/controller.js` + `layout-mode.css`).
 - **`v1.3.8`**: **Full 10-domain audit fixes & Popup Sync/Backup redesign** — separated **Sync** (conditional controls shown only when toggled on) and **Backup & Import** into independent popup sections, added `Usage limits (5h / 7d)` popup toggle (`showUsageLimits`), hardened Chrome MV3 Service Worker tab tracking (`storage.session`), wired all 13 missing `data-i18n` keys + CI unused-locale guard, aligned `tab-bridge.js` Gemini URL detection, and added keyboard focus trap + focus restore to all modals (`0` files over 250 lines).
 - **`v1.3.7`**: Fixed Trash permanent purge reliability (`ensureSidebarExpanded()` in `src/gemini/deleter.js` for collapsed/mobile sidebars, real bounding box on `.rgi-row-pending-delete.rgi-force-actions` in `src/content/styles/stealth.css`, explicit error reasons in `purge-runner.js`), and refreshed all 11 showcase screenshots with the unified `v1.3.7` bottom-right dual-gauge dock.
 - **`v1.3.6`**: Automatic **Usage Limits** refresh without keeping `/usage` open (`src/background/usage-refresh.js` opens a silent inactive tab, captures live `5h` & `7d` percentages, and auto-closes immediately — zero extra permissions, works on Firefox & Chrome MV3).
@@ -391,10 +396,14 @@ Groupir/
     │   │   └── controller.js         # Lifecycle & Alt+Shift+T coordinator
     │   ├── token-counter/            # Live Token Counter floating pill
     │   │   └── controller.js         # Debounced draft + active chat token estimator
-    │   └── usage-limits/             # Real-time Usage Limits (5h & weekly) floating pill
-    │       ├── scraper.js            # /usage DOM/Shadow-DOM text parser & account key helpers
-    │       ├── silent-refresh.js     # Hidden same-origin /usage iframe refresher
-    │       └── controller.js         # Storage, live watcher & floating pill UI
+    │   ├── usage-limits/             # Real-time Usage Limits (5h & weekly) floating pill
+    │   │   ├── scraper.js            # /usage DOM/Shadow-DOM text parser & account key helpers
+    │   │   ├── silent-refresh.js     # Background /usage tab refresher bridge
+    │   │   └── controller.js         # Storage, live watcher & floating pill UI
+    │   ├── fork-chat/                # Fork / Continue in a fresh chat (Alt+Shift+F)
+    │   │   └── controller.js         # Context brief builder, folder & GitHub link carryover
+    │   └── layout-mode/              # Customizable Reading Width (Wide/Full) & Zen Mode (Alt+Shift+Z)
+    │       └── controller.js         # Root layout classes, Zen exit pill & keyboard shortcut
     ├── content/
     │   ├── main.js                   # SPA bootstrap, route watcher, sync init & popup bridge
     │   └── styles/                   # Modular Material 3 stylesheets
@@ -417,7 +426,8 @@ Groupir/
     │       ├── prompts.css           # Prompt Snippets Library modal styles
     │       ├── tags.css              # Cross-folder Chat Tags modal styles
     │       ├── token-counter.css     # Live Token Counter floating pill styles
-    │       └── usage-limits.css      # Usage Limits (5h & weekly) floating pill styles
+    │       ├── usage-limits.css      # Usage Limits (5h & weekly) floating pill styles
+    │       └── layout-mode.css       # Wide / Full reading width & Zen mode styles
     ├── options/                      # Dedicated Sync & Backup page (options_ui tab)
     │   ├── options.html
     │   ├── options.css               # Layout, header, cards, banner & buttons

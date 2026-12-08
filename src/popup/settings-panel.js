@@ -35,6 +35,8 @@
       this.optSidebarTrigger = document.getElementById('opt-sidebar-trigger');
       this.optTokenCounter = document.getElementById('opt-token-counter');
       this.optUsageLimits = document.getElementById('opt-usage-limits');
+      this.optReadingWidth = document.getElementById('opt-reading-width');
+      this.optZenMode = document.getElementById('opt-zen-mode');
       this.optDelay = document.getElementById('opt-delay');
       this.optDebug = document.getElementById('opt-debug');
     }
@@ -58,6 +60,8 @@
       this.optSidebarTrigger.addEventListener('change', onChange);
       if (this.optTokenCounter) this.optTokenCounter.addEventListener('change', onChange);
       if (this.optUsageLimits) this.optUsageLimits.addEventListener('change', onChange);
+      if (this.optReadingWidth) this.optReadingWidth.addEventListener('change', onChange);
+      if (this.optZenMode) this.optZenMode.addEventListener('change', onChange);
       this.optDelay.addEventListener('change', onChange);
       this.optDebug.addEventListener('change', onChange);
 
@@ -136,6 +140,8 @@
       this.optSidebarTrigger.checked = s.showSidebarTrigger;
       if (this.optTokenCounter) this.optTokenCounter.checked = s.showTokenCounter !== false;
       if (this.optUsageLimits) this.optUsageLimits.checked = s.showUsageLimits !== false;
+      if (this.optReadingWidth) this.optReadingWidth.value = s.readingWidth || 'standard';
+      if (this.optZenMode) this.optZenMode.checked = Boolean(s.zenMode);
       this.optDelay.value = String([150, 300, 450, 800].includes(s.deleteDelayMs) ? s.deleteDelayMs : 450);
       this.optDebug.checked = s.debugLogs;
       this.updateDependentControls();
@@ -156,6 +162,8 @@
         showSidebarTrigger: this.optSidebarTrigger.checked,
         showTokenCounter: this.optTokenCounter ? this.optTokenCounter.checked : true,
         showUsageLimits: this.optUsageLimits ? this.optUsageLimits.checked : true,
+        readingWidth: this.optReadingWidth ? this.optReadingWidth.value : 'standard',
+        zenMode: this.optZenMode ? this.optZenMode.checked : false,
         deleteDelayMs: Number(this.optDelay.value),
         debugLogs: this.optDebug.checked,
       });

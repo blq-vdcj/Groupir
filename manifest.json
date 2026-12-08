@@ -3,7 +3,7 @@
   "default_locale": "en",
   "name": "Groupir - Gemini Quality of Life",
   "short_name": "Groupir",
-  "version": "1.3.8",
+  "version": "1.3.9",
   "description": "__MSG_extDescription__",
   "browser_specific_settings": {
     "gecko": {
@@ -158,6 +158,8 @@
         "src/features/usage-limits/scraper.js",
         "src/features/usage-limits/silent-refresh.js",
         "src/features/usage-limits/controller.js",
+        "src/features/fork-chat/controller.js",
+        "src/features/layout-mode/controller.js",
         "src/content/main.js"
       ],
       "css": [
@@ -180,7 +182,8 @@
         "src/content/styles/prompts.css",
         "src/content/styles/tags.css",
         "src/content/styles/token-counter.css",
-        "src/content/styles/usage-limits.css"
+        "src/content/styles/usage-limits.css",
+        "src/content/styles/layout-mode.css"
       ],
       "run_at": "document_idle"
     }
