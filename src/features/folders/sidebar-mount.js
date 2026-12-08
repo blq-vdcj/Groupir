@@ -107,7 +107,8 @@
           attrs: { type: 'button', 'aria-expanded': String(!st.sectionCollapsed) },
           events: {
             click: () => {
-              st.sectionCollapsed = !st.sectionCollapsed;
+              const liveState = ctrl.store.state;
+              liveState.sectionCollapsed = !liveState.sectionCollapsed;
               ctrl.store.save({ sync: false });
               onRender();
             },

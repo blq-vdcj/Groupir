@@ -168,6 +168,14 @@
     });
   }
 
+  async function safeInit(label, fn) {
+    try {
+      await fn();
+    } catch (err) {
+      log('warn', `Init failed (${label}):`, err);
+    }
+  }
+
   async function bootstrap() {
     if (!sel.isGeminiAppPage()) return;
 
@@ -175,43 +183,22 @@
     currentSettings = loaded;
     setDebug(currentSettings.debugLogs);
 
-    if (githubRefresh) {
-      await githubRefresh.init(currentSettings);
-    }
-    if (trash) {
-      await trash.init(currentSettings);
-    }
-    if (folders) {
-      await folders.init(currentSettings);
-    }
-    bulkDelete.init(currentSettings);
-    if (handoff) {
-      handoff.init();
-    }
-    if (palette) {
-      palette.init();
-    }
-    if (outline) {
-      outline.init();
-    }
-    if (prompts) {
-      await prompts.init();
-    }
-    if (tags) {
-      await tags.init();
-    }
-    if (tokenCounter) {
-      tokenCounter.init(currentSettings);
-    }
+    if (githubRefresh) await safeInit('githubRefresh', () => githubRefresh.init(currentSettings));
+    if (trash) await safeInit('trash', () => trash.init(currentSettings));
+    if (folders) await safeInit('folders', () => folders.init(currentSettings));
+    await safeInit('bulkDelete', () => bulkDelete.init(currentSettings));
+    if (handoff) await safeInit('handoff', () => handoff.init());
+    if (palette) await safeInit('palette', () => palette.init());
+    if (outline) await safeInit('outline', () => outline.init());
+    if (prompts) await safeInit('prompts', () => prompts.init());
+    if (tags) await safeInit('tags', () => tags.init());
+    if (tokenCounter) await safeInit('tokenCounter', () => tokenCounter.init(currentSettings));
+
     root.settings.onChange((next) => {
       applySettings(next);
     });
-    if (syncEngine) {
-      await syncEngine.init();
-    }
-    if (gistSyncEngine) {
-      await gistSyncEngine.init();
-    }
+    if (syncEngine) await safeInit('syncEngine', () => syncEngine.init());
+    if (gistSyncEngine) await safeInit('gistSyncEngine', () => gistSyncEngine.init());
 
     setupMessageBridge();
 
@@ -223,6 +210,12 @@
     setInterval(() => {
       if (!document.hidden) handleRouteChange();
     }, 800);
+
+    setTimeout(() => {
+      if (trash) trash.scheduleSync();
+      if (folders) folders.scheduleSync();
+      bulkDelete.scheduleSync();
+    }, 600);
 
     log('debug', 'Groupir ready on', window.location.href);
   }

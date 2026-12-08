@@ -95,7 +95,9 @@
         events: {
           click: (e) => {
             e.stopPropagation();
-            folder.collapsed = !folder.collapsed;
+            const liveFolder = store.getFolderById(folder.id);
+            if (!liveFolder) return;
+            liveFolder.collapsed = !liveFolder.collapsed;
             store.save({ sync: false });
             onRender();
           },
@@ -132,7 +134,9 @@
         if (!isDeleting) ctrl.toggleFolderSelection(folder.id);
         return;
       }
-      folder.collapsed = !folder.collapsed;
+      const liveFolder = store.getFolderById(folder.id);
+      if (!liveFolder) return;
+      liveFolder.collapsed = !liveFolder.collapsed;
       store.save({ sync: false });
       onRender();
     };

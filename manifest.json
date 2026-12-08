@@ -3,7 +3,7 @@
   "default_locale": "en",
   "name": "Groupir - Gemini Quality of Life",
   "short_name": "Groupir",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "__MSG_extDescription__",
   "browser_specific_settings": {
     "gecko": {
@@ -55,9 +55,7 @@
   "content_scripts": [
     {
       "matches": [
-        "https://gemini.google.com/",
-        "https://gemini.google.com/app*",
-        "https://gemini.google.com/u/*/app*"
+        "https://gemini.google.com/*"
       ],
       "js": [
         "src/shared/settings.js",
