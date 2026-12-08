@@ -100,6 +100,7 @@
 
     try {
       rowEl.classList.add('rgi-force-actions');
+      await sleep(50);
 
       let actionsBtn = sel.findActionsMenuButton(rowEl, linkEl);
 
@@ -149,8 +150,12 @@
 
       if (!deleteItem && !shouldAbort() && actionsBtn.isConnected) {
         log('debug', 'Retrying actions menu click for:', live.title);
+        didScroll = true;
+        rowEl.scrollIntoView({ block: 'center', behavior: 'instant' });
+        await sleep(60);
         simulateHover([rowEl, linkEl, actionsBtn]);
-        robustClick(actionsBtn);
+        actionsBtn.focus?.({ preventScroll: true });
+        actionsBtn.click();
         deleteItem = await waitFor(() => sel.findDeleteMenuItem(), {
           timeoutMs: 1600,
           intervalMs: 40,
@@ -164,10 +169,14 @@
       }
 
       if (!deleteItem) {
+        const openCount = sel.getOpenOverlayMenus().length;
         await dismissStrayOverlays();
         return {
           ok: false,
-          reason: '"Delete" option not found in context menu.',
+          reason:
+            openCount > 0
+              ? '"Delete" option not found in open menu.'
+              : 'Options menu ("…") did not open.',
         };
       }
 

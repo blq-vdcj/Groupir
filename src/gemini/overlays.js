@@ -44,11 +44,22 @@
 
   function findDeleteMenuItem() {
     const menus = getOpenOverlayMenus();
-    const scopes =
-      menus.length > 0 ? menus : [document.querySelector('.cdk-overlay-container')].filter(Boolean);
+    const scopes = [...menus];
+    for (const container of document.querySelectorAll('.cdk-overlay-container')) {
+      if (!scopes.includes(container)) scopes.push(container);
+    }
+    try {
+      for (const pop of document.querySelectorAll('[popover]:popover-open')) {
+        if (!isOwnedByExtension(pop) && !scopes.includes(pop)) scopes.push(pop);
+      }
+    } catch {
+      // :popover-open unsupported in older engines
+    }
 
     for (const scope of scopes) {
-      const direct = scope.querySelector('[data-test-id="delete-button"]');
+      const direct = scope.querySelector(
+        '[data-test-id="delete-button"], [data-test-id="delete-conversation-button"]'
+      );
       if (direct && !isOwnedByExtension(direct) && isVisible(direct)) {
         const innerBtn = direct.tagName === 'BUTTON' ? direct : direct.querySelector('button');
         return innerBtn && isVisible(innerBtn) ? innerBtn : direct;
