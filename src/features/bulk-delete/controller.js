@@ -117,33 +117,13 @@
       }, 120);
     }
 
-    getAllConversations() {
-      return sel.getConversations({ excludePinned: false });
-    }
-
-    getEligibleConversations() {
-      return sel.getConversations({ excludePinned: this.settings.excludePinned });
-    }
-
-    renderToolbarContent() {
-      this.toolbar.render();
-    }
-
-    selectAll() {
-      this.selection.selectAll();
-    }
-
-    selectNone() {
-      this.selection.selectNone();
-    }
-
-    invertSelection() {
-      this.selection.invertSelection();
-    }
-
-    toggleConversation(convId, shiftKey = false) {
-      this.selection.toggleConversation(convId, shiftKey);
-    }
+    getAllConversations() { return sel.getConversations({ excludePinned: false }); }
+    getEligibleConversations() { return sel.getConversations({ excludePinned: this.settings.excludePinned }); }
+    renderToolbarContent() { this.toolbar.render(); }
+    selectAll() { this.selection.selectAll(); }
+    selectNone() { this.selection.selectNone(); }
+    invertSelection() { this.selection.invertSelection(); }
+    toggleConversation(convId, shiftKey = false) { this.selection.toggleConversation(convId, shiftKey); }
 
     toggleSelectionMode(forceState) {
       if (this.isDeleting) {

@@ -240,10 +240,7 @@
 
     return {
       backdrop,
-      focusInitial: () => {
-        nameInput.focus();
-        nameInput.select();
-      },
+      focusInitial: () => { nameInput.focus(); nameInput.select(); },
     };
   }
 

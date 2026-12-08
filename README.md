@@ -7,7 +7,7 @@
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
     <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3" />
-    <img src="https://img.shields.io/badge/Version-1.3.3-0b57d0" alt="Version 1.3.3" />
+    <img src="https://img.shields.io/badge/Version-1.3.4-0b57d0" alt="Version 1.3.4" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -158,7 +158,7 @@ Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 1
 After installing, right-click the Groupir toolbar icon and choose **Always allow on gemini.google.com** (Firefox Manifest V3 requires granting host access once), then reload Gemini (`Ctrl + Shift + R`).
 
 ### From Chrome Web Store (Chrome / Chromium)
-Install directly from the **Chrome Web Store** (or load the unpacked `dist/groupir-v1.3.3-chrome.zip` archive via `chrome://extensions` with **Developer mode** enabled), then open or reload `https://gemini.google.com/app`.
+Install directly from the **Chrome Web Store** (or load the unpacked `dist/groupir-v1.3.4-chrome.zip` archive via `chrome://extensions` with **Developer mode** enabled), then open or reload `https://gemini.google.com/app`.
 
 ### Local Development / Testing (Firefox)
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.
@@ -175,8 +175,8 @@ python3 tools/build-packages.py
 ```
 
 This generates both release archives in `dist/` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded):
-- **Firefox (AMO)**: `dist/groupir-v1.3.3-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
-- **Chrome (Chrome Web Store)**: `dist/groupir-v1.3.3-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
+- **Firefox (AMO)**: `dist/groupir-v1.3.4-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
+- **Chrome (Chrome Web Store)**: `dist/groupir-v1.3.4-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
 
 ### Run Automated Tests & Security Audit
 ```bash
@@ -187,6 +187,7 @@ python3 tests/run_tests.py
 
 ## Changelog
 
+- **`v1.3.4`**: Real-time **Usage Limits** auto-refresh via silent same-origin `/usage` iframe (on load, 6s after each prompt, every 5 min, and on click), normalized `u/0` ↔ `default` account key matching, and resilient `% used` fallback parser.
 - **`v1.3.3`**: Added **Usage Limits pill** (`src/features/usage-limits/`) in the bottom-right corner — automatically captures your official 5h & weekly percentages and reset times from `gemini.google.com/usage` (EN/FR), syncs live across open Gemini tabs, and opens `/usage` in 1 click to refresh.
 - **`v1.3.2`**: Fixed folder collapse/expand becoming unresponsive after a single click (live `store.getFolderById()` / `ctrl.store.state` lookup after `storage.onChanged`), broadened `content_scripts` match to `https://gemini.google.com/*` so landing URLs with query params always activate, and isolated feature startup with `safeInit()` + delayed sidebar sync pass.
 - **`v1.3.1`**: Dynamic browser Sync branding (*Firefox Sync* on Firefox / *Chrome Sync* on Chrome via `src/shared/i18n.js`), added `PRIVACY.md` for Chrome Web Store & AMO, updated `README.md` for dual Firefox/Chrome installation & packaging, and refreshed all 11 showcase screenshots.
@@ -383,8 +384,12 @@ Groupir/
     │   │   ├── store.js              # Per-chat #tags map persistence + Sync hook
     │   │   ├── modal.js              # Material 3 Chat Tags modal
     │   │   └── controller.js         # Lifecycle & Alt+Shift+T coordinator
-    │   └── token-counter/            # Live Token Counter floating pill
-    │       └── controller.js         # Debounced draft + active chat token estimator
+    │   ├── token-counter/            # Live Token Counter floating pill
+    │   │   └── controller.js         # Debounced draft + active chat token estimator
+    │   └── usage-limits/             # Real-time Usage Limits (5h & weekly) floating pill
+    │       ├── scraper.js            # /usage DOM/Shadow-DOM text parser & account key helpers
+    │       ├── silent-refresh.js     # Hidden same-origin /usage iframe refresher
+    │       └── controller.js         # Storage, live watcher & floating pill UI
     ├── content/
     │   ├── main.js                   # SPA bootstrap, route watcher, sync init & popup bridge
     │   └── styles/                   # Modular Material 3 stylesheets
@@ -406,7 +411,8 @@ Groupir/
     │       ├── outline.css           # Jump to Turn outline popover & turn highlight styles
     │       ├── prompts.css           # Prompt Snippets Library modal styles
     │       ├── tags.css              # Cross-folder Chat Tags modal styles
-    │       └── token-counter.css     # Live Token Counter floating pill styles
+    │       ├── token-counter.css     # Live Token Counter floating pill styles
+    │       └── usage-limits.css      # Usage Limits (5h & weekly) floating pill styles
     ├── options/                      # Dedicated Sync & Backup page (options_ui tab)
     │   ├── options.html
     │   ├── options.css               # Layout, header, cards, banner & buttons

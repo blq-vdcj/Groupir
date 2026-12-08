@@ -36,13 +36,10 @@
       this.lastPushedHash = null;
     }
 
-    get api() {
-      return root.extApi;
-    }
-
-    hasSyncApi() {
-      return Boolean(this.api && this.api.storage && this.api.storage.sync);
-    }
+    get api() { return root.extApi; }
+    hasSyncApi() { return Boolean(this.api?.storage?.sync); }
+    readLocalSnapshot() { return readLocalSnapshot(this.api); }
+    clearLocalData() { return clearLocalExtensionData(this.api); }
 
     async _ensureDeviceId() {
       if (this.deviceId) return this.deviceId;
@@ -54,10 +51,6 @@
       this.deviceId = generateDeviceId();
       await writeLocalMeta(this.api, { deviceId: this.deviceId });
       return this.deviceId;
-    }
-
-    readLocalSnapshot() {
-      return readLocalSnapshot(this.api);
     }
 
     writeLocalSnapshot(snap) {
@@ -197,9 +190,9 @@
 
           return { ok: true, direction, ...(await this.getSyncStatus()) };
         } catch (err) {
-          const msg = err?.message || 'Firefox Sync error';
+          const msg = err?.message || 'Browser Sync error';
           const errCode = /quota/i.test(msg) ? 'quota_exceeded' : msg;
-          log('warn', 'Firefox Sync failed:', err);
+          log('warn', 'Browser Sync failed:', err);
           await writeLocalMeta(this.api, { lastError: errCode });
           return { ok: false, error: errCode, ...(await this.getSyncStatus()) };
         }
@@ -234,10 +227,6 @@
         lastSyncDirection: meta.lastSyncDirection || null,
         lastError: meta.lastError || null,
       };
-    }
-
-    clearLocalData() {
-      return clearLocalExtensionData(this.api);
     }
 
     async clearSyncCloudData() {

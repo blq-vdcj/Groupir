@@ -3,7 +3,7 @@
   "default_locale": "en",
   "name": "Groupir - Gemini Quality of Life",
   "short_name": "Groupir",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "description": "__MSG_extDescription__",
   "browser_specific_settings": {
     "gecko": {
@@ -154,6 +154,8 @@
         "src/features/tags/modal.js",
         "src/features/tags/controller.js",
         "src/features/token-counter/controller.js",
+        "src/features/usage-limits/scraper.js",
+        "src/features/usage-limits/silent-refresh.js",
         "src/features/usage-limits/controller.js",
         "src/content/main.js"
       ],
