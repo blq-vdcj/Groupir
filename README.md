@@ -6,7 +6,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
-    <img src="https://img.shields.io/badge/Version-1.2.2-0b57d0" alt="Version 1.2.2" />
+    <img src="https://img.shields.io/badge/Version-1.2.3-0b57d0" alt="Version 1.2.3" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -167,10 +167,10 @@ After installing, right-click the Groupir toolbar icon and choose **Always allow
 ## Package for Firefox / AMO
 
 ```bash
-mkdir -p dist && zip -r dist/groupir-v1.2.2.zip manifest.json _locales icons src
+mkdir -p dist && zip -r dist/groupir-v1.2.3.zip manifest.json _locales icons src
 ```
 
-Upload `dist/groupir-v1.2.2.zip` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded) to Mozilla AMO.
+Upload `dist/groupir-v1.2.3.zip` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded) to Mozilla AMO.
 
 ### Run Automated Tests & Security Audit
 ```bash
@@ -181,6 +181,7 @@ python3 tests/run_tests.py
 
 ## Changelog
 
+- **`v1.2.3`**: Fixed sidebar scroll jumping back up when scrolling to the bottom of Recent in multi-select mode (`preserveSidebarScroll()`, atomic skip-when-unchanged rendering for Toolbar/Folders/Trash, `overflow-anchor: none` on injected sidebar blocks, and `mousedown` focus guard on selectable rows).
 - **`v1.2.2`**: Modular refactoring — extracted `src/features/github-refresh/codebase-import.js`, deduplicated `hasAnyUserData()` into `src/sync/extras.js`, refreshed all 11 showcase screenshots, and updated the architecture tree in `README.md`.
 - **`v1.2.1`**: Added **GitHub Gist Sync (PC ↔ Android)** toggle, local token input, and `Gist Sync now` button directly inside the toolbar popup (`src/popup/gist-panel.js`) so users can discover and configure it without opening the Options page.
 - **`v1.2.0`**:
