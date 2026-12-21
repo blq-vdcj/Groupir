@@ -33,6 +33,7 @@
     delete syncCfg.enableSync;
     delete syncCfg.enableGistSync;
     delete syncCfg.enableGithubAutoRefresh;
+    delete syncCfg.zenMode;
 
     const accKeys = Array.from(
       new Set([

@@ -79,18 +79,13 @@
   async function deleteSingleConversation(target, options = {}) {
     const { shouldAbort = () => false } = options;
 
-    if (shouldAbort()) {
-      return { ok: false, cancelled: true, reason: 'Cancelled by user' };
-    }
+    if (shouldAbort()) return { ok: false, cancelled: true, reason: 'Cancelled by user' };
 
     await dismissStrayOverlays();
 
     const live = resolveLiveConversation(target);
     if (!live) {
-      return {
-        ok: false,
-        reason: 'Conversation not found in sidebar (already deleted or unloaded).',
-      };
+      return { ok: false, reason: 'Conversation not found in sidebar (already deleted or unloaded).' };
     }
 
     const { rowEl, linkEl } = live;
@@ -129,15 +124,10 @@
         );
       }
 
-      if (shouldAbort()) {
-        return { ok: false, cancelled: true, reason: 'Cancelled by user' };
-      }
+      if (shouldAbort()) return { ok: false, cancelled: true, reason: 'Cancelled by user' };
 
       if (!actionsBtn) {
-        return {
-          ok: false,
-          reason: 'Options menu button ("…") not found for this conversation.',
-        };
+        return { ok: false, reason: 'Options menu button ("…") not found for this conversation.' };
       }
 
       actionsBtn.focus?.({ preventScroll: true });
@@ -200,10 +190,7 @@
 
       if (!confirmOrGone) {
         await dismissStrayOverlays();
-        return {
-          ok: false,
-          reason: 'Delete confirmation dialog not found.',
-        };
+        return { ok: false, reason: 'Delete confirmation dialog not found.' };
       }
 
       if (confirmOrGone.type === 'confirm') {

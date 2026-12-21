@@ -224,7 +224,7 @@
     });
     setInterval(() => {
       if (!document.hidden) handleRouteChange();
-    }, 800);
+    }, 1500);
 
     setTimeout(() => {
       if (trash) trash.scheduleSync();

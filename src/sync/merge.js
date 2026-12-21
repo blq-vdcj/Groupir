@@ -187,11 +187,13 @@
     let mergedSettings = { ...localSettings };
     let mergedSettingsTs = localTs;
     if (remoteSettings && remoteTs > localTs) {
-      // Keep local device's sync toggles intact
+      // Keep local device's sync/permission toggles & transient Zen UI state intact
       mergedSettings = {
         ...remoteSettings,
         enableSync: localSettings.enableSync,
         enableGistSync: localSettings.enableGistSync,
+        enableGithubAutoRefresh: localSettings.enableGithubAutoRefresh,
+        zenMode: localSettings.zenMode,
       };
       mergedSettingsTs = remoteTs;
     }
