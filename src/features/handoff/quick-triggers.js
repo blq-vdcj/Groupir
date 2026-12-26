@@ -17,8 +17,11 @@
 
     hasActiveConversation() {
       if (sel.getCurrentConversationInfo()) return true;
-      const turns = sel.extractConversationTurns();
-      return turns.length > 0;
+      return Boolean(
+        document.querySelector(
+          'user-query, model-response, [data-test-id="user-query"], [data-test-id="model-response"]'
+        )
+      );
     }
 
     syncFabVisibility() {

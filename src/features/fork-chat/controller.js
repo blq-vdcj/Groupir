@@ -92,10 +92,11 @@
       this.pendingGithubLink = null;
       const ghStore = root.features?.githubRefresh?.store;
       if (ghStore && typeof ghStore.setChatLink === 'function') {
-        await ghStore.setChatLink(curInfo.id, {
+        ghStore.setChatLink(curInfo.id, {
           repoUrl: pending.repoUrl,
           branch: pending.branch || '',
         });
+        await ghStore.save?.();
         root.features?.handoff?.scheduleSync?.();
         log('debug', 'Carried over GitHub repo link to forked chat:', curInfo.id);
       }
@@ -138,7 +139,7 @@
           curInfo && foldersApi?.isEnabled?.()
             ? foldersApi.getFolderInfoForConversation(curInfo.id)
             : null;
-        const folderPath = folder ? foldersApi.getFolderPathLabel(folder.id) : '';
+        const folderPath = folder ? foldersApi.getFolderPathLabel(folder.folderId) : '';
         const githubLink = root.features?.githubRefresh?.getLinkForCurrentChat?.() || null;
 
         const brief = buildContinuationBrief({
@@ -159,7 +160,7 @@
         }
 
         if (folder && foldersApi?.startNewChatInFolder) {
-          await foldersApi.startNewChatInFolder(folder.id);
+          await foldersApi.startNewChatInFolder(folder.folderId);
         } else {
           const newChatBtn = sel.findNewChatButton();
           if (newChatBtn) {
@@ -179,7 +180,7 @@
 
         const filled = sel.fillPromptEditor(brief);
         if (filled) {
-          const folderNote = folder ? ` in "${folder.name}"` : '';
+          const folderNote = folder ? ` in "${folder.folderName}"` : '';
           showToast(
             `Forked into a fresh chat${folderNote} — press Enter to continue.`,
             'success',

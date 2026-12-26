@@ -17,6 +17,7 @@
   --warn: #b06000;
   --warn-soft: rgba(176, 96, 0, 0.14);
   --danger: #b3261e;
+  --danger-fg: #ffffff;
   --danger-soft: rgba(179, 38, 30, 0.12);
 }
 
@@ -37,6 +38,7 @@
     --warn: #fdd663;
     --warn-soft: rgba(253, 214, 99, 0.16);
     --danger: #f28b82;
+    --danger-fg: #5c100c;
     --danger-soft: rgba(242, 139, 130, 0.16);
   }
 }
@@ -212,5 +214,20 @@ body {
 .btn-danger-outline.is-confirming {
   background: var(--danger);
   border-color: var(--danger);
-  color: #ffffff;
+  color: var(--danger-fg);
+}
+
+.btn:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

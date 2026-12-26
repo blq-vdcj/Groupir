@@ -41,33 +41,19 @@
 
   function applySettings(next) {
     const wasSyncEnabled = Boolean(currentSettings.enableSync);
+    const wasGistEnabled = Boolean(currentSettings.enableGistSync);
     currentSettings = root.settings.sanitize(next);
     setDebug(currentSettings.debugLogs);
-    if (trash) {
-      trash.updateSettings(currentSettings);
-    }
-    if (folders) {
-      folders.updateSettings(currentSettings);
-    }
+    trash?.updateSettings(currentSettings);
+    folders?.updateSettings(currentSettings);
     bulkDelete.updateSettings(currentSettings);
-    if (handoff) {
-      handoff.scheduleSync();
-    }
-    if (githubRefresh) {
-      githubRefresh.updateSettings(currentSettings);
-    }
-    if (tokenCounter) {
-      tokenCounter.updateSettings(currentSettings);
-    }
-    if (usageLimits) {
-      usageLimits.updateSettings(currentSettings);
-    }
-    if (layoutMode) {
-      layoutMode.applySettings(currentSettings);
-    }
-    if (!wasSyncEnabled && currentSettings.enableSync && syncEngine) {
-      syncEngine.syncNow();
-    }
+    handoff?.scheduleSync();
+    githubRefresh?.updateSettings(currentSettings);
+    tokenCounter?.updateSettings(currentSettings);
+    usageLimits?.updateSettings(currentSettings);
+    layoutMode?.applySettings(currentSettings);
+    if (!wasSyncEnabled && currentSettings.enableSync) syncEngine?.syncNow();
+    if (!wasGistEnabled && currentSettings.enableGistSync) gistSyncEngine?.syncNow();
   }
 
   function handleRouteChange() {
@@ -94,7 +80,7 @@
     if (!api || !api.runtime || !api.runtime.onMessage) return;
 
     api.runtime.onMessage.addListener((message, sender, sendResponse) => {
-      if (sender && api.runtime.id && sender.id && sender.id !== api.runtime.id) {
+      if (!sender || !api.runtime.id || sender.id !== api.runtime.id) {
         return undefined;
       }
       if (!message || typeof message !== 'object') return undefined;
@@ -194,6 +180,17 @@
     const loaded = await root.settings.load();
     currentSettings = loaded;
     setDebug(currentSettings.debugLogs);
+
+    // Short-circuit ephemeral /usage background tabs: only run usageLimits scraper
+    if (root.usageLimits?.isUsagePage?.()) {
+      if (usageLimits) await safeInit('usageLimits', () => usageLimits.init(currentSettings));
+      if (!root.usageLimits?.isBgUsageTab?.()) {
+        window.addEventListener('popstate', () => {
+          if (!root.usageLimits?.isUsagePage?.()) window.location.reload();
+        });
+      }
+      return;
+    }
 
     if (githubRefresh) await safeInit('githubRefresh', () => githubRefresh.init(currentSettings));
     if (trash) await safeInit('trash', () => trash.init(currentSettings));

@@ -12,6 +12,17 @@
     sanitizeIconValue,
   } = root.icons;
 
+  function contrastTextForHex(hex) {
+    const m = String(hex || '').match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+    if (!m) return '#ffffff';
+    const toLin = (c) => {
+      const s = parseInt(c, 16) / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    const lum = 0.2126 * toLin(m[1]) + 0.7152 * toLin(m[2]) + 0.0722 * toLin(m[3]);
+    return (1.05 / (lum + 0.05)) >= 4.5 ? '#ffffff' : '#1f1f1f';
+  }
+
   function folderInitial(name) {
     const trimmed = String(name || '').trim();
     if (!trimmed) return 'F';
@@ -66,7 +77,7 @@
       inlineStyle.border = `1.5px solid ${color}`;
     } else {
       inlineStyle.backgroundColor = color;
-      inlineStyle.color = '#ffffff';
+      inlineStyle.color = contrastTextForHex(color);
       inlineStyle.border = '1px solid transparent';
     }
 

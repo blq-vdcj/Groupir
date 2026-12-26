@@ -49,9 +49,11 @@
       document.body.appendChild(this.modalEl);
       this.ctrl.renderSidebarEntry();
       this.render();
+      const firstFocus = this.modalEl.querySelector('button:not([disabled]), select:not([disabled])');
+      if (firstFocus) firstFocus.focus({ preventScroll: true });
 
       this.countdownInterval = setInterval(() => {
-        if (this.isOpen() && !this.ctrl.isPurging) this.render();
+        if (this.isOpen() && !this.ctrl.isPurging && !this.confirmingEmpty) this.render();
       }, 30000);
     }
 
@@ -177,44 +179,45 @@
       ];
 
       if (total > 0) {
-        rightBtns.push(
-          el(
-            'button',
-            {
-              className: 'rgi-btn rgi-btn-danger',
-              attrs: {
-                type: 'button',
-                title: this.confirmingEmpty
-                  ? 'Click again to permanently delete all items in Trash'
-                  : 'Empty trash permanently',
-              },
-              events: {
-                click: () => {
-                  if (!this.confirmingEmpty) {
-                    this.confirmingEmpty = true;
-                    this.confirmEmptyTimer = setTimeout(() => {
-                      this._resetEmptyConfirm();
-                      if (this.isOpen() && !this.ctrl.isPurging) this.render();
-                    }, 5000);
-                    this.render();
-                    return;
-                  }
-                  this._resetEmptyConfirm();
-                  this.ctrl.purgeItems({
-                    folderIds: st.folders.map((f) => f.id),
-                    convKeys: st.conversations.map((c) => c.key),
-                  });
-                },
+        const emptyLabel = el('span', {
+          text: this.confirmingEmpty ? `Confirm purge (${total})?` : `Empty trash (${total})`,
+        });
+        const emptyBtn = el(
+          'button',
+          {
+            className: 'rgi-btn rgi-btn-danger',
+            attrs: {
+              type: 'button',
+              title: this.confirmingEmpty
+                ? 'Click again to permanently delete all items in Trash'
+                : 'Empty trash permanently',
+            },
+            events: {
+              click: () => {
+                if (!this.confirmingEmpty) {
+                  this.confirmingEmpty = true;
+                  emptyLabel.textContent = `Confirm purge (${total})?`;
+                  emptyBtn.title = 'Click again to permanently delete all items in Trash';
+                  this.confirmEmptyTimer = setTimeout(() => {
+                    this._resetEmptyConfirm();
+                    if (emptyBtn.isConnected) {
+                      emptyLabel.textContent = `Empty trash (${total})`;
+                      emptyBtn.title = 'Empty trash permanently';
+                    }
+                  }, 5000);
+                  return;
+                }
+                this._resetEmptyConfirm();
+                this.ctrl.purgeItems({
+                  folderIds: st.folders.map((f) => f.id),
+                  convKeys: st.conversations.map((c) => c.key),
+                });
               },
             },
-            [
-              svgIcon(UI_ICONS.trash, 15),
-              el('span', {
-                text: this.confirmingEmpty ? `Confirm purge (${total})?` : `Empty trash (${total})`,
-              }),
-            ]
-          )
+          },
+          [svgIcon(UI_ICONS.trash, 15), emptyLabel]
         );
+        rightBtns.push(emptyBtn);
       }
 
       return el('div', { className: 'rgi-modal-actions rgi-modal-actions-split' }, [

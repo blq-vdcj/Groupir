@@ -14,6 +14,7 @@
       this.pendingDeleteIds = new Set();
       this.lastAnchorId = null;
       this.lastAnchorChecked = true;
+      this.hasDecorations = false;
     }
 
     reset() {
@@ -30,6 +31,7 @@
     }
 
     syncCheckboxes(sidebar) {
+      this.hasDecorations = true;
       const ctrl = this.ctrl;
       const all = sel.getConversations({ excludePinned: false, sidebarRoot: sidebar });
       const eligibleIds = new Set();
@@ -100,6 +102,8 @@
     }
 
     cleanupRowDecorations() {
+      if (!this.hasDecorations) return;
+      this.hasDecorations = false;
       document.querySelectorAll('.rgi-row-check-wrap[data-rgi-owned="true"]').forEach((node) => node.remove());
       document
         .querySelectorAll(

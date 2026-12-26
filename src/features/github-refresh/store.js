@@ -78,6 +78,7 @@
   class GithubLinksStore {
     constructor() {
       this.accounts = createSafeMap();
+      this._listening = false;
     }
 
     get accountKey() {
@@ -92,23 +93,45 @@
       return this.accounts[key];
     }
 
+    _hydrateAccounts(rawAccounts) {
+      const next = createSafeMap();
+      if (rawAccounts && typeof rawAccounts === 'object') {
+        for (const [rawKey, accVal] of Object.entries(rawAccounts)) {
+          const accKey = rawKey === 'u/0' ? 'default' : rawKey;
+          if (!isSafeKey(accKey)) continue;
+          const clean = sanitizeAccountLinks(accVal);
+          if (next[accKey]) {
+            Object.assign(next[accKey].folders, clean.folders);
+            Object.assign(next[accKey].chats, clean.chats);
+          } else {
+            next[accKey] = clean;
+          }
+        }
+      }
+      this.accounts = next;
+    }
+
     async load() {
       const api = root.extApi;
       if (!api?.storage?.local) return;
+      this.listenToChanges();
       try {
         const res = await api.storage.local.get(STORAGE_KEYS.GITHUB_LINKS);
-        const rawAccounts = res?.[STORAGE_KEYS.GITHUB_LINKS]?.accounts;
-        const next = createSafeMap();
-        if (rawAccounts && typeof rawAccounts === 'object') {
-          for (const [accKey, accVal] of Object.entries(rawAccounts)) {
-            if (!isSafeKey(accKey)) continue;
-            next[accKey] = sanitizeAccountLinks(accVal);
-          }
-        }
-        this.accounts = next;
+        this._hydrateAccounts(res?.[STORAGE_KEYS.GITHUB_LINKS]?.accounts);
       } catch (err) {
         log('warn', 'Failed to load GitHub links store:', err);
       }
+    }
+
+    listenToChanges() {
+      if (this._listening) return;
+      const api = root.extApi;
+      if (!api?.storage?.onChanged) return;
+      this._listening = true;
+      api.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== 'local' || !Object.prototype.hasOwnProperty.call(changes, STORAGE_KEYS.GITHUB_LINKS)) return;
+        this._hydrateAccounts(changes[STORAGE_KEYS.GITHUB_LINKS].newValue?.accounts);
+      });
     }
 
     async save() {
@@ -139,12 +162,16 @@
       const clean = sanitizeLinkEntry({ repoUrl, branch, updatedAt: Date.now() });
       if (!clean) return null;
       this.state.folders[folderId] = clean;
+      const tk = `${this.accountKey}:${folderId}`;
+      root.sync?.mutateExtraTombstones?.(root.extApi, (t) => { delete t.ghFolders[tk]; });
       return clean;
     }
 
     removeFolderLink(folderId) {
       if (!folderId || !isSafeKey(folderId)) return;
       delete this.state.folders[folderId];
+      const tk = `${this.accountKey}:${folderId}`;
+      root.sync?.mutateExtraTombstones?.(root.extApi, (t, now) => { t.ghFolders[tk] = now; });
     }
 
     setChatLink(convKey, { repoUrl, branch = '' }) {
@@ -153,6 +180,8 @@
       const clean = sanitizeLinkEntry({ repoUrl, branch, updatedAt: Date.now() });
       if (!clean) return null;
       this.state.chats[key] = clean;
+      const tk = `${this.accountKey}:${key}`;
+      root.sync?.mutateExtraTombstones?.(root.extApi, (t) => { delete t.ghChats[tk]; });
       return clean;
     }
 
@@ -160,6 +189,8 @@
       const key = canonicalKey(convKey);
       if (!key) return;
       delete this.state.chats[key];
+      const tk = `${this.accountKey}:${key}`;
+      root.sync?.mutateExtraTombstones?.(root.extApi, (t, now) => { t.ghChats[tk] = now; });
     }
 
     resolveEffectiveFolderLink(folderId, foldersStore) {

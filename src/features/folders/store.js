@@ -17,6 +17,7 @@
   class FoldersStore {
     constructor() {
       this.allAccountsData = createSafeMap();
+      this.revision = 0;
     }
 
     get accountKey() {
@@ -43,6 +44,7 @@
         const res = await api.storage.local.get(STORAGE_KEYS.FOLDERS);
         const accounts = res?.[STORAGE_KEYS.FOLDERS]?.accounts;
         this.allAccountsData = sanitizeAccountsMap(accounts, sanitizeFolderAccount);
+        this.revision += 1;
       } catch (err) {
         log('warn', 'Failed to load folders store:', err);
         this.allAccountsData = createSafeMap();
@@ -51,6 +53,7 @@
 
     async save(options = {}) {
       const { sync = true } = options;
+      this.revision += 1;
       const api = root.extApi;
       if (!api || !api.storage || !api.storage.local) return;
       try {
@@ -73,6 +76,7 @@
         if (!Object.prototype.hasOwnProperty.call(changes, STORAGE_KEYS.FOLDERS)) return;
         const accounts = changes[STORAGE_KEYS.FOLDERS].newValue?.accounts;
         this.allAccountsData = sanitizeAccountsMap(accounts, sanitizeFolderAccount);
+        this.revision += 1;
         if (typeof onChange === 'function') onChange();
       });
     }

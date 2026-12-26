@@ -95,6 +95,7 @@
       excludePinned = false,
       includeHiddenByFolders = false,
       includeTrashed = false,
+      includeActionsBtn = false,
       sidebarRoot = findSidebarRoot(),
     } = options;
     if (!sidebarRoot) return [];
@@ -122,14 +123,16 @@
         id: idInfo.id,
         idSource: idInfo.source,
         rawId: idInfo.rawId,
-        url: idInfo.source === 'href' || idInfo.source === 'jslog' ? buildConversationUrl(idInfo.rawId) : null,
+        url:
+          idInfo.href ||
+          (idInfo.source === 'href' || idInfo.source === 'jslog' ? buildConversationUrl(idInfo.rawId) : null),
         title: extractConversationTitle(rowEl, linkEl),
         rowEl,
         linkEl,
         isPinned: pinned,
         hiddenByFolder,
         hiddenByTrash,
-        actionsBtn: findActionsMenuButton(rowEl, linkEl),
+        actionsBtn: includeActionsBtn ? findActionsMenuButton(rowEl, linkEl) : null,
       });
     };
 
@@ -151,12 +154,11 @@
       return results;
     }
 
-    const anchors = sidebarRoot.querySelectorAll('a[href*="/app/"]');
+    const anchors = sidebarRoot.querySelectorAll('a[href*="/app/"], a[href*="/gem/"]');
     for (const anchor of anchors) {
       const href = anchor.getAttribute('href') || '';
-      if (!/\/app\/[a-zA-Z0-9_-]{6,}/.test(href)) continue;
-      if (/\/gems?\//i.test(href)) continue;
-      addItem(resolveSingleRowContainer(anchor, 'a[href*="/app/"]'), anchor);
+      if (!/\/(?:app|gem\/[a-zA-Z0-9_-]{2,})\/[a-zA-Z0-9_-]{4,}/.test(href)) continue;
+      addItem(resolveSingleRowContainer(anchor, 'a[href*="/app/"], a[href*="/gem/"]'), anchor);
     }
 
     return results;
@@ -164,7 +166,12 @@
 
   function findConversationById(targetId, options = {}) {
     const { includeHiddenByFolders = false, includeTrashed = false } = options;
-    const all = getConversations({ excludePinned: false, includeHiddenByFolders, includeTrashed });
+    const all = getConversations({
+      excludePinned: false,
+      includeHiddenByFolders,
+      includeTrashed,
+      includeActionsBtn: true,
+    });
     const direct = all.find((item) => item.id === targetId);
     if (direct) return direct;
 

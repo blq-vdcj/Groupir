@@ -54,9 +54,21 @@
   gistCard.init();
   backupCard.init();
 
+  let refreshTimer = null;
+  const IGNORED_KEYS = new Set([
+    root.schema.STORAGE_KEYS.USAGE_LIMITS,
+    root.schema.STORAGE_KEYS.PENDING_CHAT,
+  ]);
+
   if (api?.storage?.onChanged) {
-    api.storage.onChanged.addListener(() => {
-      refreshAll();
+    api.storage.onChanged.addListener((changes) => {
+      const relevant = Object.keys(changes || {}).some((k) => !IGNORED_KEYS.has(k));
+      if (!relevant) return;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        refreshTimer = null;
+        refreshAll();
+      }, 150);
     });
   }
 

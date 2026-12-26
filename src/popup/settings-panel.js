@@ -39,6 +39,8 @@
       this.optZenMode = document.getElementById('opt-zen-mode');
       this.optDelay = document.getElementById('opt-delay');
       this.optDebug = document.getElementById('opt-debug');
+      this.isFirefoxAndroid =
+        Boolean(root.i18n?.getBrowserBrand?.()?.isFirefox) && /Android/i.test(navigator.userAgent || '');
     }
 
     init() {
@@ -111,6 +113,8 @@
 
       if (!st.available) {
         this.syncHint.textContent = 'Unavailable in this context';
+      } else if (this.isFirefoxAndroid && st.enabled) {
+        this.syncHint.textContent = 'Firefox Android: local-only (use Gist Sync)';
       } else if (!st.enabled) {
         this.syncHint.textContent = 'Paused on this device (local only)';
       } else if (st.lastError === 'quota_exceeded') {
@@ -179,7 +183,7 @@
       await this.refreshSyncSummary();
       await this.tabBridge.refreshTabStatus();
       setTimeout(() => {
-        this.btnSyncNow.textContent = 'Sync now';
+        this.btnSyncNow.textContent = root.i18n?.t?.('popupSyncNow', 'Sync now') || 'Sync now';
         this.updateDependentControls();
       }, 1500);
     }

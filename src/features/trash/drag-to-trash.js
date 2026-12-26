@@ -97,8 +97,12 @@
 
     async _handleDropConversation(dragged) {
       const foldersApi = root.features?.folders;
-      const originalFolderId =
-        dragged.fromFolderId || foldersApi?.getFolderInfoForConversation?.(dragged.id)?.id || null;
+      const folderInfo = foldersApi?.getFolderInfoForConversation?.(dragged.id) || null;
+      const originalFolderId = dragged.fromFolderId || folderInfo?.folderId || null;
+      const originalFolderName =
+        folderInfo?.folderName ||
+        (originalFolderId ? foldersApi?.getFolderPathLabel?.(originalFolderId) : '') ||
+        '';
 
       if (originalFolderId && foldersApi?.onConversationsDeleted) {
         await foldersApi.onConversationsDeleted([dragged.id]);
@@ -112,6 +116,7 @@
             title: dragged.title,
             url: dragged.url || sel.buildConversationUrl(dragged.rawId),
             originalFolderId,
+            originalFolderName,
           },
         ],
       });

@@ -43,8 +43,8 @@
 
 .rgi-zen-exit-btn {
   position: fixed !important;
-  top: 14px !important;
-  left: 14px !important;
+  top: 12px !important;
+  right: 14px !important;
   z-index: 2147483641 !important;
   padding: 5px 12px !important;
   border-radius: 999px !important;
@@ -55,15 +55,22 @@
   font-size: 11.5px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
-  opacity: 0.45;
+  opacity: 0.55;
   box-shadow: var(--rgi-shadow) !important;
   transition: opacity 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-.rgi-zen-exit-btn:hover {
+.rgi-zen-exit-btn:hover,
+.rgi-zen-exit-btn:focus-visible {
   opacity: 1;
   border-color: var(--rgi-accent) !important;
   color: var(--rgi-accent) !important;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .rgi-zen-exit-btn {
+    opacity: 0.88;
+  }
 }
 
 .rgi-zen-exit-btn[hidden] {

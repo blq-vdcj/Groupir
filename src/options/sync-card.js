@@ -34,10 +34,12 @@
       this.syncDot = document.getElementById('sync-dot');
       this.syncStatusText = document.getElementById('sync-status-text');
       this.syncMetaPill = document.getElementById('sync-meta-pill');
+      this.syncQuotaTrack = document.querySelector('.quota-track');
       this.syncQuotaFill = document.getElementById('sync-quota-fill');
       this.syncDetails = document.getElementById('sync-details');
       this.syncInfoNote = document.getElementById('sync-info-note');
       this.btnSyncNow = document.getElementById('btn-sync-now');
+      this.isFirefoxAndroid = brand.isFirefox && /Android/i.test(navigator.userAgent || '');
     }
 
     init() {
@@ -47,7 +49,13 @@
     }
 
     _renderInfoNote() {
-      if (!this.syncInfoNote || brand.isFirefox) return;
+      if (!this.syncInfoNote) return;
+      if (this.isFirefoxAndroid) {
+        this.syncInfoNote.textContent =
+          'Firefox Android stores browser.storage.sync locally only (Mozilla platform limitation). Enable GitHub Gist Sync below for real cross-device sync.';
+        return;
+      }
+      if (brand.isFirefox) return;
       const strong = document.createElement('strong');
       strong.textContent = brand.syncToggleName;
       this.syncInfoNote.replaceChildren(
@@ -65,6 +73,7 @@
       this.btnSyncNow.disabled = !status.available || !status.enabled;
 
       this.syncMetaPill.textContent = `${formatKb(status.bytesUsed)} / ${formatKb(status.quotaBytes)}`;
+      if (this.syncQuotaTrack) this.syncQuotaTrack.setAttribute('aria-valuenow', String(status.percentUsed));
       this.syncQuotaFill.style.width = `${status.percentUsed}%`;
       this.syncQuotaFill.className = `quota-fill${
         status.percentUsed >= 90 ? ' danger' : status.percentUsed >= 70 ? ' warn' : ''
@@ -74,6 +83,10 @@
         this.syncDot.className = 'status-dot error';
         this.syncStatusText.textContent = `${brand.syncName} unavailable in this context`;
         this.syncDetails.textContent = 'Your data remains safely stored in local extension storage.';
+      } else if (this.isFirefoxAndroid && status.enabled) {
+        this.syncDot.className = 'status-dot warn';
+        this.syncStatusText.textContent = 'Firefox Android: local-only storage.sync';
+        this.syncDetails.textContent = 'Use GitHub Gist Sync below to sync between PC and Firefox Android.';
       } else if (!status.enabled) {
         this.syncDot.className = 'status-dot';
         this.syncStatusText.textContent = `${brand.syncName} is paused on this device`;

@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Groupir - Gemini Quality of Life</title>
+  <title>Groupir - Quality of Life for Gemini</title>
   <link rel="stylesheet" href="popup.css">
   <link rel="stylesheet" href="popup-controls.css">
 </head>
@@ -17,7 +17,7 @@
         <h1>Groupir</h1>
         <p class="subtitle">Quality of Life · Gemini</p>
       </div>
-      <span class="version-badge" id="version-badge">v1.4.2</span>
+      <span class="version-badge" id="version-badge">v1.5.0</span>
     </header>
 
     <section class="status-card" id="status-card">
@@ -53,7 +53,7 @@
       <label class="setting-row">
         <span class="setting-copy">
           <span class="setting-title" data-i18n="popupEnableFolders">Enable folders</span>
-          <span class="setting-hint">Notion-style folders, subfolders, custom icons &amp; local instructions</span>
+          <span class="setting-hint" data-i18n="popupEnableFoldersHint">Notion-style folders, subfolders, custom icons &amp; local instructions</span>
         </span>
         <input type="checkbox" id="opt-enable-folders" class="switch">
       </label>
@@ -61,7 +61,7 @@
       <label class="setting-row" id="row-hide-foldered">
         <span class="setting-copy">
           <span class="setting-title" data-i18n="popupHideFoldered">Hide filed chats from Recent</span>
-          <span class="setting-hint">Keep Recent uncluttered once organized</span>
+          <span class="setting-hint" data-i18n="popupHideFolderedHint">Keep Recent uncluttered once organized</span>
         </span>
         <input type="checkbox" id="opt-hide-foldered" class="switch">
       </label>
@@ -69,10 +69,10 @@
       <label class="setting-row setting-row-select" id="row-folder-sort">
         <span class="setting-copy">
           <span class="setting-title" data-i18n="popupFolderOrder">Folder order</span>
-          <span class="setting-hint">Manual drag/arrows or alphabetical</span>
+          <span class="setting-hint" data-i18n="popupFolderOrderHint">Manual drag/arrows or alphabetical</span>
         </span>
         <select id="opt-folder-sort" class="select-input">
-          <option value="manual">Manual</option>
+          <option value="manual" data-i18n="popupOrderManual">Manual</option>
           <option value="alpha-asc">A → Z</option>
           <option value="alpha-desc">Z → A</option>
         </select>
@@ -81,7 +81,7 @@
       <label class="setting-row setting-row-select" id="row-sidebar-layout">
         <span class="setting-copy">
           <span class="setting-title" data-i18n="popupSidebarLayout">Sidebar layout</span>
-          <span class="setting-hint">Order of Folders, Trash &amp; Recent</span>
+          <span class="setting-hint" data-i18n="popupSidebarLayoutHint">Order of Folders, Trash &amp; Recent</span>
         </span>
         <select id="opt-sidebar-layout" class="select-input">
           <option value="folders-trash-recent">Folders · Trash · Recent</option>
@@ -97,7 +97,7 @@
       <label class="setting-row">
         <span class="setting-copy">
           <span class="setting-title" data-i18n="popupEnableTrash">Move deletions to Trash</span>
-          <span class="setting-hint">Allow restoring deleted folders &amp; chats before permanent purge</span>
+          <span class="setting-hint" data-i18n="popupEnableTrashHint">Allow restoring deleted folders &amp; chats before permanent purge</span>
         </span>
         <input type="checkbox" id="opt-enable-trash" class="switch">
       </label>
@@ -105,13 +105,13 @@
       <label class="setting-row setting-row-select" id="row-trash-purge">
         <span class="setting-copy">
           <span class="setting-title" data-i18n="popupAutoPurge">Auto-purge after</span>
-          <span class="setting-hint">Permanent deletion schedule</span>
+          <span class="setting-hint" data-i18n="popupAutoPurgeHint">Permanent deletion schedule</span>
         </span>
         <select id="opt-trash-purge" class="select-input">
           <option value="30m">30 min</option>
-          <option value="1h">1 hour</option>
-          <option value="1d">1 day</option>
-          <option value="manual">Manual only</option>
+          <option value="1h" data-i18n="popupPurge1h">1 hour</option>
+          <option value="1d" data-i18n="popupPurge1d">1 day</option>
+          <option value="manual" data-i18n="popupPurgeManual">Manual only</option>
         </select>
       </label>
     </section>
@@ -133,7 +133,7 @@
 
       <label class="setting-row">
         <span class="setting-copy">
-          <span class="setting-title">GitHub Gist Sync (Cross-Device)</span>
+          <span class="setting-title" data-i18n="popupGistSyncTitle">GitHub Gist Sync (Cross-Device)</span>
           <span class="setting-hint" id="gist-sync-hint">Private Secret Gist · Chrome, Firefox &amp; Android</span>
         </span>
         <input type="checkbox" id="opt-enable-gist-sync" class="switch">
@@ -150,12 +150,12 @@
             spellcheck="false"
             aria-label="GitHub Gist Sync token"
           >
-          <button type="button" class="btn-mini btn-mini-fit" id="btn-save-popup-gist-token">Save</button>
-          <button type="button" class="btn-mini btn-mini-fit" id="btn-clear-popup-gist-token" hidden>Clear</button>
+          <button type="button" class="btn-mini btn-mini-fit" id="btn-save-popup-gist-token" data-i18n="popupBtnSave">Save</button>
+          <button type="button" class="btn-mini btn-mini-fit" id="btn-clear-popup-gist-token" data-i18n="popupBtnClear" hidden>Clear</button>
         </div>
         <span class="setting-hint" id="popup-gist-token-hint">Paste a GitHub token with Gists (Read &amp; Write) permission.</span>
         <div class="sync-bar-row">
-          <button type="button" class="btn-mini" id="btn-gist-sync-now" disabled>Gist Sync now</button>
+          <button type="button" class="btn-mini" id="btn-gist-sync-now" data-i18n="popupGistSyncNow" disabled>Gist Sync now</button>
         </div>
       </div>
     </section>
@@ -165,7 +165,7 @@
       <div class="setting-row">
         <span class="setting-copy">
           <span class="setting-title" data-i18n="popupBackupTitle">Portable JSON backup</span>
-          <span class="setting-hint" id="backup-hint" data-i18n="popupBackupHint">Export or restore folders, Trash, prompts &amp; settings</span>
+          <span class="setting-hint" id="backup-hint" data-i18n="popupBackupHint">Export or restore folders, Trash, prompts, tags &amp; settings</span>
         </span>
       </div>
       <div class="sync-bar-row">
@@ -188,8 +188,8 @@
             spellcheck="false"
             aria-label="Linked GitHub repository URL"
           >
-          <button type="button" class="btn-mini btn-mini-fit" id="btn-save-gh-repo">Save</button>
-          <button type="button" class="btn-mini btn-mini-fit" id="btn-clear-gh-repo" hidden>Clear</button>
+          <button type="button" class="btn-mini btn-mini-fit" id="btn-save-gh-repo" data-i18n="popupBtnSave">Save</button>
+          <button type="button" class="btn-mini btn-mini-fit" id="btn-clear-gh-repo" data-i18n="popupBtnClear" hidden>Clear</button>
         </div>
         <span class="setting-hint" id="gh-repo-hint">Open a Gemini chat to view or change its linked repo.</span>
       </div>
@@ -213,8 +213,8 @@
             spellcheck="false"
             aria-label="GitHub read-only token for private repositories"
           >
-          <button type="button" class="btn-mini btn-mini-fit" id="btn-save-gh-token">Save</button>
-          <button type="button" class="btn-mini btn-mini-fit" id="btn-clear-gh-token" hidden>Clear</button>
+          <button type="button" class="btn-mini btn-mini-fit" id="btn-save-gh-token" data-i18n="popupBtnSave">Save</button>
+          <button type="button" class="btn-mini btn-mini-fit" id="btn-clear-gh-token" data-i18n="popupBtnClear" hidden>Clear</button>
         </div>
         <span class="setting-hint" id="gh-token-hint">Optional — stored locally only (Contents: Read-only).</span>
       </div>
@@ -226,7 +226,7 @@
       <label class="setting-row">
         <span class="setting-copy">
           <span class="setting-title" data-i18n="popupExcludePinned">Exclude pinned conversations</span>
-          <span class="setting-hint">Protects pinned chats from selection</span>
+          <span class="setting-hint" data-i18n="popupExcludePinnedHint">Protects pinned chats from selection</span>
         </span>
         <input type="checkbox" id="opt-exclude-pinned" class="switch">
       </label>
@@ -234,7 +234,7 @@
       <label class="setting-row">
         <span class="setting-copy">
           <span class="setting-title" data-i18n="popupSidebarButton">Sidebar button</span>
-          <span class="setting-hint">Show "Select" button next to Recent</span>
+          <span class="setting-hint" data-i18n="popupSidebarButtonHint">Show "Select" button next to Recent</span>
         </span>
         <input type="checkbox" id="opt-sidebar-trigger" class="switch">
       </label>
@@ -261,9 +261,9 @@
           <span class="setting-hint" data-i18n="popupReadingWidthHint">Expand chat width for code blocks &amp; tables</span>
         </span>
         <select id="opt-reading-width" class="select-input">
-          <option value="standard">Standard</option>
-          <option value="wide">Wide</option>
-          <option value="full">Full width</option>
+          <option value="standard" data-i18n="popupWidthStandard">Standard</option>
+          <option value="wide" data-i18n="popupWidthWide">Wide</option>
+          <option value="full" data-i18n="popupWidthFull">Full width</option>
         </select>
       </label>
 
@@ -278,7 +278,7 @@
       <label class="setting-row setting-row-select">
         <span class="setting-copy">
           <span class="setting-title" data-i18n="popupDeletionPace">Deletion pace</span>
-          <span class="setting-hint">Delay between permanent deletions</span>
+          <span class="setting-hint" data-i18n="popupDeletionPaceHint">Delay between permanent deletions</span>
         </span>
         <select id="opt-delay" class="select-input">
           <option value="150">Turbo (150 ms)</option>
@@ -291,7 +291,7 @@
       <label class="setting-row">
         <span class="setting-copy">
           <span class="setting-title" data-i18n="popupDebugLogs">Debug logs</span>
-          <span class="setting-hint">Detailed logging in DevTools console (F12)</span>
+          <span class="setting-hint" data-i18n="popupDebugLogsHint">Detailed logging in DevTools console (F12)</span>
         </span>
         <input type="checkbox" id="opt-debug" class="switch">
       </label>

@@ -2,7 +2,7 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { el, svgIcon } = root.dom;
+  const { el, svgIcon, canonicalKey } = root.dom;
   const UI_ICONS = root.icons.UI;
   const sel = root.selectors;
   const { formatRemaining } = root.trash;
@@ -117,6 +117,19 @@
   function buildTrashItemList(ctrl, st, policy) {
     const listEl = el('div', { className: 'rgi-trash-list rgi-scroll-list' });
     const foldersApi = root.features?.folders;
+    const loadedKeys = new Set();
+    if (st.conversations.length > 0) {
+      const allLive = sel.getConversations({
+        excludePinned: false,
+        includeHiddenByFolders: true,
+        includeTrashed: true,
+      });
+      for (const live of allLive) {
+        const k = canonicalKey(live.id || live.rawId);
+        if (k) loadedKeys.add(k);
+      }
+    }
+
     const combined = [
       ...st.folders.map((f) => ({ kind: 'folder', trashedAt: f.trashedAt, data: f })),
       ...st.conversations.map((c) => ({ kind: 'conv', trashedAt: c.trashedAt, data: c })),
@@ -129,9 +142,8 @@
       if (entry.kind === 'folder') {
         listEl.appendChild(buildTrashFolderRow(ctrl, entry.data, remaining, foldersApi));
       } else {
-        const isLoaded = Boolean(
-          sel.findConversationById(entry.data.id, { includeHiddenByFolders: true, includeTrashed: true })
-        );
+        const key = canonicalKey(entry.data.key || entry.data.id || entry.data.rawId);
+        const isLoaded = Boolean(key && loadedKeys.has(key));
         if (!isLoaded) hasUnloaded = true;
         listEl.appendChild(buildTrashConversationRow(ctrl, entry.data, remaining, isLoaded));
       }

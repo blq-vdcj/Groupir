@@ -40,6 +40,12 @@
 
   const STORAGE_KEY = 'regroupini_settings_v1';
   const SETTINGS_META_KEY = 'regroupini_settings_ts_v1';
+  const LOCAL_ONLY_KEYS = new Set([
+    'enableSync',
+    'enableGistSync',
+    'enableGithubAutoRefresh',
+    'zenMode',
+  ]);
 
   function getExtApi() {
     if (typeof browser !== 'undefined' && browser && browser.storage) {
@@ -52,7 +58,11 @@
   }
 
   function sanitize(raw) {
-    const merged = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const merged = {};
+    for (const key of Object.keys(DEFAULTS)) {
+      merged[key] = Object.prototype.hasOwnProperty.call(src, key) ? src[key] : DEFAULTS[key];
+    }
     merged.enableFolders = Boolean(merged.enableFolders);
     merged.hideFolderedFromRecent = Boolean(merged.hideFolderedFromRecent);
     merged.folderSortMode = FOLDER_SORT_MODES.includes(merged.folderSortMode)
@@ -104,11 +114,14 @@
     const { fromSync = false } = options;
     const current = await load();
     const next = sanitize({ ...current, ...partial });
+    const syncableChanged = Object.keys(DEFAULTS).some(
+      (k) => !LOCAL_ONLY_KEYS.has(k) && current[k] !== next[k]
+    );
     const api = getExtApi();
     if (api && api.storage && api.storage.local) {
       try {
         const payload = { [STORAGE_KEY]: next };
-        if (!fromSync) {
+        if (!fromSync && syncableChanged) {
           payload[SETTINGS_META_KEY] = Date.now();
         }
         await api.storage.local.set(payload);
@@ -116,9 +129,11 @@
         // Ignore storage write errors in restricted contexts
       }
     }
-    if (!fromSync && root.syncEngine && typeof root.syncEngine.schedulePush === 'function') {
-      if (next.enableSync) {
+    if (!fromSync && syncableChanged) {
+      if (next.enableSync && root.syncEngine && typeof root.syncEngine.schedulePush === 'function') {
         root.syncEngine.schedulePush();
+      } else if (next.enableGistSync && root.gistSyncEngine && typeof root.gistSyncEngine.schedulePush === 'function') {
+        root.gistSyncEngine.schedulePush();
       }
     }
     return next;

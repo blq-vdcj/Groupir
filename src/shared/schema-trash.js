@@ -2,9 +2,9 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { canonicalKey, isSafeKey, createSafeMap } = root.dom;
+  const { isPersistableConvKey, isSafeKey, createSafeMap } = root.dom;
   const { FOLDER_COLORS, sanitizeHexColor, sanitizeBadgeStyle, sanitizeIconValue } = root.icons;
-  const { sanitizeTombstones } = root.schema;
+  const { sanitizeTombstones, clampTimestamp } = root.schema;
   const sel = root.selectors;
 
   const MAX_TRASH_FOLDERS = 500;
@@ -29,23 +29,25 @@
     if (Array.isArray(raw.folders)) {
       for (const f of raw.folders) {
         if (base.folders.length >= MAX_TRASH_FOLDERS) break;
-        if (!f || typeof f !== 'object' || !f.id || !f.name) continue;
+        if (!f || typeof f !== 'object' || !f.id) continue;
+        const cleanName = String(f.name || '').trim().slice(0, 60);
+        if (!cleanName) continue;
         const id = String(f.id);
         if (!isSafeKey(id) || seenFolders.has(id)) continue;
         seenFolders.add(id);
-        const trashedAt = Number(f.trashedAt) || Date.now();
+        const trashedAt = clampTimestamp(f.trashedAt);
         base.folders.push({
           id,
           parentId: f.parentId && isSafeKey(String(f.parentId)) ? String(f.parentId) : null,
-          name: String(f.name).trim().slice(0, 60),
+          name: cleanName,
           icon: typeof f.icon === 'string' ? sanitizeIconValue(f.icon) : '',
           badgeStyle: sanitizeBadgeStyle(f.badgeStyle, 'filled'),
           color: sanitizeHexColor(f.color, FOLDER_COLORS[0].hex),
           instructions: typeof f.instructions === 'string' ? f.instructions.slice(0, 4000) : '',
           collapsed: Boolean(f.collapsed),
-          createdAt: Number(f.createdAt) || trashedAt,
+          createdAt: clampTimestamp(f.createdAt, trashedAt),
           trashedAt,
-          updatedAt: Number(f.updatedAt) || trashedAt,
+          updatedAt: clampTimestamp(f.updatedAt, trashedAt),
         });
       }
     }
@@ -55,11 +57,11 @@
       for (const c of raw.conversations) {
         if (base.conversations.length >= MAX_TRASH_CONVS) break;
         if (!c || typeof c !== 'object') continue;
-        const key = canonicalKey(c.key || c.id || c.rawId);
+        const key = isPersistableConvKey(c.key || c.id || c.rawId);
         if (!key || seenConvs.has(key)) continue;
         seenConvs.add(key);
         const rawId = String(c.rawId || key).replace(/^c_/, '');
-        const trashedAt = Number(c.trashedAt) || Date.now();
+        const trashedAt = clampTimestamp(c.trashedAt);
         base.conversations.push({
           key,
           id: String(c.id || `href:${rawId}`),
@@ -70,7 +72,7 @@
             c.originalFolderId && isSafeKey(String(c.originalFolderId)) ? String(c.originalFolderId) : null,
           originalFolderName: c.originalFolderName ? String(c.originalFolderName).slice(0, 180) : null,
           trashedAt,
-          updatedAt: Number(c.updatedAt) || trashedAt,
+          updatedAt: clampTimestamp(c.updatedAt, trashedAt),
         });
       }
     }
@@ -82,7 +84,7 @@
       );
       base.tombstones.conversations = sanitizeTombstones(
         raw.tombstones.conversations,
-        canonicalKey
+        isPersistableConvKey
       );
     }
 

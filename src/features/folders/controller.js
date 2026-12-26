@@ -115,7 +115,7 @@
 
     _onMutations(mutations) {
       if (!this.isEnabled() || root.isBulkOperationActive) return;
-      if (hasExternalMutations(mutations, sel.isOwnedByExtension)) {
+      if (hasExternalMutations(mutations, sel.isOwnedByExtension, { ignoreMainChat: true })) {
         this.scheduleSync();
       }
     }
@@ -136,6 +136,11 @@
     }
 
     teardownUI() {
+      if (this.resizeObserver) {
+        this.resizeObserver.disconnect();
+        this.resizeObserver = null;
+        this.observedSidebar = null;
+      }
       this.treeView.teardown();
       this.newChat.removePill();
     }

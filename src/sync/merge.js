@@ -4,11 +4,8 @@
   const root = (globalThis.Groupir = globalThis.Groupir || {});
   const { canonicalKey, isSafeKey, createSafeMap } = root.dom;
   const {
-    emptyFolderAccount,
-    emptyTrashAccount,
-    enforceFolderHierarchy,
-    sanitizeFolderAccount,
-    sanitizeTrashAccount,
+    emptyFolderAccount, emptyTrashAccount, enforceFolderHierarchy,
+    sanitizeFolderAccount, sanitizeTrashAccount,
   } = root.schema;
   const sel = root.selectors;
 
@@ -17,177 +14,141 @@
     return !t || t === 'Untitled conversation' || t === 'New conversation';
   }
 
-  // Entity-level Last-Write-Wins + tombstone merge for Folders & filed chats
+  function pickTitleWinner(li, ri, tsField) {
+    if (li && ri) {
+      const rNewer = (ri.updatedAt || ri[tsField] || 0) > (li.updatedAt || li[tsField] || 0);
+      const win = rNewer ? { ...ri } : { ...li };
+      if (isGenericTitle(win.title)) {
+        const fb = rNewer ? li.title : ri.title;
+        if (!isGenericTitle(fb)) win.title = fb;
+      }
+      return win;
+    }
+    return li ? { ...li } : ri ? { ...ri } : null;
+  }
+
   function mergeFolderAccounts(localAcc, remoteAcc, accKey) {
     const L = sanitizeFolderAccount(localAcc, accKey);
     const R = sanitizeFolderAccount(remoteAcc, accKey);
     const merged = emptyFolderAccount();
-    merged.sectionCollapsed = L.sectionCollapsed; // Device-local UI preference
+    merged.sectionCollapsed = L.sectionCollapsed;
 
-    const localFolders = new Map(L.folders.map((f) => [f.id, f]));
-    const remoteFolders = new Map(R.folders.map((f) => [f.id, f]));
-    const allFolderIds = new Set([
-      ...localFolders.keys(),
-      ...remoteFolders.keys(),
-      ...Object.keys(L.tombstones.folders),
-      ...Object.keys(R.tombstones.folders),
-    ]);
+    const lF = new Map(L.folders.map((f) => [f.id, f]));
+    const rF = new Map(R.folders.map((f) => [f.id, f]));
+    const allFIds = new Set([...lF.keys(), ...rF.keys(), ...Object.keys(L.tombstones.folders), ...Object.keys(R.tombstones.folders)]);
 
-    for (const id of allFolderIds) {
+    for (const id of allFIds) {
       if (!isSafeKey(id)) continue;
-      const lf = localFolders.get(id) || null;
-      const rf = remoteFolders.get(id) || null;
+      const lf = lF.get(id) || null, rf = rF.get(id) || null;
       const delTs = Math.max(L.tombstones.folders[id] || 0, R.tombstones.folders[id] || 0);
-
-      let winner = null;
+      let win = null;
       if (lf && rf) {
-        winner = (rf.updatedAt || rf.createdAt || 0) > (lf.updatedAt || lf.createdAt || 0) ? { ...rf } : { ...lf };
-        winner.collapsed = lf.collapsed;
-      } else if (lf) {
-        winner = { ...lf };
-      } else if (rf) {
-        winner = { ...rf, collapsed: false };
-      }
-
-      const liveTs = winner ? winner.updatedAt || winner.createdAt || 0 : 0;
-      if (delTs > liveTs) {
-        merged.tombstones.folders[id] = delTs;
-      } else if (winner) {
-        merged.folders.push(winner);
-      }
+        win = (rf.updatedAt || rf.createdAt || 0) > (lf.updatedAt || lf.createdAt || 0) ? { ...rf } : { ...lf };
+        win.collapsed = lf.collapsed;
+      } else if (lf) win = { ...lf };
+      else if (rf) win = { ...rf, collapsed: false };
+      const liveTs = win ? win.updatedAt || win.createdAt || 0 : 0;
+      if (delTs > liveTs) merged.tombstones.folders[id] = delTs;
+      else if (win) merged.folders.push(win);
     }
 
     merged.folders.sort(
-      (a, b) =>
-        (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) ||
-        (a.createdAt || 0) - (b.createdAt || 0) ||
-        a.id.localeCompare(b.id)
+      (a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) || (a.createdAt || 0) - (b.createdAt || 0) || a.id.localeCompare(b.id)
     );
-    const survivingFolders = enforceFolderHierarchy(merged.folders);
+    const surviving = enforceFolderHierarchy(merged.folders);
 
-    const allItemKeys = new Set([
-      ...Object.keys(L.items),
-      ...Object.keys(R.items),
-      ...Object.keys(L.tombstones.items),
-      ...Object.keys(R.tombstones.items),
-    ]);
-
-    for (const key of allItemKeys) {
+    const allKeys = new Set([...Object.keys(L.items), ...Object.keys(R.items), ...Object.keys(L.tombstones.items), ...Object.keys(R.tombstones.items)]);
+    for (const key of allKeys) {
       if (!canonicalKey(key)) continue;
-      const li = L.items[key] || null;
-      const ri = R.items[key] || null;
+      const win = pickTitleWinner(L.items[key] || null, R.items[key] || null, 'addedAt');
       const delTs = Math.max(L.tombstones.items[key] || 0, R.tombstones.items[key] || 0);
-
-      let winner = null;
-      if (li && ri) {
-        const remoteNewer = (ri.updatedAt || ri.addedAt || 0) > (li.updatedAt || li.addedAt || 0);
-        winner = remoteNewer ? { ...ri } : { ...li };
-        if (isGenericTitle(winner.title)) {
-          const fallback = remoteNewer ? li.title : ri.title;
-          if (!isGenericTitle(fallback)) winner.title = fallback;
-        }
-      } else if (li) {
-        winner = { ...li };
-      } else if (ri) {
-        winner = { ...ri };
-      }
-
-      const liveTs = winner ? winner.updatedAt || winner.addedAt || 0 : 0;
-      if (delTs > liveTs) {
-        merged.tombstones.items[key] = delTs;
-      } else if (winner && survivingFolders.has(winner.folderId)) {
-        winner.url = sel.buildConversationUrl(winner.rawId, accKey);
-        merged.items[key] = winner;
+      const liveTs = win ? win.updatedAt || win.addedAt || 0 : 0;
+      if (delTs > liveTs) merged.tombstones.items[key] = delTs;
+      else if (win && surviving.has(win.folderId)) {
+        win.url = sel.buildConversationUrl(win.rawId, accKey);
+        merged.items[key] = win;
       }
     }
-
     return merged;
   }
 
-  // Entity-level Last-Write-Wins + tombstone merge for Trash
   function mergeTrashAccounts(localAcc, remoteAcc, accKey) {
     const L = sanitizeTrashAccount(localAcc, accKey);
     const R = sanitizeTrashAccount(remoteAcc, accKey);
     const merged = emptyTrashAccount();
 
-    const lFolders = new Map(L.folders.map((f) => [f.id, f]));
-    const rFolders = new Map(R.folders.map((f) => [f.id, f]));
-    const allFIds = new Set([
-      ...lFolders.keys(),
-      ...rFolders.keys(),
-      ...Object.keys(L.tombstones.folders),
-      ...Object.keys(R.tombstones.folders),
-    ]);
-
-    for (const id of allFIds) {
+    const lF = new Map(L.folders.map((f) => [f.id, f]));
+    const rF = new Map(R.folders.map((f) => [f.id, f]));
+    for (const id of new Set([...lF.keys(), ...rF.keys(), ...Object.keys(L.tombstones.folders), ...Object.keys(R.tombstones.folders)])) {
       if (!isSafeKey(id)) continue;
-      const lf = lFolders.get(id) || null;
-      const rf = rFolders.get(id) || null;
+      const lf = lF.get(id) || null, rf = rF.get(id) || null;
       const delTs = Math.max(L.tombstones.folders[id] || 0, R.tombstones.folders[id] || 0);
-      let winner = null;
-      if (lf && rf) {
-        winner = (rf.updatedAt || rf.trashedAt || 0) > (lf.updatedAt || lf.trashedAt || 0) ? { ...rf } : { ...lf };
-      } else {
-        winner = lf ? { ...lf } : rf ? { ...rf } : null;
-      }
-      const liveTs = winner ? winner.updatedAt || winner.trashedAt || 0 : 0;
-      if (delTs > liveTs) {
-        merged.tombstones.folders[id] = delTs;
-      } else if (winner) {
-        merged.folders.push(winner);
-      }
+      const win = lf && rf ? ((rf.updatedAt || rf.trashedAt || 0) > (lf.updatedAt || lf.trashedAt || 0) ? { ...rf } : { ...lf }) : (lf ? { ...lf } : rf ? { ...rf } : null);
+      const liveTs = win ? win.updatedAt || win.trashedAt || 0 : 0;
+      if (delTs > liveTs) merged.tombstones.folders[id] = delTs;
+      else if (win) merged.folders.push(win);
     }
-
     merged.folders.sort((a, b) => (b.trashedAt || 0) - (a.trashedAt || 0));
 
-    const lConvs = new Map(L.conversations.map((c) => [c.key, c]));
-    const rConvs = new Map(R.conversations.map((c) => [c.key, c]));
-    const allCKeys = new Set([
-      ...lConvs.keys(),
-      ...rConvs.keys(),
-      ...Object.keys(L.tombstones.conversations),
-      ...Object.keys(R.tombstones.conversations),
-    ]);
-
-    for (const key of allCKeys) {
+    const lC = new Map(L.conversations.map((c) => [c.key, c]));
+    const rC = new Map(R.conversations.map((c) => [c.key, c]));
+    for (const key of new Set([...lC.keys(), ...rC.keys(), ...Object.keys(L.tombstones.conversations), ...Object.keys(R.tombstones.conversations)])) {
       if (!canonicalKey(key)) continue;
-      const lc = lConvs.get(key) || null;
-      const rc = rConvs.get(key) || null;
+      const win = pickTitleWinner(lC.get(key) || null, rC.get(key) || null, 'trashedAt');
       const delTs = Math.max(L.tombstones.conversations[key] || 0, R.tombstones.conversations[key] || 0);
-      let winner = null;
-      if (lc && rc) {
-        const remoteNewer = (rc.updatedAt || rc.trashedAt || 0) > (lc.updatedAt || lc.trashedAt || 0);
-        winner = remoteNewer ? { ...rc } : { ...lc };
-        if (isGenericTitle(winner.title)) {
-          const fallback = remoteNewer ? lc.title : rc.title;
-          if (!isGenericTitle(fallback)) winner.title = fallback;
-        }
-      } else {
-        winner = lc ? { ...lc } : rc ? { ...rc } : null;
-      }
-      const liveTs = winner ? winner.updatedAt || winner.trashedAt || 0 : 0;
-      if (delTs > liveTs) {
-        merged.tombstones.conversations[key] = delTs;
-      } else if (winner) {
-        winner.url = sel.buildConversationUrl(winner.rawId, accKey);
-        merged.conversations.push(winner);
+      const liveTs = win ? win.updatedAt || win.trashedAt || 0 : 0;
+      if (delTs > liveTs) merged.tombstones.conversations[key] = delTs;
+      else if (win) {
+        win.url = sel.buildConversationUrl(win.rawId, accKey);
+        merged.conversations.push(win);
       }
     }
-
     merged.conversations.sort((a, b) => (b.trashedAt || 0) - (a.trashedAt || 0));
     return merged;
+  }
+
+  function reconcileFoldersAndTrash(foldersAcc, trashAcc) {
+    if (!foldersAcc || !trashAcc) return;
+    const tFMap = new Map(trashAcc.folders.map((f) => [f.id, f]));
+    const keptFolders = [];
+    for (const f of foldersAcc.folders) {
+      const tf = tFMap.get(f.id);
+      if (!tf) { keptFolders.push(f); continue; }
+      const fTs = f.updatedAt || f.createdAt || 0, tTs = tf.updatedAt || tf.trashedAt || 0;
+      if (tTs > fTs) foldersAcc.tombstones.folders[f.id] = Math.max(foldersAcc.tombstones.folders[f.id] || 0, tTs);
+      else {
+        keptFolders.push(f);
+        tFMap.delete(f.id);
+        trashAcc.tombstones.folders[f.id] = Math.max(trashAcc.tombstones.folders[f.id] || 0, fTs);
+      }
+    }
+    foldersAcc.folders = keptFolders;
+    trashAcc.folders = Array.from(tFMap.values());
+
+    const tCMap = new Map(trashAcc.conversations.map((c) => [c.key, c]));
+    for (const key of Object.keys(foldersAcc.items)) {
+      const tc = tCMap.get(key);
+      if (!tc) continue;
+      const fi = foldersAcc.items[key];
+      const fTs = fi.updatedAt || fi.addedAt || 0, tTs = tc.updatedAt || tc.trashedAt || 0;
+      if (tTs > fTs) {
+        delete foldersAcc.items[key];
+        foldersAcc.tombstones.items[key] = Math.max(foldersAcc.tombstones.items[key] || 0, tTs);
+      } else {
+        tCMap.delete(key);
+        trashAcc.tombstones.conversations[key] = Math.max(trashAcc.tombstones.conversations[key] || 0, fTs);
+      }
+    }
+    trashAcc.conversations = Array.from(tCMap.values());
   }
 
   function mergeFullSnapshots(localSnap, remoteSnap) {
     const localSettings = root.settings.sanitize(localSnap.settings);
     const remoteSettings = remoteSnap.settings ? root.settings.sanitize(remoteSnap.settings) : null;
-    const localTs = Number(localSnap.settingsTs) || 0;
-    const remoteTs = Number(remoteSnap.settingsTs) || 0;
+    const localTs = Number(localSnap.settingsTs) || 0, remoteTs = Number(remoteSnap.settingsTs) || 0;
 
-    let mergedSettings = { ...localSettings };
-    let mergedSettingsTs = localTs;
+    let mergedSettings = { ...localSettings }, mergedSettingsTs = localTs;
     if (remoteSettings && remoteTs > localTs) {
-      // Keep local device's sync/permission toggles & transient Zen UI state intact
       mergedSettings = {
         ...remoteSettings,
         enableSync: localSettings.enableSync,
@@ -198,35 +159,21 @@
       mergedSettingsTs = remoteTs;
     }
 
-    const localFAcc = localSnap.foldersAccounts || createSafeMap();
-    const remoteFAcc = remoteSnap.foldersAccounts || createSafeMap();
-    const mergedFoldersAccounts = createSafeMap();
-    for (const accKey of new Set([...Object.keys(localFAcc), ...Object.keys(remoteFAcc)])) {
-      if (!isSafeKey(accKey)) continue;
+    const localFAcc = localSnap.foldersAccounts || createSafeMap(), remoteFAcc = remoteSnap.foldersAccounts || createSafeMap();
+    const localTAcc = localSnap.trashAccounts || createSafeMap(), remoteTAcc = remoteSnap.trashAccounts || createSafeMap();
+    const mergedFoldersAccounts = createSafeMap(), mergedTrashAccounts = createSafeMap();
+    const allAccs = new Set([...Object.keys(localFAcc), ...Object.keys(remoteFAcc), ...Object.keys(localTAcc), ...Object.keys(remoteTAcc)]);
+    for (const rawKey of allAccs) {
+      const accKey = rawKey === 'u/0' ? 'default' : rawKey;
+      if (!isSafeKey(accKey) || mergedFoldersAccounts[accKey]) continue;
       mergedFoldersAccounts[accKey] = mergeFolderAccounts(localFAcc[accKey], remoteFAcc[accKey], accKey);
-    }
-
-    const localTAcc = localSnap.trashAccounts || createSafeMap();
-    const remoteTAcc = remoteSnap.trashAccounts || createSafeMap();
-    const mergedTrashAccounts = createSafeMap();
-    for (const accKey of new Set([...Object.keys(localTAcc), ...Object.keys(remoteTAcc)])) {
-      if (!isSafeKey(accKey)) continue;
       mergedTrashAccounts[accKey] = mergeTrashAccounts(localTAcc[accKey], remoteTAcc[accKey], accKey);
+      reconcileFoldersAndTrash(mergedFoldersAccounts[accKey], mergedTrashAccounts[accKey]);
     }
 
     const extras = root.sync.mergeExtras ? root.sync.mergeExtras(localSnap, remoteSnap) : {};
-    return {
-      settings: mergedSettings,
-      settingsTs: mergedSettingsTs,
-      foldersAccounts: mergedFoldersAccounts,
-      trashAccounts: mergedTrashAccounts,
-      ...extras,
-    };
+    return { settings: mergedSettings, settingsTs: mergedSettingsTs, foldersAccounts: mergedFoldersAccounts, trashAccounts: mergedTrashAccounts, ...extras };
   }
 
-  root.sync = Object.assign(root.sync || {}, {
-    mergeFolderAccounts,
-    mergeTrashAccounts,
-    mergeFullSnapshots,
-  });
+  root.sync = Object.assign(root.sync || {}, { mergeFolderAccounts, mergeTrashAccounts, reconcileFoldersAndTrash, mergeFullSnapshots });
 })();

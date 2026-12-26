@@ -5,13 +5,14 @@
   const { showToast, canonicalKey } = root.dom;
   const sel = root.selectors;
 
-  const VALID_CONV_URL_RE = /^(?:https:\/\/gemini\.google\.com)?(?:\/u\/\d+)?\/app\/[a-zA-Z0-9_-]{4,}(?:[/?#]|$)/;
+  const VALID_CONV_URL_RE =
+    /^(?:https:\/\/gemini\.google\.com)?(?:\/u\/\d+)?\/(?:app|gem\/[a-zA-Z0-9_-]{2,})\/[a-zA-Z0-9_-]{4,}(?:[/?#]|$)/;
 
   function resolveConversationTargetUrl(item, live) {
     const liveAnchor =
-      (live?.linkEl?.matches?.('a[href*="/app/"]') ? live.linkEl : null) ||
-      live?.linkEl?.querySelector?.('a[href*="/app/"]') ||
-      live?.rowEl?.querySelector?.('a[href*="/app/"]');
+      (live?.linkEl?.matches?.('a[href*="/app/"], a[href*="/gem/"]') ? live.linkEl : null) ||
+      live?.linkEl?.querySelector?.('a[href*="/app/"], a[href*="/gem/"]') ||
+      live?.rowEl?.querySelector?.('a[href*="/app/"], a[href*="/gem/"]');
     const liveHref = liveAnchor?.getAttribute('href');
     if (liveHref && VALID_CONV_URL_RE.test(liveHref)) {
       return liveHref;

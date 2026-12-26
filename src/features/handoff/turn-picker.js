@@ -33,51 +33,42 @@
 
       for (const turn of turns) {
         const checked = selectedIndices.has(turn.index);
-        const checkBtn = el(
-          'button',
+        const checkBox = el(
+          'span',
           {
             className: `rgi-checkbox rgi-checkbox-sm${checked ? ' rgi-checked' : ''}`,
-            attrs: { type: 'button', role: 'checkbox', 'aria-checked': String(checked) },
+            attrs: { 'aria-hidden': 'true' },
           },
           [svgIcon(UI_ICONS.check, 12)]
         );
 
-        const toggle = () => {
-          if (selectedIndices.has(turn.index)) {
-            selectedIndices.delete(turn.index);
-          } else {
-            selectedIndices.add(turn.index);
-          }
-          renderTurnsPicker();
-          onChange(scope);
-        };
-
-        turnsPanel.appendChild(
-          el(
-            'div',
-            {
-              className: `rgi-handoff-turn-row${checked ? ' rgi-selected' : ''}`,
-              attrs: { role: 'button', tabindex: '0' },
-              events: {
-                click: toggle,
-                keydown: (e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    toggle();
-                  }
-                },
-              },
-            },
-            [
-              checkBtn,
-              el('span', {
-                className: `rgi-handoff-role rgi-handoff-role-${turn.role}`,
-                text: turn.role === 'user' ? 'You' : 'Gemini',
-              }),
-              el('span', { className: 'rgi-handoff-turn-preview', text: turn.preview }),
-            ]
-          )
+        const rowBtn = el(
+          'button',
+          {
+            className: `rgi-handoff-turn-row${checked ? ' rgi-selected' : ''}`,
+            attrs: { type: 'button', role: 'checkbox', 'aria-checked': String(checked) },
+          },
+          [
+            checkBox,
+            el('span', {
+              className: `rgi-handoff-role rgi-handoff-role-${turn.role}`,
+              text: turn.role === 'user' ? 'You' : 'Gemini',
+            }),
+            el('span', { className: 'rgi-handoff-turn-preview', text: turn.preview }),
+          ]
         );
+
+        rowBtn.addEventListener('click', () => {
+          const next = !selectedIndices.has(turn.index);
+          if (next) selectedIndices.add(turn.index);
+          else selectedIndices.delete(turn.index);
+          rowBtn.classList.toggle('rgi-selected', next);
+          rowBtn.setAttribute('aria-checked', String(next));
+          checkBox.classList.toggle('rgi-checked', next);
+          onChange(scope);
+        });
+
+        turnsPanel.appendChild(rowBtn);
       }
     };
 

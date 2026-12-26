@@ -201,11 +201,16 @@
         return;
       }
 
+      if (this.pillEl && this.pillEl.isConnected && this.pillEl.dataset.rgiFolderId === folder.id) {
+        return;
+      }
+
       this.removePill();
       this.pillEl = buildPendingChatPill(this.store, folder, {
         onInsertInstructions: () => this.applyInstructionsWhenReady(folder.id, true),
         onCancel: () => this.cancel(),
       });
+      this.pillEl.dataset.rgiFolderId = folder.id;
       document.body.appendChild(this.pillEl);
     }
 

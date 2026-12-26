@@ -96,6 +96,13 @@
           }
           continue;
         }
+        if (
+          m.target instanceof Element &&
+          m.target !== document.body &&
+          m.target.closest('main, chat-window, model-response, user-query, message-content')
+        ) {
+          continue;
+        }
         if (m.type === 'childList') {
           const touched = [...m.addedNodes, ...m.removedNodes];
           if (touched.length > 0 && touched.every((n) => n instanceof Element && sel.isOwnedByExtension(n))) {

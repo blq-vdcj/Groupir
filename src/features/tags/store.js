@@ -54,17 +54,30 @@
   class TagsStore {
     constructor() {
       this.byChat = createSafeMap();
+      this._listening = false;
     }
 
     async load() {
       const api = root.extApi;
       if (!api?.storage?.local) return;
+      this.listenToChanges();
       try {
         const res = await api.storage.local.get(STORAGE_KEY);
         this.byChat = sanitizeTagsMap(res?.[STORAGE_KEY]);
       } catch (err) {
         log('warn', 'Failed to load tags store:', err);
       }
+    }
+
+    listenToChanges() {
+      if (this._listening) return;
+      const api = root.extApi;
+      if (!api?.storage?.onChanged) return;
+      this._listening = true;
+      api.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== 'local' || !Object.prototype.hasOwnProperty.call(changes, STORAGE_KEY)) return;
+        this.byChat = sanitizeTagsMap(changes[STORAGE_KEY].newValue);
+      });
     }
 
     async save() {
@@ -89,8 +102,16 @@
       const clean = sanitizeTagList(tags);
       if (clean.length === 0) {
         delete this.byChat[key];
+        root.sync?.mutateExtraTombstones?.(root.extApi, (t, now) => {
+          t.tagDel[key] = now;
+          delete t.tagTs[key];
+        });
       } else {
         this.byChat[key] = clean;
+        root.sync?.mutateExtraTombstones?.(root.extApi, (t, now) => {
+          t.tagTs[key] = now;
+          delete t.tagDel[key];
+        });
       }
       return clean;
     }

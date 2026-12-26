@@ -5,19 +5,17 @@
   const { el, showToast, log, ensureBottomDock, syncTelemetryDock } = root.dom;
   const sel = root.selectors;
   const {
-    isUsagePage,
-    isBgUsageTab,
-    normalizedAccountKey,
-    scrapeUsageFromDoc,
-    renderUsageGaugesInto,
-    requestBackgroundUsageRefresh,
-    notifyBackgroundUsageDone,
+    isUsagePage, isBgUsageTab, normalizedAccountKey, scrapeUsageFromDoc,
+    renderUsageGaugesInto, requestBackgroundUsageRefresh, notifyBackgroundUsageDone,
   } = root.usageLimits;
 
   const USAGE_STORAGE_KEY = 'regroupini_usage_limits_v1';
   const AUTO_REFRESH_MS = 10 * 60 * 1000;
   const POST_PROMPT_MIN_GAP_MS = 3 * 60 * 1000;
   const MANUAL_COOLDOWN_MS = 15 * 1000;
+  const BG_FAILSAFE_MS = 10000;
+
+  const isMobileBrowser = () => /Android|Mobile/i.test(navigator.userAgent || '');
 
   class UsageLimitsFeature {
     constructor() {
@@ -26,10 +24,12 @@
       this.pillEl = null;
       this.dataByAccount = Object.create(null);
       this.scrapeTimer = null;
+      this.bgFailsafeTimer = null;
       this.scrapeAttempts = 0;
       this.scrapeObserver = null;
       this.lastScrapedSig = null;
-
+      this.pollTimer = null;
+      this.appHooksBound = false;
       this.isRefreshing = false;
       this.lastRefreshRequestAt = 0;
       this.postPromptTimer = null;
@@ -43,30 +43,30 @@
       if (this.mounted) return;
       this.mounted = true;
       this.enabled = initialSettings.showUsageLimits !== false;
-
       await this._load();
       root.extApi?.storage?.onChanged?.addListener(this._onStorageChanged);
       document.addEventListener('visibilitychange', this._onVisibilityChange);
 
-      if (isUsagePage()) {
-        this._startUsageWatcher();
-      } else {
-        this.render();
-        document.addEventListener('keydown', this._onPromptActivity, true);
-        const snap = this._getBestSnapshot();
-        if (!snap || Date.now() - (snap.updatedAt || 0) > AUTO_REFRESH_MS) {
-          setTimeout(() => this.refreshInBackground(), 1500);
-        }
-        setInterval(() => {
-          if (!document.hidden && this.enabled && !isUsagePage()) {
-            const cur = this._getBestSnapshot();
-            if (!cur || Date.now() - (cur.updatedAt || 0) >= AUTO_REFRESH_MS) {
-              this.refreshInBackground();
-            }
-          }
-        }, 60 * 1000);
-      }
+      if (isUsagePage()) this._startUsageWatcher();
+      else { this._ensureAppHooks(); this.render(); }
       log('debug', 'UsageLimitsFeature initialized');
+    }
+
+    _ensureAppHooks() {
+      if (this.appHooksBound) return;
+      this.appHooksBound = true;
+      document.addEventListener('keydown', this._onPromptActivity, true);
+      if (isMobileBrowser()) return;
+      const snap = this._getAccountSnapshot();
+      if (!snap || Date.now() - (snap.updatedAt || 0) > AUTO_REFRESH_MS) {
+        setTimeout(() => this.refreshInBackground(), 1500);
+      }
+      this.pollTimer = setInterval(() => {
+        if (!document.hidden && this.enabled && !isUsagePage()) {
+          const cur = this._getAccountSnapshot();
+          if (!cur || Date.now() - (cur.updatedAt || 0) >= AUTO_REFRESH_MS) this.refreshInBackground();
+        }
+      }, 60 * 1000);
     }
 
     updateSettings(nextSettings = {}) {
@@ -81,33 +81,32 @@
         this._startUsageWatcher();
       } else {
         this._stopUsageWatcher();
+        this._ensureAppHooks();
       }
       this.render();
     }
 
     _onPromptActivity(event) {
-      if (!this.enabled || isUsagePage()) return;
+      if (!this.enabled || isUsagePage() || isMobileBrowser()) return;
       if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target;
       if (!(target instanceof Element) || sel.isOwnedByExtension(target)) return;
+      const editor = sel.findPromptEditor?.();
+      const inEditor = editor ? editor === target || editor.contains(target) : Boolean(target.closest('rich-textarea, [contenteditable="true"], textarea'));
+      if (!inEditor) return;
+
       if (this.postPromptTimer) clearTimeout(this.postPromptTimer);
       this.postPromptTimer = setTimeout(() => {
         this.postPromptTimer = null;
-        const cur = this._getBestSnapshot();
-        if (!cur || Date.now() - (cur.updatedAt || 0) >= POST_PROMPT_MIN_GAP_MS) {
-          this.refreshInBackground();
-        }
+        const cur = this._getAccountSnapshot();
+        if (!cur || Date.now() - (cur.updatedAt || 0) >= POST_PROMPT_MIN_GAP_MS) this.refreshInBackground();
       }, 6000);
     }
 
     async _onVisibilityChange() {
       if (document.hidden) return;
-      if (isUsagePage()) {
-        this._tryScrapeNow();
-      } else {
-        await this._load();
-        this.render();
-      }
+      if (isUsagePage()) this._tryScrapeNow();
+      else { await this._load(); this.render(); }
     }
 
     async _load() {
@@ -115,24 +114,17 @@
         const res = await root.extApi?.storage?.local?.get(USAGE_STORAGE_KEY);
         const raw = res?.[USAGE_STORAGE_KEY];
         if (raw && typeof raw === 'object') this.dataByAccount = Object.assign(Object.create(null), raw);
-      } catch {
-        // Ignore storage read failure
-      }
+      } catch { /* ignore */ }
     }
 
     async _saveSnapshot(snapshot) {
       this.dataByAccount[normalizedAccountKey()] = snapshot;
       try {
         await root.extApi?.storage?.local?.set({ [USAGE_STORAGE_KEY]: { ...this.dataByAccount } });
-      } catch {
-        // Ignore storage write failure
-      }
+      } catch { /* ignore */ }
     }
 
-    _getBestSnapshot() {
-      const key = normalizedAccountKey();
-      return this.dataByAccount[key] || this.dataByAccount.default || Object.values(this.dataByAccount)[0] || null;
-    }
+    _getAccountSnapshot() { return this.dataByAccount[normalizedAccountKey()] || null; }
 
     _onStorageChanged(changes, areaName) {
       if (areaName !== 'local' || !Object.prototype.hasOwnProperty.call(changes, USAGE_STORAGE_KEY)) return;
@@ -147,6 +139,9 @@
     _startUsageWatcher() {
       this._stopUsageWatcher();
       this._scheduleScrape();
+      if (isBgUsageTab()) {
+        this.bgFailsafeTimer = setTimeout(() => { this._stopUsageWatcher(); notifyBackgroundUsageDone(); }, BG_FAILSAFE_MS);
+      }
       if (typeof MutationObserver !== 'undefined' && document.body) {
         this.scrapeObserver = new MutationObserver(() => this._scheduleScrape());
         this.scrapeObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -155,17 +150,16 @@
 
     _stopUsageWatcher() {
       if (this.scrapeTimer) clearTimeout(this.scrapeTimer);
+      if (this.bgFailsafeTimer) clearTimeout(this.bgFailsafeTimer);
       this.scrapeTimer = null;
+      this.bgFailsafeTimer = null;
       if (this.scrapeObserver) this.scrapeObserver.disconnect();
       this.scrapeObserver = null;
     }
 
     _scheduleScrape() {
       if (this.scrapeTimer) clearTimeout(this.scrapeTimer);
-      this.scrapeTimer = setTimeout(() => {
-        this.scrapeTimer = null;
-        this._tryScrapeNow();
-      }, 350);
+      this.scrapeTimer = setTimeout(() => { this.scrapeTimer = null; this._tryScrapeNow(); }, 350);
     }
 
     async _tryScrapeNow() {
@@ -174,11 +168,8 @@
       if (snapshot) {
         const sig = `${snapshot.currentPct}|${snapshot.weeklyPct}|${snapshot.currentReset}|${snapshot.weeklyReset}`;
         await this._saveSnapshot(snapshot);
-        if (isBgUsageTab()) {
-          this._stopUsageWatcher();
-          notifyBackgroundUsageDone();
-          return;
-        }
+        this._stopUsageWatcher();
+        if (isBgUsageTab()) { notifyBackgroundUsageDone(); return; }
         if (sig !== this.lastScrapedSig) {
           this.lastScrapedSig = sig;
           const parts = [];
@@ -190,7 +181,7 @@
       }
       this.scrapeAttempts += 1;
       if (this.scrapeAttempts < 24) this._scheduleScrape();
-      else if (isBgUsageTab()) notifyBackgroundUsageDone();
+      else if (isBgUsageTab()) { this._stopUsageWatcher(); notifyBackgroundUsageDone(); }
     }
 
     async refreshInBackground({ force = false } = {}) {
@@ -199,9 +190,7 @@
       this.isRefreshing = true;
       this.lastRefreshRequestAt = Date.now();
       const ok = await requestBackgroundUsageRefresh();
-      setTimeout(() => {
-        this.isRefreshing = false;
-      }, ok ? 10000 : 2000);
+      setTimeout(() => { this.isRefreshing = false; }, ok ? 10000 : 2000);
     }
 
     render() {
@@ -210,7 +199,6 @@
         syncTelemetryDock();
         return;
       }
-
       if (!this.pillEl) {
         this.pillEl = el('button', {
           className: 'rgi-usage-pill',
@@ -227,9 +215,7 @@
           },
         });
       }
-
-      renderUsageGaugesInto(this.pillEl, this._getBestSnapshot());
-
+      renderUsageGaugesInto(this.pillEl, this._getAccountSnapshot());
       const slot = ensureBottomDock()?.usageSlot;
       if (slot && this.pillEl.parentElement !== slot) slot.appendChild(this.pillEl);
       this.pillEl.hidden = false;

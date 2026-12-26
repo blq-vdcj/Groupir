@@ -36,6 +36,10 @@
       className: 'rgi-palette-input',
       attrs: {
         type: 'text',
+        role: 'combobox',
+        'aria-expanded': 'true',
+        'aria-controls': 'rgi-palette-listbox',
+        'aria-autocomplete': 'list',
         placeholder: 'Search folders, filed chats, or actions…',
         autocomplete: 'off',
         spellcheck: 'false',
@@ -45,8 +49,28 @@
 
     const listEl = el('div', {
       className: 'rgi-palette-list rgi-scroll-list',
-      attrs: { role: 'listbox', 'aria-label': 'Search results' },
+      attrs: { id: 'rgi-palette-listbox', role: 'listbox', 'aria-label': 'Search results' },
     });
+
+    const countEl = el('span');
+
+    const updateActiveHighlight = (scroll = true) => {
+      const children = Array.from(listEl.children);
+      if (!children.length || !filtered.length) {
+        searchInput.removeAttribute('aria-activedescendant');
+        return;
+      }
+      children.forEach((child, i) => {
+        const active = i === activeIdx;
+        child.classList.toggle('rgi-active', active);
+        child.setAttribute('aria-selected', String(active));
+      });
+      const activeRow = children[activeIdx];
+      if (activeRow) {
+        if (activeRow.id) searchInput.setAttribute('aria-activedescendant', activeRow.id);
+        if (scroll) activeRow.scrollIntoView({ block: 'nearest' });
+      }
+    };
 
     const executeActive = () => {
       const target = filtered[activeIdx];
@@ -61,7 +85,9 @@
 
     const renderList = () => {
       listEl.textContent = '';
+      countEl.textContent = `${filtered.length} result${filtered.length === 1 ? '' : 's'} · ↑↓ navigate · Enter open`;
       if (filtered.length === 0) {
+        searchInput.removeAttribute('aria-activedescendant');
         listEl.appendChild(
           el('div', {
             className: 'rgi-palette-empty',
@@ -76,19 +102,23 @@
 
       filtered.forEach((item, idx) => {
         const isActive = idx === activeIdx;
+        const optId = `rgi-palette-opt-${idx}`;
         const row = el(
           'button',
           {
             className: `rgi-palette-row${isActive ? ' rgi-active' : ''}`,
-            attrs: { type: 'button', role: 'option', 'aria-selected': String(isActive) },
+            attrs: {
+              id: optId,
+              type: 'button',
+              role: 'option',
+              tabindex: '-1',
+              'aria-selected': String(isActive),
+            },
             events: {
               mouseenter: () => {
                 if (activeIdx === idx) return;
                 activeIdx = idx;
-                Array.from(listEl.children).forEach((child, i) => {
-                  child.classList.toggle('rgi-active', i === activeIdx);
-                  child.setAttribute('aria-selected', String(i === activeIdx));
-                });
+                updateActiveHighlight(false);
               },
               click: () => {
                 activeIdx = idx;
@@ -115,8 +145,7 @@
         listEl.appendChild(row);
       });
 
-      const activeRow = listEl.children[activeIdx];
-      if (activeRow) activeRow.scrollIntoView({ block: 'nearest' });
+      updateActiveHighlight(true);
     };
 
     searchInput.addEventListener('input', () => {
@@ -130,19 +159,20 @@
         e.preventDefault();
         if (filtered.length) {
           activeIdx = (activeIdx + 1) % filtered.length;
-          renderList();
+          updateActiveHighlight(true);
         }
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         if (filtered.length) {
           activeIdx = (activeIdx - 1 + filtered.length) % filtered.length;
-          renderList();
+          updateActiveHighlight(true);
         }
       } else if (e.key === 'Enter') {
         e.preventDefault();
         executeActive();
       } else if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopImmediatePropagation();
         ctrl.close();
       }
     });
@@ -154,6 +184,11 @@
       dialogClass: 'rgi-modal-palette',
       onClose: () => ctrl.close(),
       children: [
+        el('h2', {
+          className: 'rgi-sr-only',
+          attrs: { id: 'rgi-palette-title' },
+          text: 'Quick Search & Command Palette',
+        }),
         el('div', { className: 'rgi-palette-search-bar' }, [
           svgIcon(UI_ICONS.spark, 16),
           searchInput,
@@ -161,7 +196,7 @@
         ]),
         listEl,
         el('div', { className: 'rgi-palette-footer' }, [
-          el('span', { text: `${filtered.length} result${filtered.length === 1 ? '' : 's'} · ↑↓ navigate · Enter open` }),
+          countEl,
           el('span', { text: 'Alt+Shift+K' }),
         ]),
       ],

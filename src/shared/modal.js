@@ -92,27 +92,10 @@
           role: 'dialog',
           'aria-modal': 'true',
           'aria-labelledby': titleId,
+          tabindex: '-1',
         },
         dataset: { rgiOwned: 'true' },
-        events: {
-          click: (e) => e.stopPropagation(),
-          keydown: (e) => {
-            if (e.key !== 'Tab') return;
-            const focusables = Array.from(dialog.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
-              (n) => n.offsetParent !== null
-            );
-            if (focusables.length === 0) return;
-            const first = focusables[0];
-            const last = focusables[focusables.length - 1];
-            if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
-              e.preventDefault();
-              last.focus();
-            } else if (!e.shiftKey && document.activeElement === last) {
-              e.preventDefault();
-              first.focus();
-            }
-          },
-        },
+        events: { click: (e) => e.stopPropagation() },
       },
       children
     );
@@ -133,8 +116,50 @@
       [dialog]
     );
 
+    const isTopmostModal = () => {
+      const all = document.querySelectorAll('.rgi-modal-backdrop');
+      return all.length > 0 && all[all.length - 1] === backdrop;
+    };
+
+    const onDocKeyDown = (e) => {
+      if (!backdrop.isConnected || !isTopmostModal()) return;
+      if (e.key === 'Escape' && e.isTrusted) {
+        if (typeof canDismiss === 'function' && !canDismiss()) return;
+        if (typeof onClose === 'function') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          onClose();
+        }
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusables = Array.from(dialog.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+        (n) => n.offsetParent !== null
+      );
+      if (focusables.length === 0) {
+        e.preventDefault();
+        dialog.focus({ preventScroll: true });
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!dialog.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onDocKeyDown, true);
+
     const origRemove = backdrop.remove.bind(backdrop);
     backdrop.remove = () => {
+      document.removeEventListener('keydown', onDocKeyDown, true);
       origRemove();
       if (previousFocus && previousFocus.isConnected && !document.querySelector('.rgi-modal-backdrop')) {
         try {

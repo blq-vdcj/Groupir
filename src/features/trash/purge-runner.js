@@ -2,7 +2,7 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { canonicalKey, showToast, log } = root.dom;
+  const { canonicalKey, isTypingTarget, showToast, log } = root.dom;
   const sel = root.selectors;
   const deleter = root.deleter;
 
@@ -15,6 +15,7 @@
       this.progress = { completed: 0, total: 0, failed: 0 };
       this.initialTimeout = null;
       this.intervalId = null;
+      this._lastUnloadedAutoSig = '';
     }
 
     startAutoScheduler() {
@@ -67,11 +68,12 @@
 
         for (const t of liveTargets) {
           if (t.rowEl && t.rowEl.isConnected) {
-            t.rowEl.classList.remove('rgi-row-in-trash-hidden');
+            t.rowEl.classList.remove('rgi-row-in-trash-hidden', 'rgi-row-in-folder-hidden');
             t.rowEl.classList.add('rgi-row-pending-delete');
           }
         }
 
+        let deletedSinceSave = 0;
         try {
           const summary = await deleter.deleteConversations(liveTargets, {
             delayMs: this.ctrl.settings.deleteDelayMs,
@@ -87,6 +89,11 @@
                 const delKey = info.current._trashKey || canonicalKey(info.current.id);
                 if (delKey) {
                   store.removeConversations(new Set([delKey]));
+                  deletedSinceSave += 1;
+                  if (deletedSinceSave >= 3) {
+                    deletedSinceSave = 0;
+                    store.save({ sync: false });
+                  }
                 }
               }
               if (this.ctrl.modal.isOpen()) this.ctrl.modal.updateProgressUI();
@@ -179,14 +186,31 @@
 
     async checkAutoPurge() {
       if (!this.ctrl.isEnabled() || this.isPurging || root.features?.bulkDelete?.isDeleting) return;
+      if (document.hidden || document.documentElement.classList.contains('rgi-zen-mode')) return;
+      if (isTypingTarget()) return;
+      if (sel.getOpenOverlayMenus().length > 0 || sel.getOpenGeminiDialogs().length > 0) return;
+
       const durationMs = root.settings.TRASH_PURGE_POLICIES[this.ctrl.getPolicy()];
       if (!durationMs) return;
 
       const { folderIds, convKeys } = this.ctrl.store.getExpired(durationMs);
       if (folderIds.length === 0 && convKeys.length === 0) return;
 
+      const sidebarCount = sel.getConversations({
+        excludePinned: false,
+        includeHiddenByFolders: true,
+        includeTrashed: true,
+      }).length;
+      const autoSig = `${folderIds.join(',')}|${convKeys.join(',')}|${sidebarCount}`;
+      if (folderIds.length === 0 && autoSig === this._lastUnloadedAutoSig) return;
+
       log('debug', 'Running Trash auto-purge:', { folderIds, convKeys });
-      await this.purgeItems({ folderIds, convKeys, silentAuto: true });
+      const res = await this.purgeItems({ folderIds, convKeys, silentAuto: true });
+      if (res.purgedConvs === 0 && res.unloaded > 0) {
+        this._lastUnloadedAutoSig = autoSig;
+      } else {
+        this._lastUnloadedAutoSig = '';
+      }
     }
   }
 

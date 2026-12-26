@@ -16,6 +16,7 @@
     const inSelectionMode = Boolean(root.features?.bulkDelete?.selectionMode);
     const hideFiled = Boolean(ctrl.settings.hideFolderedFromRecent);
     let titlesUpdated = false;
+    let shouldSync = false;
 
     for (const conv of all) {
       const key = canonicalKey(conv.id);
@@ -25,7 +26,9 @@
       if (item && folder) {
         if (conv.title && conv.title !== 'Untitled conversation' && item.title !== conv.title) {
           item.title = conv.title;
+          item.updatedAt = Date.now();
           titlesUpdated = true;
+          shouldSync = true;
         }
         if (conv.url && item.url !== conv.url) {
           item.url = conv.url;
@@ -74,7 +77,7 @@
       }
     }
 
-    if (titlesUpdated) store.save({ sync: false });
+    if (titlesUpdated) store.save({ sync: shouldSync });
   }
 
   root.folders = Object.assign(root.folders || {}, { syncRecentRowsWithFolders });

@@ -141,3 +141,26 @@
 .rgi-modal-github {
   max-width: 440px;
 }
+
+/* Responsive / Firefox Android: keep bottom composer & Send button unobstructed */
+@media (max-width: 768px), (pointer: coarse) {
+  .rgi-bottom-dock {
+    top: 10px !important;
+    right: 10px !important;
+    bottom: auto !important;
+    max-width: calc(100vw - 72px) !important;
+  }
+
+  .rgi-handoff-fab-label {
+    display: none !important;
+  }
+
+  .rgi-handoff-fab {
+    padding: 0 8px !important;
+  }
+
+  .rgi-telemetry-pill {
+    padding: 0 8px !important;
+    gap: 6px !important;
+  }
+}

@@ -34,12 +34,17 @@
   }
 
   function serializeTable(tableEl) {
-    const rows = Array.from(tableEl.querySelectorAll('tr'));
-    if (rows.length === 0) return '';
-    const matrix = rows.map((tr) =>
-      Array.from(tr.querySelectorAll('th, td')).map((cell) =>
-        serializeChildren(cell, { inline: true }).replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim()
-      )
+    const rows = Array.from(
+      tableEl.querySelectorAll(':scope > thead > tr, :scope > tbody > tr, :scope > tfoot > tr, :scope > tr')
+    );
+    const finalRows = rows.length > 0 ? rows : Array.from(tableEl.querySelectorAll('tr'));
+    if (finalRows.length === 0) return '';
+    const matrix = finalRows.map((tr) =>
+      Array.from(tr.children)
+        .filter((c) => c.tagName === 'TH' || c.tagName === 'TD')
+        .map((cell) =>
+          serializeChildren(cell, { inline: true }).replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim()
+        )
     );
     const colCount = Math.max(...matrix.map((r) => r.length), 0);
     if (colCount === 0) return '';
@@ -61,10 +66,45 @@
     const indent = '  '.repeat(depth);
     const lines = items.map((li, idx) => {
       const marker = ordered ? `${idx + 1}. ` : '- ';
-      const content = serializeChildren(li, { listDepth: depth + 1 }).trim();
-      return `${indent}${marker}${content.replace(/\n{2,}/g, `\n${indent}  `)}`;
+      const ownParts = [];
+      const nestedParts = [];
+      for (const child of li.childNodes) {
+        if (child.nodeType === Node.ELEMENT_NODE && (child.tagName === 'UL' || child.tagName === 'OL')) {
+          const sub = serializeList(child, child.tagName === 'OL', depth + 1).replace(/^\n+|\n+$/g, '');
+          if (sub) nestedParts.push(sub);
+        } else {
+          ownParts.push(serializeNode(child, { listDepth: depth + 1 }));
+        }
+      }
+      const ownText = ownParts.join('').trim().replace(/\n{2,}/g, `\n${indent}  `);
+      const firstLine = `${indent}${marker}${ownText}`;
+      return nestedParts.length > 0 ? `${firstLine}\n${nestedParts.join('\n')}` : firstLine;
     });
     return `\n\n${lines.join('\n')}\n\n`;
+  }
+
+  function extractMathTex(node) {
+    if (!node || !node.matches) return null;
+    if (node.hasAttribute('data-math')) {
+      const tex = (node.getAttribute('data-math') || '').trim();
+      if (!tex) return null;
+      const isDisplay = node.classList?.contains('math-block') || node.tagName === 'DIV';
+      return isDisplay ? `\n\n$$\n${tex}\n$$\n\n` : `$${tex}$`;
+    }
+    if (node.classList?.contains('katex-display') || node.classList?.contains('katex')) {
+      const ann = node.querySelector('annotation[encoding="application/x-tex"], annotation');
+      const tex = (ann?.textContent || '').trim();
+      if (!tex) return null;
+      const isDisplay = node.classList.contains('katex-display') || Boolean(node.closest('.katex-display'));
+      return isDisplay ? `\n\n$$\n${tex}\n$$\n\n` : `$${tex}$`;
+    }
+    return null;
+  }
+
+  function computeSafeFence(rawCode) {
+    const matches = rawCode.match(/`{3,}/g) || [];
+    const maxRun = matches.reduce((m, s) => Math.max(m, s.length), 2);
+    return '`'.repeat(maxRun + 1);
   }
 
   function serializeNode(node, ctx = {}) {
@@ -74,13 +114,16 @@
     if (SKIP_TAGS.has(node.tagName) || isOwnedByExtension(node)) return '';
     if (node.matches && node.matches(SKIP_SELECTOR)) return '';
 
+    const mathMd = extractMathTex(node);
+    if (mathMd !== null) return mathMd;
+
     const tag = node.tagName;
 
     if (tag === 'PRE') {
       const codeEl = node.querySelector('code') || node;
       const rawCode = (codeEl.textContent || '').replace(/\r\n/g, '\n').replace(/\n+$/, '');
       const lang = detectCodeLanguage(node);
-      const fence = rawCode.includes('```') ? '~~~~' : '```';
+      const fence = computeSafeFence(rawCode);
       return `\n\n${fence}${lang}\n${rawCode}\n${fence}\n\n`;
     }
 
@@ -105,6 +148,15 @@
     if (tag === 'EM' || tag === 'I') {
       const inner = serializeChildren(node, ctx).trim();
       return inner ? `*${inner}*` : '';
+    }
+    if (tag === 'DEL' || tag === 'S') {
+      const inner = serializeChildren(node, ctx).trim();
+      return inner ? `~~${inner}~~` : '';
+    }
+    if (tag === 'IMG') {
+      const alt = (node.getAttribute('alt') || '').trim();
+      const src = (node.getAttribute('src') || '').trim();
+      return /^https?:\/\//i.test(src) ? `![${alt}](${src})` : alt;
     }
     if (tag === 'A') {
       const inner = serializeChildren(node, { inline: true }).trim();

@@ -20,7 +20,7 @@
           <p class="subtitle" data-i18n="optionsSubtitle">Multi-device Firefox Sync &amp; portable JSON backups</p>
         </div>
       </div>
-      <span class="version-badge" id="version-badge">v1.4.2</span>
+      <span class="version-badge" id="version-badge">v1.5.0</span>
     </header>
 
     <div class="banner" id="feedback-banner" role="status" aria-live="polite" hidden></div>
@@ -34,7 +34,7 @@
           </p>
         </div>
         <label class="switch-wrap" data-brand-sync title="Enable or disable Firefox Sync on this device">
-          <input type="checkbox" id="opt-enable-sync" class="switch">
+          <input type="checkbox" id="opt-enable-sync" class="switch" data-brand-sync aria-label="Enable Firefox Sync">
         </label>
       </div>
 
@@ -45,13 +45,13 @@
           <span class="sync-meta-pill" id="sync-meta-pill">0 KB / 100 KB</span>
         </div>
 
-        <div class="quota-track" data-brand-sync aria-label="Firefox Sync storage usage">
+        <div class="quota-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-brand-sync aria-label="Firefox Sync storage usage">
           <div class="quota-fill" id="sync-quota-fill"></div>
         </div>
 
         <div class="sync-details-row">
           <span class="muted" id="sync-details">Waiting for status…</span>
-          <button type="button" class="btn btn-primary" id="btn-sync-now">Sync now</button>
+          <button type="button" class="btn btn-primary" id="btn-sync-now" data-i18n="popupSyncNow">Sync now</button>
         </div>
       </div>
 
@@ -66,11 +66,11 @@
     <section class="card">
       <div class="card-head">
         <div>
-          <h2 data-i18n="optionsGistTitle">GitHub Gist Sync (PC ↔ Android)</h2>
-          <p class="card-sub" data-i18n="optionsGistSub">Real-time cross-device sync via a private Secret Gist on your own GitHub account (works on Firefox Android &amp; survives reinstalls).</p>
+          <h2 data-i18n="optionsGistTitle">GitHub Gist Sync (Cross-Device)</h2>
+          <p class="card-sub" data-i18n="optionsGistSub">Real-time cross-device sync via a private Secret Gist on your own GitHub account (works across Chrome, Firefox &amp; Android, and survives reinstalls).</p>
         </div>
         <label class="switch-wrap" title="Enable or disable GitHub Gist Sync on this device">
-          <input type="checkbox" id="opt-enable-gist-sync" class="switch">
+          <input type="checkbox" id="opt-enable-gist-sync" class="switch" aria-label="Enable GitHub Gist Sync">
         </label>
       </div>
 
@@ -112,8 +112,7 @@
       <div class="card-head">
         <div>
           <h2 data-i18n="optionsExportBackup">Export Backup</h2>
-          <p class="card-sub">Download a portable JSON snapshot of your folders, local instructions, filed chats, and
-            settings.</p>
+          <p class="card-sub" data-i18n="optionsExportSub">Download a portable JSON snapshot of your folders, instructions, filed chats, prompts, tags, GitHub links, and settings.</p>
         </div>
       </div>
 
@@ -141,7 +140,7 @@
           <input type="checkbox" id="opt-export-trash" checked>
           <span>Include Trash items</span>
         </label>
-        <button type="button" class="btn btn-primary" id="btn-export-json">Download JSON backup</button>
+        <button type="button" class="btn btn-primary" id="btn-export-json" data-i18n="optionsExportBtn">Download JSON backup</button>
       </div>
     </section>
 
@@ -150,12 +149,12 @@
       <div class="card-head">
         <div>
           <h2 data-i18n="optionsImportBackup">Import Backup</h2>
-          <p class="card-sub">Restore from a Groupir JSON backup file (validated locally, max 5 MB).</p>
+          <p class="card-sub" data-i18n="optionsImportSub">Restore from a Groupir JSON backup file (validated locally, max 5 MB).</p>
         </div>
       </div>
 
       <div class="import-picker-row">
-        <input type="file" id="import-file-input" accept=".json,application/json" class="file-input">
+        <input type="file" id="import-file-input" accept=".json,application/json" class="file-input" aria-label="Choose a Groupir JSON backup file">
       </div>
 
       <div class="import-preview" id="import-preview" hidden></div>
@@ -179,7 +178,7 @@
       </fieldset>
 
       <div class="card-actions-row card-actions-end">
-        <button type="button" class="btn btn-primary" id="btn-import-json" disabled>Import backup</button>
+        <button type="button" class="btn btn-primary" id="btn-import-json" data-i18n="optionsImportBtn" disabled>Import backup</button>
       </div>
     </section>
 
@@ -188,17 +187,17 @@
       <div class="card-head">
         <div>
           <h2 data-i18n="optionsDataManagement">Data Management</h2>
-          <p class="card-sub">Reset extension storage independently. Never deletes conversations on Gemini.</p>
+          <p class="card-sub" data-i18n="optionsDataManagementSub">Reset extension storage independently. Never deletes conversations on Gemini.</p>
         </div>
       </div>
 
       <div class="danger-rows">
         <div class="danger-row">
           <div>
-            <strong>Clear local extension data</strong>
-            <p class="muted">Removes saved folders and Trash on this device only.</p>
+            <strong data-i18n="optionsClearLocalTitle">Clear local extension data</strong>
+            <p class="muted" data-i18n="optionsClearLocalSub">Removes all locally saved folders, Trash, prompts, tags, GitHub links, tokens, and usage cache on this device and pauses Sync.</p>
           </div>
-          <button type="button" class="btn btn-danger-outline" id="btn-clear-local">Clear local</button>
+          <button type="button" class="btn btn-danger-outline" id="btn-clear-local" data-i18n="optionsClearLocalBtn">Clear local</button>
         </div>
 
         <div class="danger-row">
@@ -206,7 +205,7 @@
             <strong data-brand-sync>Clear Firefox Sync cloud copy</strong>
             <p class="muted" data-brand-sync>Deletes synced Groupir chunks from Firefox Sync (keeps local data intact).</p>
           </div>
-          <button type="button" class="btn btn-danger-outline" id="btn-clear-sync">Clear cloud sync</button>
+          <button type="button" class="btn btn-danger-outline" id="btn-clear-sync" data-i18n="optionsClearSyncBtn">Clear cloud sync</button>
         </div>
       </div>
     </section>

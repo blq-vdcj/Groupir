@@ -5,9 +5,28 @@
   const GITHUB_ORIGIN = 'https://api.github.com/*';
   const TOKEN_STORAGE_KEY = 'regroupini_github_token_v1';
   const SETTINGS_STORAGE_KEY = 'regroupini_settings_v1';
+  const PENDING_PERM_KEY = 'rgi_pending_gh_perm';
+  const PENDING_PERM_TTL_MS = 2 * 60 * 1000;
 
   const OWNER_REPO_RE = /^[a-zA-Z0-9_.-]{1,100}$/;
   const BRANCH_RE = /^[a-zA-Z0-9_./-]{0,128}$/;
+
+  function isSafeRepoSegment(val) {
+    return OWNER_REPO_RE.test(val) && val !== '.' && val !== '..';
+  }
+
+  function isSafeBranch(val) {
+    if (!BRANCH_RE.test(val)) return false;
+    return !val.split('/').some((seg) => seg === '.' || seg === '..');
+  }
+
+  function isAllowedSender(sender) {
+    if (!sender || !api?.runtime?.id || sender.id !== api.runtime.id) return false;
+    const url = sender.url || sender.tab?.url || '';
+    if (!url) return !sender.tab;
+    const extOrigin = api.runtime.getURL?.('') || '';
+    return (extOrigin && url.startsWith(extOrigin)) || url.startsWith('https://gemini.google.com/');
+  }
 
   async function hasGithubPermission() {
     if (!api?.permissions?.contains) return false;
@@ -34,7 +53,7 @@
     const cleanRepo = String(repo || '').trim().replace(/\.git$/i, '');
     const cleanBranch = String(branch || '').trim();
 
-    if (!OWNER_REPO_RE.test(cleanOwner) || !OWNER_REPO_RE.test(cleanRepo) || !BRANCH_RE.test(cleanBranch)) {
+    if (!isSafeRepoSegment(cleanOwner) || !isSafeRepoSegment(cleanRepo) || !isSafeBranch(cleanBranch)) {
       return { ok: false, reason: 'invalid_repo' };
     }
 
@@ -115,7 +134,7 @@
     const cleanBranch = String(branch || 'gemini').trim() || 'gemini';
     const fileName = ALLOWED_CODEBASE_FILES.has(targetFile) ? targetFile : 'CODEBASE.md';
 
-    if (!OWNER_REPO_RE.test(cleanOwner) || !OWNER_REPO_RE.test(cleanRepo) || !BRANCH_RE.test(cleanBranch)) {
+    if (!isSafeRepoSegment(cleanOwner) || !isSafeRepoSegment(cleanRepo) || !isSafeBranch(cleanBranch)) {
       return { ok: false, reason: 'invalid_repo' };
     }
     if (!(await hasGithubPermission())) {
@@ -164,23 +183,35 @@
     return { ok: false, status: lastStatus || 404, reason: 'not_found' };
   }
 
+  async function consumePendingPermIntent() {
+    const stores = [api?.storage?.session, api?.storage?.local].filter(Boolean);
+    for (const store of stores) {
+      try {
+        const res = await store.get(PENDING_PERM_KEY);
+        const intent = res?.[PENDING_PERM_KEY];
+        if (intent && typeof intent === 'object') {
+          await store.remove(PENDING_PERM_KEY).catch(() => {});
+          if (Date.now() - (Number(intent.at) || 0) <= PENDING_PERM_TTL_MS) return intent.target;
+        }
+      } catch {
+        // Ignore unavailable storage area
+      }
+    }
+    return '';
+  }
+
   if (api?.permissions?.onAdded) {
     api.permissions.onAdded.addListener(async (perms) => {
       const origins = Array.isArray(perms?.origins) ? perms.origins : [];
-      if (!origins.some((o) => o === GITHUB_ORIGIN || o.startsWith('https://api.github.com/'))) {
-        return;
-      }
+      if (!origins.some((o) => o === GITHUB_ORIGIN || o.startsWith('https://api.github.com/'))) return;
       if (!api?.storage?.local) return;
       try {
+        const target = await consumePendingPermIntent();
+        if (target !== 'gist' && target !== 'auto_refresh') return;
+        const key = target === 'gist' ? 'enableGistSync' : 'enableGithubAutoRefresh';
         const res = await api.storage.local.get(SETTINGS_STORAGE_KEY);
-        const cur = res?.[SETTINGS_STORAGE_KEY] && typeof res[SETTINGS_STORAGE_KEY] === 'object'
-          ? res[SETTINGS_STORAGE_KEY]
-          : {};
-        if (!cur.enableGithubAutoRefresh) {
-          await api.storage.local.set({
-            [SETTINGS_STORAGE_KEY]: { ...cur, enableGithubAutoRefresh: true },
-          });
-        }
+        const cur = res?.[SETTINGS_STORAGE_KEY] && typeof res[SETTINGS_STORAGE_KEY] === 'object' ? res[SETTINGS_STORAGE_KEY] : {};
+        if (!cur[key]) await api.storage.local.set({ [SETTINGS_STORAGE_KEY]: { ...cur, [key]: true } });
       } catch {
         // Ignore storage write failure
       }
@@ -189,9 +220,7 @@
 
   if (api?.runtime?.onMessage) {
     api.runtime.onMessage.addListener((message, sender, sendResponse) => {
-      if (sender && api.runtime.id && sender.id && sender.id !== api.runtime.id) {
-        return undefined;
-      }
+      if (!isAllowedSender(sender)) return undefined;
       if (!message || typeof message !== 'object') return undefined;
 
       let task = null;

@@ -75,7 +75,14 @@
       const isCardActive =
         (inSelectionMode && selectedIdsKey.length > 0) ||
         Boolean(this.ctrl.modalEl && this.ctrl.modalEl.isConnected);
+      const foldersSig = st.folders
+        .map((f) => `${f.id}:${f.parentId || ''}:${f.name}:${f.color}:${f.icon}:${f.badgeStyle}:${f.collapsed ? 1 : 0}:${f.sortOrder}:${f.updatedAt}`)
+        .join(';');
+      const itemsSig = Object.values(st.items)
+        .map((it) => `${it.key}:${it.folderId}:${it.title}`)
+        .join(';');
       const renderSig = [
+        this.store.revision,
         st.sectionCollapsed ? '1' : '0',
         sortMode,
         inSelectionMode ? '1' : '0',
@@ -84,8 +91,8 @@
         isCardActive ? '1' : '0',
         this.ctrl.newChat?.activeFolderId || '',
         selectedIdsKey,
-        JSON.stringify(st.folders),
-        JSON.stringify(st.items),
+        foldersSig,
+        itemsSig,
       ].join('|');
 
       if (this.sectionEl.childElementCount > 0 && this._lastRenderSig === renderSig) {

@@ -10,11 +10,13 @@
     buildCompactPayload,
     unpackCompactPayload,
     mergeFullSnapshots,
+    withSyncLock,
     readLocalSnapshot,
     writeLocalSnapshot,
     hasAnyUserData,
   } = root.sync;
 
+  const GITHUB_ORIGIN = 'https://api.github.com/*';
   const PUSH_DEBOUNCE_MS = 2200;
 
   class GistSyncEngine {
@@ -78,8 +80,8 @@
           return { ok: false, error: 'runtime_unavailable', ...(await this.getStatus()) };
         }
 
-        const localSnap = await readLocalSnapshot(this.api);
-        if (!localSnap.settings.enableGistSync && !forcePush) {
+        const initialSettings = await root.settings.load();
+        if (!initialSettings.enableGistSync && !forcePush) {
           return { ok: false, error: 'gist_sync_disabled', ...(await this.getStatus()) };
         }
 
@@ -94,34 +96,49 @@
           let remoteSnap = null;
           let remoteHash = null;
           if (pullRes.found && typeof pullRes.content === 'string') {
+            let parsed = null;
             try {
-              const parsed = JSON.parse(pullRes.content);
+              parsed = JSON.parse(pullRes.content);
+            } catch {
+              if (!forcePush) {
+                await this._writeMeta({ lastError: 'corrupt_remote_payload' });
+                return { ok: false, error: 'corrupt_remote_payload', ...(await this.getStatus()) };
+              }
+            }
+            if (parsed !== null) {
               remoteSnap = unpackCompactPayload(parsed);
+              if (!remoteSnap && !forcePush) {
+                await this._writeMeta({ lastError: 'unsupported_schema_version' });
+                return { ok: false, error: 'unsupported_schema_version', ...(await this.getStatus()) };
+              }
               if (remoteSnap) {
                 remoteHash = fnv1aHex(JSON.stringify(buildCompactPayload(remoteSnap)));
               }
-            } catch {
-              remoteSnap = null;
             }
           }
 
-          const localJsonBefore = JSON.stringify(buildCompactPayload(localSnap));
-          const localHashBefore = fnv1aHex(localJsonBefore);
-
-          let finalSnap = localSnap;
-          let pulledChanges = false;
-          if (remoteSnap) {
-            finalSnap = mergeFullSnapshots(localSnap, remoteSnap);
-            const mergedHash = fnv1aHex(JSON.stringify(buildCompactPayload(finalSnap)));
-            pulledChanges = mergedHash !== localHashBefore;
-            if (pulledChanges) {
-              await writeLocalSnapshot(this.api, finalSnap);
+          // Acquire cross-tab lock and re-read fresh local snapshot AFTER network RTT
+          const { finalJson, finalHash, pulledChanges, hasData } = await withSyncLock(async () => {
+            const freshLocal = await readLocalSnapshot(this.api);
+            const localHashBefore = fnv1aHex(JSON.stringify(buildCompactPayload(freshLocal)));
+            let finalSnap = freshLocal;
+            let pulled = false;
+            if (remoteSnap) {
+              finalSnap = mergeFullSnapshots(freshLocal, remoteSnap);
+              const mergedHash = fnv1aHex(JSON.stringify(buildCompactPayload(finalSnap)));
+              pulled = mergedHash !== localHashBefore;
+              if (pulled) await writeLocalSnapshot(this.api, finalSnap);
             }
-          }
+            const json = JSON.stringify(buildCompactPayload(finalSnap));
+            return {
+              finalJson: json,
+              finalHash: fnv1aHex(json),
+              pulledChanges: pulled,
+              hasData: hasAnyUserData(finalSnap),
+            };
+          });
 
-          const finalJson = JSON.stringify(buildCompactPayload(finalSnap));
-          const finalHash = fnv1aHex(finalJson);
-          const skipEmptyInitial = !forcePush && !remoteSnap && !hasAnyUserData(finalSnap);
+          const skipEmptyInitial = !forcePush && !remoteSnap && !hasData;
           const needsPush = !skipEmptyInitial && (forcePush || finalHash !== remoteHash);
 
           let gistId = pullRes.gistId || '';
@@ -139,13 +156,7 @@
           }
 
           const direction =
-            pulledChanges && needsPush
-              ? 'merge'
-              : pulledChanges
-                ? 'pull'
-                : needsPush
-                  ? 'push'
-                  : 'idle';
+            pulledChanges && needsPush ? 'merge' : pulledChanges ? 'pull' : needsPush ? 'push' : 'idle';
 
           await this._writeMeta({
             gistId,
@@ -173,10 +184,10 @@
       const settings = await root.settings.load();
       const meta = await this._readMeta();
       let hasToken = false;
-      if (this.api?.storage?.local) {
+      if (this.api?.runtime?.sendMessage) {
         try {
-          const res = await this.api.storage.local.get(STORAGE_KEYS.GIST_TOKEN);
-          hasToken = Boolean(typeof res?.[STORAGE_KEYS.GIST_TOKEN] === 'string' && res[STORAGE_KEYS.GIST_TOKEN].trim());
+          const st = await this.api.runtime.sendMessage({ type: 'RGI_GIST_STATUS' });
+          hasToken = Boolean(st?.ok && st.hasToken);
         } catch {
           hasToken = false;
         }
@@ -184,20 +195,20 @@
       let hasPermission = false;
       if (this.api?.permissions?.contains) {
         try {
-          hasPermission = await this.api.permissions.contains({ origins: ['https://api.github.com/*'] });
+          hasPermission = await this.api.permissions.contains({ origins: [GITHUB_ORIGIN] });
         } catch {
           hasPermission = false;
         }
       }
       return {
         enabled: Boolean(settings.enableGistSync),
-        hasToken,
         hasPermission,
+        hasToken,
         gistId: typeof meta.gistId === 'string' ? meta.gistId : '',
-        bytesUsed: Number(meta.bytesUsed) || 0,
         lastSyncAt: Number(meta.lastSyncAt) || null,
         lastSyncDirection: meta.lastSyncDirection || null,
         lastError: meta.lastError || null,
+        bytesUsed: Number(meta.bytesUsed) || 0,
       };
     }
   }

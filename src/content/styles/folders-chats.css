@@ -116,6 +116,12 @@
   display: inline-flex !important;
 }
 
+@media (hover: none), (pointer: coarse) {
+  .rgi-folder-chat-remove {
+    display: inline-flex !important;
+  }
+}
+
 /* Pending new-chat-in-folder floating pill */
 @keyframes rgi-pill-in {
   from {

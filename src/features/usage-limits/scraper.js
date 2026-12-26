@@ -38,6 +38,15 @@
     return chunks;
   }
 
+  const RESET_RE =
+    /(?:r[eé]initialisation|resets?|resetting|zur[uü]ckgesetzt|restablece|ripristina|redefine|リセット|重置|초기화)[^\n]{0,70}/i;
+  const CURRENT_HEADING_RE =
+    /(?:utilisation\s+actuelle|current\s+usage|uso\s+actual|aktuelle\s+nutzung|utilizzo\s+attuale|uso\s+atual|現在の使用量|当前使用|현재\s*사용)/i;
+  const WEEKLY_HEADING_RE =
+    /(?:limite\s+hebdomadaire|weekly\s+limit|l[ií]mite\s+semanal|w[oö]chentliches\s+limit|limite\s+settimanale|週間の上限|每周限额|주간\s*한도)/i;
+  const STOP_WEEKLY_RE =
+    /(?:param[eè]tres|usage\s+settings|profitez|get\s+up\s+to|configuraci[oó]n|einstellungen|impostazioni|設定)/i;
+
   function extractSectionMetric(fullText, headingRe, stopRe) {
     const match = headingRe.exec(fullText);
     if (!match) return null;
@@ -50,31 +59,21 @@
     const pctMatch = slice.match(/(\d{1,3})\s*%/);
     if (!pctMatch) return null;
     const pct = Math.max(0, Math.min(100, Number(pctMatch[1])));
-    const resetMatch = slice.match(
-      /(?:r[eé]initialisation|resets?|resetting|zur[uü]ckgesetzt|restablece)[^\n]{0,70}/i
-    );
+    const resetMatch = slice.match(RESET_RE);
     const resetText = resetMatch ? resetMatch[0].replace(/\s+/g, ' ').trim() : '';
     return { pct, resetText };
   }
 
   function parseUsageText(text) {
     if (!text) return null;
-    let current = extractSectionMetric(
-      text,
-      /(?:utilisation\s+actuelle|current\s+usage)/i,
-      /(?:limite\s+hebdomadaire|weekly\s+limit)/i
-    );
-    let weekly = extractSectionMetric(
-      text,
-      /(?:limite\s+hebdomadaire|weekly\s+limit)/i,
-      /(?:param[eè]tres|usage\s+settings|profitez|get\s+up\s+to)/i
-    );
+    let current = extractSectionMetric(text, CURRENT_HEADING_RE, WEEKLY_HEADING_RE);
+    let weekly = extractSectionMetric(text, WEEKLY_HEADING_RE, STOP_WEEKLY_RE);
 
     if (!current && !weekly) {
-      const pctMatches = Array.from(text.matchAll(/(\d{1,3})\s*%\s*(?:utilis[eé](?:\(s\))?|used)/gi));
-      const resetMatches = Array.from(
-        text.matchAll(/(?:r[eé]initialisation|resets?|resetting)[^\n]{0,70}/gi)
+      const pctMatches = Array.from(
+        text.matchAll(/(\d{1,3})\s*%\s*(?:utilis[eé](?:\(s\))?|used|usado|genutzt|usato|使用済み|已使用|사용)/gi)
       );
+      const resetMatches = Array.from(text.matchAll(new RegExp(RESET_RE.source, 'gi')));
       if (pctMatches.length > 0) {
         current = {
           pct: Math.max(0, Math.min(100, Number(pctMatches[0][1]))),
@@ -99,12 +98,34 @@
     };
   }
 
+  function scrapeFromProgressBars(doc) {
+    const bars = Array.from(doc.querySelectorAll?.('[role="progressbar"][aria-valuenow]') || []);
+    const values = [];
+    for (const bar of bars) {
+      const raw = Number(bar.getAttribute('aria-valuenow'));
+      const max = Number(bar.getAttribute('aria-valuemax')) || 100;
+      if (Number.isFinite(raw) && max > 0) {
+        values.push(Math.max(0, Math.min(100, Math.round((raw / max) * 100))));
+      }
+    }
+    if (values.length === 0) return null;
+    return {
+      currentPct: values[0],
+      currentReset: '',
+      weeklyPct: values.length > 1 ? values[1] : null,
+      weeklyReset: '',
+      updatedAt: Date.now(),
+    };
+  }
+
   function scrapeUsageFromDoc(doc = document) {
     if (!doc?.body) return null;
     const inner = doc.body.innerText || '';
     const fromInner = parseUsageText(inner);
     if (fromInner) return fromInner;
-    return parseUsageText(collectVisibleText(doc.body).join('\n'));
+    const fromTree = parseUsageText(collectVisibleText(doc.body).join('\n'));
+    if (fromTree) return fromTree;
+    return scrapeFromProgressBars(doc);
   }
 
   function formatAge(ts) {
@@ -158,6 +179,7 @@
     isUsagePage,
     isBgUsageTab,
     normalizedAccountKey,
+    parseUsageText,
     scrapeUsageFromDoc,
     formatAge,
     renderUsageGaugesInto,

@@ -11,11 +11,17 @@
   pointer-events: auto !important;
 }
 
+:root.rgi-stealth-deleting .cdk-overlay-backdrop {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 :root.rgi-stealth-deleting .cdk-overlay-container,
-:root.rgi-stealth-deleting .cdk-overlay-backdrop,
 :root.rgi-stealth-deleting .mat-mdc-menu-panel:not([data-rgi-owned="true"]),
 :root.rgi-stealth-deleting mat-dialog-container:not([data-rgi-owned="true"]),
 :root.rgi-stealth-deleting message-dialog:not([data-rgi-owned="true"]),
+:root.rgi-stealth-deleting [popover]:popover-open:not([data-rgi-owned="true"]),
+:root.rgi-stealth-deleting dialog[open]:not([data-rgi-owned="true"]),
 :root.rgi-stealth-deleting .rgi-force-actions .conversation-actions-container,
 :root.rgi-stealth-deleting .rgi-force-actions [data-test-id="actions-menu-button"],
 :root.rgi-stealth-deleting .rgi-force-actions .conversation-actions-menu-button,

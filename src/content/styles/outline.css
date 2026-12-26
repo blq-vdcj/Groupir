@@ -3,7 +3,7 @@
 .rgi-outline-popover {
   position: fixed !important;
   right: 20px !important;
-  bottom: 62px !important;
+  bottom: 100px !important;
   z-index: 2147483641 !important;
   width: min(340px, calc(100vw - 32px));
   max-height: min(420px, 60vh);
@@ -13,7 +13,7 @@
   overflow: hidden;
   border-radius: 16px !important;
   box-shadow: var(--rgi-shadow) !important;
-  background: var(--rgi-bg) !important;
+  background: var(--rgi-surface-elevated) !important;
 }
 
 .rgi-outline-head {

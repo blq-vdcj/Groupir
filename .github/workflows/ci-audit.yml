@@ -16,4 +16,6 @@ jobs:
           fetch-depth: 2
 
       - name: Run Groupir audit & test suite
-        run: python3 tests/run_tests.py
+        run: |
+          python3 tests/run_tests.py
+          node --test tests/unit.test.mjs

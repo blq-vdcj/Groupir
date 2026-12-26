@@ -16,12 +16,19 @@
     return String(n);
   }
 
+  const TURN_NODE_SELECTOR =
+    'user-query, model-response, [data-test-id="user-query"], [data-test-id="model-response"]';
+
   class TokenCounterFeature {
     constructor() {
       this.mounted = false;
       this.enabled = true;
       this.pillEl = null;
       this.timer = null;
+      this.pollTimer = null;
+      this._cachedTurnCount = -1;
+      this._cachedLastLen = -1;
+      this._cachedChatTok = 0;
       this._onInput = this._onInput.bind(this);
     }
 
@@ -30,7 +37,12 @@
       this.mounted = true;
       this.enabled = initialSettings.showTokenCounter !== false;
       document.addEventListener('input', this._onInput, true);
-      this.scheduleUpdate();
+      this.pollTimer = setInterval(() => {
+        if (!document.hidden && this.enabled && !root.isBulkOperationActive) {
+          this.render({ refreshThread: true });
+        }
+      }, 4000);
+      this.scheduleUpdate(true);
       log('debug', 'TokenCounterFeature initialized');
     }
 
@@ -41,31 +53,51 @@
         syncTelemetryDock();
         return;
       }
-      this.scheduleUpdate();
+      this.scheduleUpdate(true);
     }
 
     onRouteChange() {
-      this.scheduleUpdate();
+      this._cachedTurnCount = -1;
+      this._cachedLastLen = -1;
+      this.scheduleUpdate(true);
     }
 
     _onInput(event) {
       if (!this.enabled || root.isBulkOperationActive) return;
       const target = event.target;
       if (target instanceof Element && !sel.isOwnedByExtension(target)) {
-        this.scheduleUpdate();
+        this.scheduleUpdate(false);
       }
     }
 
-    scheduleUpdate() {
+    scheduleUpdate(refreshThread = false) {
       if (!this.mounted || !this.enabled) return;
+      if (refreshThread) this._pendingThreadRefresh = true;
       if (this.timer) clearTimeout(this.timer);
       this.timer = setTimeout(() => {
         this.timer = null;
-        this.render();
-      }, 350);
+        const doThread = Boolean(this._pendingThreadRefresh);
+        this._pendingThreadRefresh = false;
+        this.render({ refreshThread: doThread });
+      }, 300);
     }
 
-    render() {
+    _measureThreadTokens(force) {
+      const nodes = document.querySelectorAll(TURN_NODE_SELECTOR);
+      const count = nodes.length;
+      const lastLen = count > 0 ? (nodes[count - 1].textContent || '').length : 0;
+      if (!force && count === this._cachedTurnCount && lastLen === this._cachedLastLen) {
+        return { chatTok: this._cachedChatTok, turnCount: count };
+      }
+      let chatChars = 0;
+      for (const n of nodes) chatChars += (n.textContent || '').length;
+      this._cachedTurnCount = count;
+      this._cachedLastLen = lastLen;
+      this._cachedChatTok = chatChars > 0 ? Math.max(1, Math.round(chatChars / 4)) : 0;
+      return { chatTok: this._cachedChatTok, turnCount: count };
+    }
+
+    render({ refreshThread = false } = {}) {
       if (!this.enabled || !sel.isGeminiAppPage()) {
         if (this.pillEl && this.pillEl.isConnected) this.pillEl.hidden = true;
         syncTelemetryDock();
@@ -76,10 +108,9 @@
       const draftText = editor ? editor.value ?? editor.textContent ?? '' : '';
       const draftTok = estimateTokens(draftText);
 
-      const turns = sel.extractConversationTurns();
-      let chatChars = 0;
-      for (const t of turns) chatChars += (t.markdown || '').length;
-      const chatTok = chatChars > 0 ? Math.max(1, Math.round(chatChars / 4)) : 0;
+      const { chatTok, turnCount } = this._measureThreadTokens(
+        refreshThread || this._cachedTurnCount < 0
+      );
 
       if (draftTok === 0 && chatTok === 0) {
         if (this.pillEl && this.pillEl.isConnected) this.pillEl.hidden = true;
@@ -103,7 +134,7 @@
             : `~${formatCompact(chatTok)} tok`;
 
       this.pillEl.textContent = label;
-      this.pillEl.title = `Estimated tokens — Draft prompt: ~${draftTok.toLocaleString()} · Active chat (${turns.length} msgs): ~${chatTok.toLocaleString()}`;
+      this.pillEl.title = `Estimated tokens — Draft prompt: ~${draftTok.toLocaleString()} · Active chat (${turnCount} msgs): ~${chatTok.toLocaleString()}`;
 
       const slot = ensureBottomDock()?.tokensSlot;
       if (slot && this.pillEl.parentElement !== slot) {

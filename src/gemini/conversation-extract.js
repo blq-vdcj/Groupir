@@ -14,12 +14,14 @@
   function extractConversationId(linkEl, rowEl) {
     const anchor =
       (linkEl && linkEl.tagName === 'A' ? linkEl : null) ||
-      linkEl?.querySelector?.('a[href*="/app/"]') ||
-      rowEl?.querySelector?.('a[href*="/app/"]');
+      linkEl?.querySelector?.('a[href*="/app/"], a[href*="/gem/"]') ||
+      rowEl?.querySelector?.('a[href*="/app/"], a[href*="/gem/"]');
     const href = anchor?.getAttribute('href') || '';
-    const hrefMatch = href.match(/\/app\/([a-zA-Z0-9_-]{4,})/);
+    const hrefMatch =
+      href.match(/\/app\/([a-zA-Z0-9_-]{4,})/) ||
+      href.match(/\/gem\/[a-zA-Z0-9_-]{2,}\/([a-zA-Z0-9_-]{4,})/);
     if (hrefMatch) {
-      return { id: `href:${hrefMatch[1]}`, source: 'href', rawId: hrefMatch[1] };
+      return { id: `href:${hrefMatch[1]}`, source: 'href', rawId: hrefMatch[1], href };
     }
 
     const jslogTargets = [linkEl, rowEl, linkEl?.closest?.('[jslog]')];

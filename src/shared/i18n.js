@@ -36,7 +36,9 @@
     return String(text)
       .replace(/Firefox Sync/g, brand.syncName)
       .replace(/Firefox Account/g, brand.accountName)
-      .replace(/Firefox devices/g, `${brand.browserName} devices`);
+      .replace(/compte Firefox/gi, 'compte Google')
+      .replace(/Firefox devices/g, `${brand.browserName} devices`)
+      .replace(/appareils Firefox/gi, `appareils ${brand.browserName}`);
   }
 
   function t(key, fallback = '') {
@@ -54,6 +56,11 @@
 
   function localizeDocument(doc = document) {
     if (!doc?.querySelectorAll) return;
+    const api = root.extApi || (typeof browser !== 'undefined' ? browser : typeof chrome !== 'undefined' ? chrome : null);
+    const uiLang = (api?.i18n?.getUILanguage?.() || navigator?.language || 'en').split('-')[0].toLowerCase();
+    if (doc.documentElement && uiLang) {
+      doc.documentElement.lang = uiLang;
+    }
     const brand = getBrowserBrand();
     for (const node of doc.querySelectorAll('[data-i18n]')) {
       const key = node.getAttribute('data-i18n');

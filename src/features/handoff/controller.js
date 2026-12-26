@@ -112,8 +112,8 @@
       if (curInfo && foldersApi?.isEnabled?.()) {
         const folder = foldersApi.getFolderInfoForConversation(curInfo.id);
         if (folder) {
-          folderPath = foldersApi.getFolderPathLabel(folder.id);
-          const effective = foldersApi.store?.getEffectiveInstructions?.(folder.id);
+          folderPath = foldersApi.getFolderPathLabel(folder.folderId);
+          const effective = foldersApi.store?.getEffectiveInstructions?.(folder.folderId);
           if (effective?.text) folderInstructions = effective.text;
         }
       }

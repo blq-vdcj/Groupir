@@ -135,7 +135,7 @@
           ? el(
               'button',
               {
-                className: `rgi-folder-sort-btn${sortMode !== 'manual' ? ' rgi-active' : ''}`,
+                className: `rgi-icon-btn rgi-icon-btn-sm rgi-folder-sort-btn${sortMode !== 'manual' ? ' rgi-active' : ''}`,
                 attrs: {
                   type: 'button',
                   title: sortTitles[sortMode] || sortTitles.manual,

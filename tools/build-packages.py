@@ -26,6 +26,7 @@ CHROME_ONLY_FILES = {"src/background/service-worker.js"}
 def build_chrome_manifest(firefox_manifest: dict) -> dict:
     chrome_manifest = json.loads(json.dumps(firefox_manifest))
     chrome_manifest.pop("browser_specific_settings", None)
+    chrome_manifest["minimum_chrome_version"] = "102"
     chrome_manifest["background"] = {
         "service_worker": "src/background/service-worker.js",
     }

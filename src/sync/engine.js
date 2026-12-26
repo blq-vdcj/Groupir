@@ -7,9 +7,12 @@
     SYNC_QUOTA_BYTES,
     SYNC_META_KEY,
     SYNC_CHUNK_PREFIX,
+    fnv1aHex,
+    buildCompactPayload,
     mergeFullSnapshots,
     packForSyncStorage,
     unpackFromSyncStorage,
+    withSyncLock,
     readLocalMeta,
     writeLocalMeta,
     readLocalSnapshot,
@@ -113,90 +116,87 @@
       const { forcePush = false, pushOnly = false } = options;
       if (this.inflightSync) return this.inflightSync;
 
-      const run = async () => {
-        if (!this.hasSyncApi()) {
-          return { ok: false, error: 'sync_unavailable', ...(await this.getSyncStatus()) };
-        }
-
-        const deviceId = await this._ensureDeviceId();
-        const localSnap = await this.readLocalSnapshot();
-        if (!localSnap.settings.enableSync && !forcePush && !pushOnly) {
-          return { ok: false, error: 'sync_disabled', ...(await this.getSyncStatus()) };
-        }
-
-        try {
-          const allSyncData = await this.api.storage.sync.get(null);
-          const remote = pushOnly ? null : await unpackFromSyncStorage(allSyncData);
-
-          let finalSnap = localSnap;
-          let pulledChanges = false;
-
-          if (remote && remote.snapshot) {
-            const localPackedBefore = await packForSyncStorage(localSnap, deviceId);
-            finalSnap = mergeFullSnapshots(localSnap, remote.snapshot);
-            const mergedPackedCheck = await packForSyncStorage(finalSnap, deviceId);
-            pulledChanges =
-              localPackedBefore.ok &&
-              mergedPackedCheck.ok &&
-              localPackedBefore.hash !== mergedPackedCheck.hash;
-
-            if (pulledChanges) await this.writeLocalSnapshot(finalSnap);
+      const run = () =>
+        withSyncLock(async () => {
+          if (!this.hasSyncApi()) {
+            return { ok: false, error: 'sync_unavailable', ...(await this.getSyncStatus()) };
           }
 
-          const packed = await packForSyncStorage(finalSnap, deviceId);
-          if (!packed.ok) {
+          const deviceId = await this._ensureDeviceId();
+          const localSnap = await this.readLocalSnapshot();
+          if (!localSnap.settings.enableSync && !forcePush && !pushOnly) {
+            return { ok: false, error: 'sync_disabled', ...(await this.getSyncStatus()) };
+          }
+
+          try {
+            const allSyncData = await this.api.storage.sync.get(null);
+            const unpacked = pushOnly ? { status: 'empty' } : await unpackFromSyncStorage(allSyncData);
+
+            if (!forcePush && (unpacked.status === 'unsupported' || unpacked.status === 'corrupt')) {
+              await writeLocalMeta(this.api, { lastError: unpacked.reason });
+              return { ok: false, error: unpacked.reason, ...(await this.getSyncStatus()) };
+            }
+
+            const remote = unpacked.status === 'ok' ? unpacked : null;
+            let finalSnap = localSnap;
+            let pulledChanges = false;
+
+            if (remote && remote.snapshot) {
+              const localHashBefore = fnv1aHex(JSON.stringify(buildCompactPayload(localSnap)));
+              finalSnap = mergeFullSnapshots(localSnap, remote.snapshot);
+              const mergedHash = fnv1aHex(JSON.stringify(buildCompactPayload(finalSnap)));
+              pulledChanges = localHashBefore !== mergedHash;
+              if (pulledChanges) await this.writeLocalSnapshot(finalSnap);
+            }
+
+            const packed = await packForSyncStorage(finalSnap, deviceId);
+            if (!packed.ok) {
+              await writeLocalMeta(this.api, {
+                lastError: packed.error,
+                bytesUsed: packed.totalBytes,
+                quotaBytes: SYNC_QUOTA_BYTES,
+              });
+              return { ok: false, error: packed.error, ...(await this.getSyncStatus()) };
+            }
+
+            const remoteHash = remote?.meta?.hash || null;
+            const skipEmptyInitialPush = !pushOnly && !forcePush && !remote && !hasAnyUserData(finalSnap);
+            const needsPush = !skipEmptyInitialPush && (pushOnly || forcePush || remoteHash !== packed.hash);
+
+            if (needsPush) {
+              this.lastPushedHash = packed.hash;
+              const staleKeys = Object.keys(allSyncData || {}).filter((k) => {
+                if (!k.startsWith(SYNC_CHUNK_PREFIX)) return false;
+                const idx = Number(k.slice(SYNC_CHUNK_PREFIX.length));
+                return Number.isInteger(idx) && idx >= packed.chunkCount;
+              });
+              // Remove excess chunks BEFORE set() to avoid transient >100 KiB quota spikes
+              if (staleKeys.length > 0) await this.api.storage.sync.remove(staleKeys);
+              await this.api.storage.sync.set(packed.batch);
+            }
+
+            const direction =
+              pulledChanges && needsPush ? 'merge' : pulledChanges ? 'pull' : needsPush ? 'push' : 'idle';
+
             await writeLocalMeta(this.api, {
-              lastError: packed.error,
+              lastSyncAt: Date.now(),
+              lastSyncDirection: direction,
+              lastError: null,
               bytesUsed: packed.totalBytes,
               quotaBytes: SYNC_QUOTA_BYTES,
+              compressed: packed.compressed,
+              chunkCount: packed.chunkCount,
             });
-            return { ok: false, error: packed.error, ...(await this.getSyncStatus()) };
+
+            return { ok: true, direction, ...(await this.getSyncStatus()) };
+          } catch (err) {
+            const msg = err?.message || 'Browser Sync error';
+            const errCode = /quota/i.test(msg) ? 'quota_exceeded' : msg;
+            log('warn', 'Browser Sync failed:', err);
+            await writeLocalMeta(this.api, { lastError: errCode });
+            return { ok: false, error: errCode, ...(await this.getSyncStatus()) };
           }
-
-          const remoteHash = remote?.meta?.hash || null;
-          const skipEmptyInitialPush = !pushOnly && !forcePush && !remote && !hasAnyUserData(finalSnap);
-          const needsPush = !skipEmptyInitialPush && (pushOnly || forcePush || remoteHash !== packed.hash);
-
-          if (needsPush) {
-            this.lastPushedHash = packed.hash;
-            await this.api.storage.sync.set(packed.batch);
-
-            const staleKeys = Object.keys(allSyncData || {}).filter((k) => {
-              if (!k.startsWith(SYNC_CHUNK_PREFIX)) return false;
-              const idx = Number(k.slice(SYNC_CHUNK_PREFIX.length));
-              return Number.isInteger(idx) && idx >= packed.chunkCount;
-            });
-            if (staleKeys.length > 0) await this.api.storage.sync.remove(staleKeys);
-          }
-
-          const direction =
-            pulledChanges && needsPush
-              ? 'merge'
-              : pulledChanges
-                ? 'pull'
-                : needsPush
-                  ? 'push'
-                  : 'idle';
-
-          await writeLocalMeta(this.api, {
-            lastSyncAt: Date.now(),
-            lastSyncDirection: direction,
-            lastError: null,
-            bytesUsed: packed.totalBytes,
-            quotaBytes: SYNC_QUOTA_BYTES,
-            compressed: packed.compressed,
-            chunkCount: packed.chunkCount,
-          });
-
-          return { ok: true, direction, ...(await this.getSyncStatus()) };
-        } catch (err) {
-          const msg = err?.message || 'Browser Sync error';
-          const errCode = /quota/i.test(msg) ? 'quota_exceeded' : msg;
-          log('warn', 'Browser Sync failed:', err);
-          await writeLocalMeta(this.api, { lastError: errCode });
-          return { ok: false, error: errCode, ...(await this.getSyncStatus()) };
-        }
-      };
+        });
 
       this.inflightSync = run().finally(() => {
         this.inflightSync = null;

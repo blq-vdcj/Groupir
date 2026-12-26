@@ -20,12 +20,11 @@
 
   function findAttachedFileChips(matchFragment = '') {
     const frag = normalizeText(matchFragment);
-    const zone = findPromptDropZone();
-    const scope = zone?.parentElement || document.body;
+    const scope = findPromptDropZone();
     if (!scope) return [];
 
     const candidates = scope.querySelectorAll(
-      'file-preview, uploader-file-preview, [class*="file-preview"], [class*="attachment"], [class*="chip"], mat-chip, mat-chip-row'
+      'file-preview, uploader-file-preview, [class*="file-preview"], [class*="attachment"], mat-chip, mat-chip-row'
     );
     const hits = [];
     for (const node of candidates) {
@@ -82,26 +81,30 @@
     const stem = dotIdx > 0 ? filename.slice(0, dotIdx) : filename;
     const ext = dotIdx > 0 ? filename.slice(dotIdx) : '.md';
 
-    const sections = text.split(/\n(?=### File: )/);
+    const splitLargeSection = (sec) => {
+      if (utf8Len(sec) <= maxBytes) return [sec];
+      const parts = [];
+      let buf = '', bufBytes = 0;
+      for (const line of sec.split('\n')) {
+        const next = buf ? `\n${line}` : line, nb = utf8Len(next);
+        if (buf && bufBytes + nb > maxBytes) { parts.push(buf); buf = line; bufBytes = utf8Len(line); }
+        else { buf += next; bufBytes += nb; }
+      }
+      if (buf) parts.push(buf);
+      return parts;
+    };
+    const sections = text.split(/\n(?=### File: )/).flatMap(splitLargeSection);
     const rawChunks = [];
-    let current = '';
-    let currentBytes = 0;
-
+    let current = '', currentBytes = 0;
     for (const sec of sections) {
-      const piece = current ? `\n${sec}` : sec;
-      const pieceBytes = utf8Len(piece);
+      const piece = current ? `\n${sec}` : sec, pieceBytes = utf8Len(piece);
       if (current && currentBytes + pieceBytes > maxBytes) {
         rawChunks.push(current.trimEnd() + '\n');
         current = sec;
         currentBytes = utf8Len(sec);
-      } else {
-        current += piece;
-        currentBytes += pieceBytes;
-      }
+      } else { current += piece; currentBytes += pieceBytes; }
     }
-    if (current.trim()) {
-      rawChunks.push(current.trimEnd() + '\n');
-    }
+    if (current.trim()) rawChunks.push(current.trimEnd() + '\n');
 
     const total = rawChunks.length;
     return rawChunks.map((body, idx) => {
@@ -146,9 +149,14 @@
   }
 
   function tryFileInputAttach({ pageWin, dt }) {
-    const inputs = Array.from(document.querySelectorAll('input[type="file"]')).filter(
-      (inp) => !sel.isOwnedByExtension(inp) && !inp.disabled
-    );
+    const inputs = Array.from(document.querySelectorAll('input[type="file"]')).filter((inp) => {
+      if (sel.isOwnedByExtension(inp) || inp.disabled) return false;
+      const accept = String(inp.getAttribute('accept') || '').trim().toLowerCase();
+      if (accept && /^(?:image|audio|video)\//i.test(accept) && !accept.includes('text') && !accept.includes('.md') && !accept.includes('*/*')) {
+        return false;
+      }
+      return true;
+    });
     const EventCtor = pageWin.Event || Event;
     for (const input of inputs) {
       try {
@@ -226,6 +234,7 @@
   }
 
   root.githubImport = Object.assign(root.githubImport || {}, {
+    splitMarkdownIntoChunks,
     attachTextFileToPrompt,
   });
 })();

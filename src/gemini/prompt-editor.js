@@ -63,26 +63,27 @@
     return null;
   }
 
-  function insertTextIntoPromptEditor(editor, text) {
+  function writeEditorContent(editor, text, { replace = false } = {}) {
     if (!editor || !editor.isConnected || !text) return false;
     try {
       editor.focus();
 
       if (editor.tagName === 'TEXTAREA' || editor.tagName === 'INPUT') {
         const current = editor.value.trim();
-        editor.value = current ? `${text}\n\n${current}` : `${text}\n\n`;
+        editor.value = replace ? text : current ? `${text}\n\n${current}` : `${text}\n\n`;
         editor.dispatchEvent(new Event('input', { bubbles: true }));
         editor.dispatchEvent(new Event('change', { bubbles: true }));
         editor.setSelectionRange(editor.value.length, editor.value.length);
         return true;
       }
 
-      const existingText = (editor.textContent || '').trim();
-      const lines = text.split(/\r?\n/);
+      const existingText = replace ? '' : (editor.textContent || '').trim();
+      const lines = String(text).split(/\r?\n/);
 
       editor.textContent = '';
       editor.classList.remove('ql-blank');
 
+      let lastLine = null;
       for (const line of lines) {
         const p = document.createElement('p');
         if (line.length > 0) {
@@ -91,18 +92,21 @@
           p.appendChild(document.createElement('br'));
         }
         editor.appendChild(p);
+        lastLine = p;
       }
 
-      const sep = document.createElement('p');
-      sep.appendChild(document.createElement('br'));
-      editor.appendChild(sep);
-
-      let caretLine = sep;
-      if (existingText) {
-        const existingP = document.createElement('p');
-        existingP.textContent = existingText;
-        editor.appendChild(existingP);
-        caretLine = existingP;
+      let caretLine = lastLine;
+      if (!replace) {
+        const sep = document.createElement('p');
+        sep.appendChild(document.createElement('br'));
+        editor.appendChild(sep);
+        caretLine = sep;
+        if (existingText) {
+          const existingP = document.createElement('p');
+          existingP.textContent = existingText;
+          editor.appendChild(existingP);
+          caretLine = existingP;
+        }
       }
 
       editor.dispatchEvent(
@@ -116,7 +120,7 @@
       editor.dispatchEvent(new Event('change', { bubbles: true }));
 
       const selection = window.getSelection();
-      if (selection) {
+      if (selection && caretLine) {
         const range = document.createRange();
         range.selectNodeContents(caretLine);
         range.collapse(false);
@@ -125,23 +129,19 @@
       }
       return true;
     } catch (err) {
-      log('warn', 'Failed to pre-fill prompt editor:', err);
+      log('warn', 'Failed to write prompt editor:', err);
       return false;
     }
   }
 
-  function fillPromptEditor(text) {
+  function insertTextIntoPromptEditor(editor, text) {
+    return writeEditorContent(editor, text, { replace: false });
+  }
+
+  function fillPromptEditor(text, { mode = 'replace' } = {}) {
     const editor = findPromptEditor();
     if (!editor) return false;
-    editor.focus();
-    if (editor.tagName === 'TEXTAREA' || editor.tagName === 'INPUT') {
-      editor.value = text;
-      editor.dispatchEvent(new Event('input', { bubbles: true }));
-      return true;
-    }
-    editor.textContent = text;
-    editor.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
-    return true;
+    return writeEditorContent(editor, text, { replace: mode !== 'prepend' });
   }
 
   root.selectors = Object.assign(root.selectors || {}, {

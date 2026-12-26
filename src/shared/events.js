@@ -8,9 +8,20 @@
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
-  function hasExternalMutations(mutations, isOwnedFn) {
+  const CHAT_STREAM_CONTAINER_SELECTOR =
+    'main, chat-window, model-response, user-query, [data-test-id="chat-history-container"], message-content';
+
+  function isInsideChatStream(node) {
+    if (!(node instanceof Element)) return false;
+    if (node === document.body || node === document.documentElement) return false;
+    return Boolean(node.closest(CHAT_STREAM_CONTAINER_SELECTOR));
+  }
+
+  function hasExternalMutations(mutations, isOwnedFn, options = {}) {
+    const { ignoreMainChat = false } = options;
     for (const m of mutations) {
       if (isOwnedFn(m.target)) continue;
+      if (ignoreMainChat && isInsideChatStream(m.target)) continue;
       if (m.type === 'childList') {
         const touched = [...m.addedNodes, ...m.removedNodes];
         const allOwned =

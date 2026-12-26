@@ -16,6 +16,14 @@ MAX_FILE_BYTES = 150 * 1024
 
 SKIP_DIRS = {
     ".git",
+    ".agent",
+    ".venv",
+    "venv",
+    "env",
+    ".idea",
+    ".vscode",
+    ".pytest_cache",
+    "coverage",
     "dist",
     "build",
     "node_modules",
@@ -27,13 +35,31 @@ SKIP_DIRS = {
 
 SKIP_FILENAMES = {
     "codebase.md",
+    "diff.md",
     "package-lock.json",
     "yarn.lock",
     "pnpm-lock.yaml",
     "cargo.lock",
     "poetry.lock",
     ".ds_store",
+    ".env",
+    ".npmrc",
+    ".pypirc",
+    ".netrc",
+    "id_rsa",
+    "id_ed25519",
+    "id_ecdsa",
 }
+
+SENSITIVE_EXTS = {".pem", ".key", ".p12", ".pfx", ".crt", ".der", ".jks", ".keystore"}
+SENSITIVE_NAME_RE = re.compile(
+    r"^(?:\.env(?:\..+)?|credentials(?:\.[^/]+)?\.json|secrets?(?:\.[^/]+)?\.(?:json|ya?ml|toml|txt)|id_(?:rsa|ed25519|ecdsa).*)$",
+    re.IGNORECASE,
+)
+SECRET_CONTENT_RE = re.compile(
+    r"(?:\b(?:ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16})\b|-----BEGIN "
+    + r"[A-Z ]*PRIVATE KEY-----)"
+)
 
 BINARY_EXTS = {
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".bmp", ".tiff", ".avif",
@@ -66,11 +92,12 @@ def should_skip(rel_path: str) -> bool:
     if any(p.lower() in SKIP_DIRS for p in parts[:-1]):
         return True
     base = parts[-1].lower()
-    if base in SKIP_FILENAMES:
+    if base in SKIP_FILENAMES or SENSITIVE_NAME_RE.match(base):
         return True
     if base.endswith(".min.js") or base.endswith(".min.css"):
         return True
-    if Path(base).suffix.lower() in BINARY_EXTS:
+    ext = Path(base).suffix.lower()
+    if ext in BINARY_EXTS or ext in SENSITIVE_EXTS:
         return True
     return False
 
@@ -80,31 +107,44 @@ def safe_fence(text: str) -> str:
     return "`" * max(3, longest + 1)
 
 
-def list_candidate_files(repo_root: Path) -> list[str]:
+def list_candidate_files(repo_root: Path, allow_untracked: bool = False) -> list[str]:
     tracked = git_output(repo_root, ["ls-files"])
     if tracked:
         return sorted(tracked.splitlines())
+    if not allow_untracked:
+        return []
     return sorted(
         p.relative_to(repo_root).as_posix()
         for p in repo_root.rglob("*")
-        if p.is_file()
+        if not p.is_symlink() and p.is_file()
     )
 
 
-def pack_repository(repo_root: Path, output_path: Path, repo_label: str = "", branch: str = "main") -> tuple[int, int]:
+def pack_repository(
+    repo_root: Path,
+    output_path: Path,
+    repo_label: str = "",
+    branch: str = "main",
+    allow_untracked: bool = False,
+) -> tuple[int, int]:
     sha = git_output(repo_root, ["rev-parse", "HEAD"])
     short_sha = sha[:7] if sha else "unknown"
+    resolved_root = repo_root.resolve()
     files = []
     skipped = 0
 
-    for rel in list_candidate_files(repo_root):
+    for rel in list_candidate_files(repo_root, allow_untracked=allow_untracked):
         if should_skip(rel):
             skipped += 1
             continue
         full = repo_root / rel
-        if not full.is_file():
+        if full.is_symlink() or not full.is_file():
+            skipped += 1
             continue
         try:
+            if not full.resolve().is_relative_to(resolved_root):
+                skipped += 1
+                continue
             raw = full.read_bytes()
         except OSError:
             skipped += 1
@@ -113,6 +153,10 @@ def pack_repository(repo_root: Path, output_path: Path, repo_label: str = "", br
             skipped += 1
             continue
         text = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
+        if SECRET_CONTENT_RE.search(text):
+            print(f"[pack-codebase] Skipped potential secret file: {rel}", file=sys.stderr)
+            skipped += 1
+            continue
         files.append((rel, text))
 
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -190,9 +234,16 @@ def main() -> int:
     parser.add_argument("--diff-output", type=Path, default=None, help="Optional path to write unified DIFF.md (HEAD~1..HEAD)")
     parser.add_argument("--repo-label", default="")
     parser.add_argument("--branch", default="main")
+    parser.add_argument("--allow-untracked", action="store_true", help="Fallback to directory walk when not inside a git repo")
     args = parser.parse_args()
 
-    count, size = pack_repository(args.repo_dir.resolve(), args.output.resolve(), args.repo_label, args.branch)
+    count, size = pack_repository(
+        args.repo_dir.resolve(),
+        args.output.resolve(),
+        args.repo_label,
+        args.branch,
+        allow_untracked=args.allow_untracked,
+    )
     print(f"Packed {count} files -> {args.output} ({size / 1024:.1f} KB)")
     if args.diff_output:
         ok, dsize = pack_diff(args.repo_dir.resolve(), args.diff_output.resolve(), args.repo_label, args.branch)

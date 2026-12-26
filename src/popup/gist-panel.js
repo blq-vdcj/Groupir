@@ -82,7 +82,9 @@
           this.hint.textContent = 'Permissions API unavailable';
           return;
         }
-        // Must be called synchronously in user gesture for Firefox
+        // Record intent fire-and-forget before synchronous permissions.request()
+        const permStore = api?.storage?.session || api?.storage?.local;
+        permStore?.set?.({ rgi_pending_gh_perm: { target: 'gist', at: Date.now() } })?.catch?.(() => {});
         let reqPromise;
         try {
           reqPromise = api.permissions.request({ origins: [GITHUB_ORIGIN] });
@@ -92,17 +94,23 @@
           this.hint.textContent = 'Could not request api.github.com permission';
           return;
         }
-        Promise.resolve(reqPromise).then(async (granted) => {
-          if (!granted) {
+        Promise.resolve(reqPromise)
+          .then(async (granted) => {
+            if (!granted) {
+              this.optEnable.checked = false;
+              this.box.hidden = true;
+              this.hint.textContent = 'Permission for api.github.com was not granted';
+              return;
+            }
+            const next = await settingsApi.save({ enableGistSync: true });
+            await this.tabBridge.syncSettingsToTab(next);
+            await this.load();
+          })
+          .catch(() => {
             this.optEnable.checked = false;
             this.box.hidden = true;
-            this.hint.textContent = 'Permission for api.github.com was not granted';
-            return;
-          }
-          const next = await settingsApi.save({ enableGistSync: true });
-          await this.tabBridge.syncSettingsToTab(next);
-          await this.load();
-        });
+            this.hint.textContent = 'Permission request failed';
+          });
         return;
       }
 

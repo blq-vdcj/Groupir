@@ -21,25 +21,22 @@
   ];
 
   const MORE_IMPORTS_KEYWORDS = [
-    "plus d'importations",
-    'plus d’importations',
-    'plus d importations',
-    'more imports',
-    'more uploads',
-    'more options',
+    "plus d'importations", 'plus d’importations', 'plus d importations',
+    'more imports', 'more uploads', 'more options', 'weitere importe', 'más importaciones', 'altre importazioni',
   ];
 
   const IMPORT_CODE_KEYWORDS = [
-    'import code',
-    'importer du code',
-    'github',
-    'code repository',
-    'dépôt de code',
-    'depot de code',
+    'import code', 'importer du code', 'github', 'code repository', 'dépôt de code', 'depot de code',
+    'code importieren', 'importar código', 'importar codigo', 'importa codice', 'コードをインポート',
   ];
 
-  const IMPORT_CONFIRM_KEYWORDS = ['import', 'importer', 'add', 'ajouter', 'connect', 'connecter'];
-  const REMOVE_CHIP_KEYWORDS = ['remove', 'delete', 'close', 'clear', 'supprimer', 'retirer', 'fermer'];
+  const IMPORT_CONFIRM_KEYWORDS = [
+    'import', 'importer', 'importieren', 'importar', 'importa', 'インポート', 'add', 'ajouter', 'connect', 'connecter',
+  ];
+  const CANCEL_DIALOG_KEYWORDS = ['cancel', 'annuler', 'abbrechen', 'cancelar', 'annulla', 'キャンセル', 'close', 'fermer'];
+  const REMOVE_CHIP_KEYWORDS = [
+    'remove', 'delete', 'close', 'clear', 'supprimer', 'retirer', 'fermer', 'entfernen', 'eliminar', 'rimuovi',
+  ];
 
   function parseGithubRepoLabel(url) {
     const m = String(url || '').trim().match(GITHUB_URL_RE);
@@ -213,10 +210,16 @@
         (btn) => !sel.isOwnedByExtension(btn) && isVisible(btn)
       );
       const submitBtn =
+        buttons.find((btn) => btn.getAttribute('type') === 'submit') ||
         buttons.find((btn) => {
           const text = normalizeText(`${btn.textContent || ''} ${btn.getAttribute('aria-label') || ''}`);
           return IMPORT_CONFIRM_KEYWORDS.some((kw) => text === kw || text.startsWith(`${kw} `));
-        }) || null;
+        }) ||
+        buttons.filter((btn) => {
+          const text = normalizeText(`${btn.textContent || ''} ${btn.getAttribute('aria-label') || ''}`);
+          return text && !CANCEL_DIALOG_KEYWORDS.some((kw) => text === kw || text.startsWith(`${kw} `));
+        }).slice(-1)[0] ||
+        null;
 
       if (urlInput && submitBtn) {
         return { dialog: dlg, urlInput, branchInput, submitBtn };

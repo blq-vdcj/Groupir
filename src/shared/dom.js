@@ -49,6 +49,16 @@
     return normalized;
   }
 
+  function isPersistableConvKey(convIdOrRaw) {
+    const key = canonicalKey(convIdOrRaw);
+    return key && !key.startsWith('dom:') ? key : '';
+  }
+
+  function isTypingTarget(node = document.activeElement) {
+    if (!node) return false;
+    return node.tagName === 'INPUT' || node.tagName === 'TEXTAREA' || Boolean(node.isContentEditable);
+  }
+
   function el(tag, options = {}, children = []) {
     const node = document.createElement(tag);
     if (options.className) node.className = options.className;
@@ -138,6 +148,8 @@
     isSafeKey,
     createSafeMap,
     canonicalKey,
+    isPersistableConvKey,
+    isTypingTarget,
     el,
     svgIcon,
     isVisible,

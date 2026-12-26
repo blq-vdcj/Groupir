@@ -118,7 +118,7 @@
       cfg: syncCfg,
       cfgTs: Number(snap.settingsTs) || 0,
       acc: accounts,
-      ...(root.sync.packExtras ? root.sync.packExtras(snap) : {}),
+      ...(root.sync.packExtras ? root.sync.packExtras(snap, tombstoneTtlMs) : {}),
     };
   }
 

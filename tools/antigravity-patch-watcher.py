@@ -11,7 +11,7 @@ import hashlib
 import json
 import os
 import re
-import shutil
+import secrets
 import sys
 import time
 import urllib.error
@@ -21,6 +21,53 @@ from pathlib import Path
 MAX_PATCH_BYTES = 512 * 1024
 PATCH_GLOB = "groupir-patch-*.md"
 FM_RE = re.compile(r"^---\r?\n([\s\S]*?)\r?\n---\s*")
+LOOPBACK_ADDR_RE = re.compile(r"^(?:127\.0\.0\.1|localhost|\[::1\]):(\d{1,5})$")
+SAFE_LABEL_RE = re.compile(r"[^a-zA-Z0-9_./-]")
+
+
+def is_valid_loopback_address(addr: str) -> bool:
+    m = LOOPBACK_ADDR_RE.match(addr)
+    if not m:
+        return False
+    port = int(m.group(1))
+    return 1 <= port <= 65535
+
+
+def read_regular_file_bounded(path: Path, max_bytes: int) -> bytes | None:
+    if path.is_symlink():
+        return None
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError:
+        return None
+    try:
+        st = os.fstat(fd)
+        if not os.path.isfile(path) or st.st_size == 0 or st.st_size > max_bytes:
+            return None
+        with os.fdopen(fd, "rb") as fh:
+            data = fh.read(max_bytes + 1)
+        return None if (not data or len(data) > max_bytes) else data
+    except OSError:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        return None
+
+
+def write_new_file_nofollow(path: Path, data: bytes) -> None:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+    except Exception:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        raise
 
 
 def parse_frontmatter(text: str) -> dict:
@@ -50,17 +97,17 @@ def load_state(state_path: Path) -> dict:
 
 def save_state(state_path: Path, state: dict) -> None:
     state_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = state_path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
+    tmp = state_path.with_name(f"{state_path.name}.{secrets.token_hex(6)}.tmp")
+    write_new_file_nofollow(tmp, json.dumps(state, indent=2, sort_keys=True).encode("utf-8"))
     tmp.replace(state_path)
 
 
 def trigger_antigravity_review(dest_path: Path, meta: dict, args: argparse.Namespace) -> bool:
     if args.no_api:
         return False
-    addr = args.ls_address or os.environ.get("ANTIGRAVITY_LS_ADDRESS", "").strip()
-    token = args.csrf_token or os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "").strip()
-    project_id = args.project_id or os.environ.get("ANTIGRAVITY_PROJECT_ID", "").strip()
+    addr = (args.ls_address or os.environ.get("ANTIGRAVITY_LS_ADDRESS", "")).strip()
+    token = (args.csrf_token or os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "")).strip()
+    project_id = (args.project_id or os.environ.get("ANTIGRAVITY_PROJECT_ID", "")).strip()
 
     if not addr or not token:
         print(
@@ -69,7 +116,12 @@ def trigger_antigravity_review(dest_path: Path, meta: dict, args: argparse.Names
         )
         return False
 
-    repo_label = meta.get("repo") or dest_path.stem
+    if not is_valid_loopback_address(addr):
+        print(f"[watcher] Refusing non-loopback LS address: {addr}", file=sys.stderr)
+        return False
+
+    raw_label = meta.get("repo") or dest_path.stem
+    repo_label = SAFE_LABEL_RE.sub("", raw_label)[:80] or dest_path.stem
     payload = {
         "title": f"Review Gemini Patch: {repo_label}",
         "model": args.model,
@@ -118,14 +170,8 @@ def sweep_once(watch_dir: Path, inbox_dir: Path, state_path: Path, args: argpars
     handled = 0
 
     for src in sorted(watch_dir.glob(PATCH_GLOB)):
-        if not src.is_file():
-            continue
-        try:
-            size = src.stat().st_size
-            if size == 0 or size > MAX_PATCH_BYTES:
-                continue
-            raw = src.read_bytes()
-        except OSError:
+        raw = read_regular_file_bounded(src, MAX_PATCH_BYTES)
+        if raw is None:
             continue
 
         digest = hashlib.sha256(raw).hexdigest()
@@ -139,13 +185,16 @@ def sweep_once(watch_dir: Path, inbox_dir: Path, state_path: Path, args: argpars
 
         inbox_dir.mkdir(parents=True, exist_ok=True)
         dest = inbox_dir / src.name
-        if dest.exists():
+        if dest.exists() or dest.is_symlink():
             dest = inbox_dir / f"{src.stem}-{digest[:6]}{src.suffix}"
 
-        if args.move:
-            shutil.move(str(src), str(dest))
-        else:
-            shutil.copy2(str(src), str(dest))
+        try:
+            write_new_file_nofollow(dest, raw)
+            if args.move:
+                src.unlink(missing_ok=True)
+        except OSError as exc:
+            print(f"[watcher] Failed to import {src.name}: {exc}", file=sys.stderr)
+            continue
 
         print(f"[watcher] Imported patch -> {dest}")
         conv_started = trigger_antigravity_review(dest, meta, args)
@@ -173,10 +222,13 @@ def main() -> int:
     parser.add_argument("--once", action="store_true", help="Run a single sweep and exit")
     parser.add_argument("--no-api", action="store_true", help="Only route patches to .agent/inbox/ (skip Antigravity API)")
     parser.add_argument("--model", default="pro", help="Antigravity model tier for review conversations (default: pro)")
-    parser.add_argument("--ls-address", default="", help="Override ANTIGRAVITY_LS_ADDRESS")
-    parser.add_argument("--csrf-token", default="", help="Override ANTIGRAVITY_CSRF_TOKEN")
+    parser.add_argument("--ls-address", default="", help="Override ANTIGRAVITY_LS_ADDRESS (loopback only)")
+    parser.add_argument("--csrf-token", default="", help="Deprecated: prefer ANTIGRAVITY_CSRF_TOKEN env var")
     parser.add_argument("--project-id", default="", help="Override ANTIGRAVITY_PROJECT_ID")
     args = parser.parse_args()
+
+    if args.csrf_token:
+        print("[watcher] Warning: passing --csrf-token via CLI exposes it to local process listings; prefer ANTIGRAVITY_CSRF_TOKEN.", file=sys.stderr)
 
     inbox_dir = args.repo_dir / ".agent" / "inbox"
     state_path = inbox_dir / ".watcher-state.json"

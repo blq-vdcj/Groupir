@@ -13,11 +13,40 @@
     unpackCompactPayload,
   } = root.sync;
 
-  const SYNC_QUOTA_BYTES = 102400; // Firefox Sync: 100 KiB total
+  const SYNC_QUOTA_BYTES = 102400; // Firefox/Chrome Sync: 100 KiB total
   const SYNC_SAFE_BUDGET_BYTES = 98000;
-  const SYNC_CHUNK_MAX_CHARS = 6600; // Well below Firefox's 8,192 B per-item limit
+  const SYNC_ITEM_SAFE_BYTES = 7800; // Strictly below 8,192 B QUOTA_BYTES_PER_ITEM
   const SYNC_META_KEY = 'rgi_sync_meta';
   const SYNC_CHUNK_PREFIX = 'rgi_sync_c';
+
+  function splitByItemByteBudget(str, maxItemBytes = SYNC_ITEM_SAFE_BYTES) {
+    if (!str) return [''];
+    const chunks = [];
+    let pos = 0;
+    while (pos < str.length) {
+      const keyOverhead = utf8ByteLength(`${SYNC_CHUNK_PREFIX}${chunks.length}`) + 2;
+      const budget = Math.max(256, maxItemBytes - keyOverhead);
+      let hi = Math.min(str.length, pos + budget);
+      // Avoid splitting a UTF-16 surrogate pair
+      if (hi < str.length && hi > pos) {
+        const code = str.charCodeAt(hi - 1);
+        if (code >= 0xd800 && code <= 0xdbff) hi -= 1;
+      }
+      let slice = str.slice(pos, hi);
+      while (hi > pos + 1 && utf8ByteLength(JSON.stringify(slice)) > budget) {
+        const ratio = budget / Math.max(budget + 1, utf8ByteLength(JSON.stringify(slice)));
+        hi = Math.max(pos + 1, pos + Math.floor((hi - pos) * Math.min(0.95, ratio)));
+        if (hi < str.length && hi > pos) {
+          const code = str.charCodeAt(hi - 1);
+          if (code >= 0xd800 && code <= 0xdbff) hi = Math.max(pos + 1, hi - 1);
+        }
+        slice = str.slice(pos, hi);
+      }
+      chunks.push(slice);
+      pos = hi;
+    }
+    return chunks;
+  }
 
   async function packForSyncStorage(snap, deviceId) {
     const attemptPack = async (opts) => {
@@ -28,11 +57,7 @@
       const useGzip = Boolean(gzB64 && gzB64.length < plainJson.length);
       const wireStr = useGzip ? gzB64 : plainJson;
 
-      const chunks = [];
-      for (let i = 0; i < wireStr.length; i += SYNC_CHUNK_MAX_CHARS) {
-        chunks.push(wireStr.slice(i, i + SYNC_CHUNK_MAX_CHARS));
-      }
-      if (chunks.length === 0) chunks.push('');
+      const chunks = splitByItemByteBudget(wireStr);
 
       const meta = {
         v: SYNC_SCHEMA_VERSION,
@@ -66,30 +91,42 @@
   }
 
   async function unpackFromSyncStorage(allSyncData) {
-    if (!allSyncData || typeof allSyncData !== 'object') return null;
+    if (!allSyncData || typeof allSyncData !== 'object') return { status: 'empty' };
     const meta = allSyncData[SYNC_META_KEY];
-    if (!meta || typeof meta !== 'object' || meta.v !== SYNC_SCHEMA_VERSION) return null;
+    if (!meta) return { status: 'empty' };
+    if (typeof meta !== 'object') return { status: 'corrupt', reason: 'invalid_sync_meta' };
+    if (meta.v !== SYNC_SCHEMA_VERSION) {
+      return { status: 'unsupported', reason: `unsupported_schema_v${meta.v}` };
+    }
 
     const count = Number(meta.n);
-    if (!Number.isInteger(count) || count < 1 || count > 256) return null;
+    if (!Number.isInteger(count) || count < 1 || count > 256) {
+      return { status: 'corrupt', reason: 'invalid_chunk_count' };
+    }
 
     const parts = [];
     for (let i = 0; i < count; i += 1) {
       const chunk = allSyncData[`${SYNC_CHUNK_PREFIX}${i}`];
-      if (typeof chunk !== 'string') return null;
+      if (typeof chunk !== 'string') return { status: 'corrupt', reason: 'missing_sync_chunk' };
       parts.push(chunk);
     }
 
-    const wireStr = parts.join('');
-    const jsonStr = meta.enc === 'gz' ? await gunzipFromBase64(wireStr) : wireStr;
-    const snapshot = unpackCompactPayload(JSON.parse(jsonStr));
-    return snapshot ? { meta, snapshot } : null;
+    try {
+      const wireStr = parts.join('');
+      const jsonStr = meta.enc === 'gz' ? await gunzipFromBase64(wireStr) : wireStr;
+      const snapshot = unpackCompactPayload(JSON.parse(jsonStr));
+      return snapshot ? { status: 'ok', meta, snapshot } : { status: 'corrupt', reason: 'invalid_sync_payload' };
+    } catch {
+      return { status: 'corrupt', reason: 'corrupt_sync_payload' };
+    }
   }
 
   root.sync = Object.assign(root.sync || {}, {
     SYNC_QUOTA_BYTES,
+    SYNC_ITEM_SAFE_BYTES,
     SYNC_META_KEY,
     SYNC_CHUNK_PREFIX,
+    splitByItemByteBudget,
     packForSyncStorage,
     unpackFromSyncStorage,
   });

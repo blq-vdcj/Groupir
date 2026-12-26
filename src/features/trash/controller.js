@@ -138,7 +138,7 @@
     _onMutations(mutations) {
       if (root.isBulkOperationActive) return;
       if (!this.isEnabled() && this.getTotalCount() === 0) return;
-      if (hasExternalMutations(mutations, sel.isOwnedByExtension)) {
+      if (hasExternalMutations(mutations, sel.isOwnedByExtension, { ignoreMainChat: true })) {
         this.scheduleSync();
       }
     }

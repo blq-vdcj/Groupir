@@ -26,6 +26,8 @@
 .rgi-modal {
   width: 100%;
   max-width: 440px;
+  max-height: 90dvh;
+  overflow-y: auto;
   border-radius: 22px;
   padding: 20px 22px 18px;
   background: var(--rgi-surface-elevated);
@@ -156,6 +158,7 @@
 .rgi-modal-actions-split {
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .rgi-modal-actions-left,

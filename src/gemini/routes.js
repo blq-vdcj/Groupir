@@ -37,20 +37,32 @@
 
   function getAccountKey(urlString = window.location.href) {
     const prefix = getAccountPrefix(urlString);
-    return prefix ? prefix.slice(1) : 'default';
+    if (!prefix || prefix === '/u/0') return 'default';
+    return prefix.slice(1);
   }
 
   function getCurrentConversationInfo(urlString = window.location.href) {
     try {
       const url = new URL(urlString);
       if (url.hostname !== 'gemini.google.com') return null;
-      const m = url.pathname.match(/^(?:\/u\/\d+)?\/app\/([a-zA-Z0-9_-]{4,})(?:\/|$)/);
-      if (!m) return null;
+      const appMatch = url.pathname.match(/^(?:\/u\/\d+)?\/app\/([a-zA-Z0-9_-]{4,})(?:\/|$)/);
+      const gemMatch = !appMatch
+        ? url.pathname.match(/^(?:\/u\/\d+)?\/gem\/([a-zA-Z0-9_-]{2,})\/([a-zA-Z0-9_-]{4,})(?:\/|$)/)
+        : null;
+      if (!appMatch && !gemMatch) return null;
       const prefix = getAccountPrefix(urlString);
+      if (gemMatch) {
+        return {
+          id: `href:${gemMatch[2]}`,
+          rawId: gemMatch[2],
+          gemId: gemMatch[1],
+          url: `${prefix}/gem/${gemMatch[1]}/${gemMatch[2]}`,
+        };
+      }
       return {
-        id: `href:${m[1]}`,
-        rawId: m[1],
-        url: `${prefix}/app/${m[1]}`,
+        id: `href:${appMatch[1]}`,
+        rawId: appMatch[1],
+        url: `${prefix}/app/${appMatch[1]}`,
       };
     } catch {
       return null;

@@ -80,7 +80,7 @@
       }
 
       if (status.lastError) {
-        this.dot.className = 'status-dot err';
+        this.dot.className = 'status-dot error';
         this.statusText.textContent = `Gist Sync error: ${status.lastError}`;
         this.details.textContent = 'Verify your token has Gists (Read & Write) permission.';
         return;
@@ -104,7 +104,9 @@
           this.showBanner('Permissions API unavailable in this browser.', 'error');
           return;
         }
-        // Must be synchronous inside user gesture for Firefox
+        // Record intent fire-and-forget before synchronous permissions.request()
+        const permStore = api?.storage?.session || api?.storage?.local;
+        permStore?.set?.({ rgi_pending_gh_perm: { target: 'gist', at: Date.now() } })?.catch?.(() => {});
         let reqPromise;
         try {
           reqPromise = api.permissions.request({ origins: [GITHUB_ORIGIN] });
@@ -113,25 +115,30 @@
           this.showBanner('Could not request permission for api.github.com.', 'error');
           return;
         }
-        Promise.resolve(reqPromise).then(async (granted) => {
-          if (!granted) {
+        Promise.resolve(reqPromise)
+          .then(async (granted) => {
+            if (!granted) {
+              this.optEnable.checked = false;
+              this.showBanner('Permission for api.github.com was not granted.', 'error');
+              return;
+            }
+            await settingsApi.save({ enableGistSync: true });
+            const st = await gistEngine.getStatus();
+            if (st.hasToken) {
+              const res = await gistEngine.syncNow();
+              this.showBanner(
+                res.ok ? `GitHub Gist Sync enabled (${DIR_LABELS[res.direction] || 'synced'}).` : `Gist Sync warning: ${res.error}`,
+                res.ok ? 'ok' : 'error'
+              );
+            } else {
+              this.showBanner('GitHub Gist Sync enabled — paste your GitHub token below.', 'info');
+            }
+            await this.refreshAll();
+          })
+          .catch(() => {
             this.optEnable.checked = false;
-            this.showBanner('Permission for api.github.com was not granted.', 'error');
-            return;
-          }
-          await settingsApi.save({ enableGistSync: true });
-          const st = await gistEngine.getStatus();
-          if (st.hasToken) {
-            const res = await gistEngine.syncNow();
-            this.showBanner(
-              res.ok ? `GitHub Gist Sync enabled (${DIR_LABELS[res.direction] || 'synced'}).` : `Gist Sync warning: ${res.error}`,
-              res.ok ? 'ok' : 'error'
-            );
-          } else {
-            this.showBanner('GitHub Gist Sync enabled — paste your GitHub token below.', 'info');
-          }
-          await this.refreshAll();
-        });
+            this.showBanner('Permission request for api.github.com failed.', 'error');
+          });
         return;
       }
 

@@ -1,13 +1,13 @@
 <div align="center">
   <img src="icons/icon-96.png" alt="Groupir Logo" width="84" height="84" />
-  <h1>Groupir - Gemini Quality of Life</h1>
+  <h1>Groupir - Quality of Life for Gemini</h1>
   <p>
     <strong>Groupir</strong> turns Google Gemini (<code>gemini.google.com/app</code>) into a clean, organized workspace with Material 3 folders &amp; subfolders, reversible Trash, silent bulk delete, Send to Antigravity (Brief &amp; Code Patch), GitHub Refresh &amp; Auto-Refresh, and native Browser / GitHub Gist Sync — 100% private, zero data collection.
   </p>
   <p>
     <img src="https://img.shields.io/badge/Firefox-Manifest%20V3-FF7139?logo=firefoxbrowser&logoColor=white" alt="Firefox MV3" />
     <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3" />
-    <img src="https://img.shields.io/badge/Version-1.4.2-0b57d0" alt="Version 1.4.2" />
+    <img src="https://img.shields.io/badge/Version-1.5.0-0b57d0" alt="Version 1.5.0" />
     <img src="https://img.shields.io/badge/Privacy-Zero%20Data%20Collection-146c2e" alt="Zero Data Collection" />
     <img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT License" />
   </p>
@@ -108,7 +108,7 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 - **Prompt Snippets Library (`Alt + Shift + P`)**: save, edit, categorize, and insert reusable prompt templates in 1 click (synced across devices via Firefox Sync, with 4 built-in developer starters).
 - **Cross-Folder Chat Tags (`Alt + Shift + T`)**: attach multiple `#tags` (`#bug`, `#archi`, `#todo`, `#review`, `#spec`, custom tags) to any conversation and filter across folders directly from the Command Palette.
 - **Jump to Turn (`Alt + Shift + O` or dock `≡` button)**: floating outline of every user prompt in the active discussion — click any turn to smoothly scroll directly to it with a subtle highlight pulse.
-- **Live Token Counter & Usage Limits (`5h` / `7d`)**: harmonized Material 3 bottom-right dock pairing live `5h` and `7d` usage gauges (auto-synced from `gemini.google.com/usage` in the background) with estimated draft + chat tokens (both toggleable in the popup).
+- **Live Token Counter & Usage Limits (`5h` / `7d`)**: harmonized Material 3 bottom-right dock pairing live `5h` and `7d` usage gauges (auto-synced from `gemini.google.com/usage` via a short-lived background tab every 10 min / 3 min post-prompt on desktop) with estimated draft + chat tokens (both toggleable in the popup).
 - **Fork / Continue in a fresh chat (`Alt + Shift + F` or `⑂` dock button)**: when a discussion gets heavy, generate a clean Markdown continuation brief in 1 click, open a fresh chat directly in the same folder, carry over the linked GitHub repo, and pre-fill the prompt box.
 - **Customizable Reading Width (Wide / Full) & Zen Mode (`Alt + Shift + Z`)**: expand Gemini's chat column (`Standard`, `Wide`, or `Full width`) so wide code blocks and tables never get cramped, and toggle distraction-free **Zen Mode** anytime.
 - **Diff-Only GitHub Refresh (`DIFF.md`)**: on subsequent refreshes inside the same Gemini chat, Groupir automatically fetches `DIFF.md` (`HEAD~1..HEAD`, typically 2–15 KB instead of ~600 KB) to save ~95% of tokens (`Alt + Click` on `↻ GitHub` forces a full `CODEBASE.md` snapshot anytime).
@@ -149,20 +149,19 @@ View live tab status (recent, pinned, folders, and Trash counts), toggle multi-s
 ## Privacy & Security
 
 - **Zero data collection**: declares `data_collection_permissions: { required: ["none"] }`.
-- **Zero third-party dependencies & opt-in network only**: 100% plain JavaScript, CSS, and HTML — no bundler, no analytics, and zero network calls by default. Only if you explicitly enable **GitHub Auto-Refresh**, Firefox requests `optional_host_permissions` for `https://api.github.com/*` to check commit SHAs and fetch `CODEBASE.md` directly from your browser.
-- **Minimal permissions & strict CSP**: only `storage` and `activeTab` required at install, explicit strict `content_security_policy` (`default-src 'self'; connect-src 'self' https://api.github.com;`) on extension pages, and content scripts strictly scoped to `https://gemini.google.com/`, `/app*`, and `/u/*/app*`.
-- **Hardened DOM & isolated storage**: zero `innerHTML`/`eval`, `Object.create(null)` safe maps, `event.isTrusted` input guards, streaming 2 MiB decompression cap, and local-only GitHub tokens isolated in the background script (never synced, backed up, or exposed to `gemini.google.com`).
+- **Zero third-party dependencies & opt-in network only**: 100% plain JavaScript, CSS, and HTML — no bundler, no analytics, and zero third-party network calls by default. Only if you explicitly enable **GitHub Auto-Refresh** or **GitHub Gist Sync**, the browser requests `optional_host_permissions` for `https://api.github.com/*` directly from your browser's background script.
+- **Minimal permissions & strict CSP**: only `storage` and `activeTab` required at install, explicit strict `content_security_policy` (`default-src 'self'; connect-src 'self' https://api.github.com;`) on extension pages, and content scripts strictly scoped to `https://gemini.google.com/*` (active on `/app`, `/gem/*`, `/u/*`, and `/usage`).
+- **Hardened DOM & isolated storage**: zero `innerHTML`/`eval`, `Object.create(null)` safe maps, `event.isTrusted` input guards, streaming 2 MiB decompression cap, and local-only GitHub tokens read exclusively in the background script (never synced, backed up, or read by `gemini.google.com` content scripts).
 
 ---
 
 ## Installation
 
 ### From Mozilla Add-ons (Firefox)
-Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 140.0`, Firefox Android `>= 142.0`).  
-After installing, right-click the Groupir toolbar icon and choose **Always allow on gemini.google.com** (Firefox Manifest V3 requires granting host access once), then reload Gemini (`Ctrl + Shift + R`).
+Install the signed extension directly from **addons.mozilla.org** (Firefox `>= 140.0`, Firefox Android `>= 142.0`), then open or reload `https://gemini.google.com/app`.
 
 ### From Chrome Web Store (Chrome / Chromium)
-Install directly from the **Chrome Web Store** (or load the unpacked `dist/groupir-v1.4.2-chrome.zip` archive via `chrome://extensions` with **Developer mode** enabled), then open or reload `https://gemini.google.com/app`.
+Install directly from the **Chrome Web Store** (or load the unpacked `dist/groupir-v1.5.0-chrome.zip` archive via `chrome://extensions` with **Developer mode** enabled), then open or reload `https://gemini.google.com/app`.
 
 ### Local Development / Testing (Firefox)
 1. Open `about:debugging#/runtime/this-firefox` in Firefox.
@@ -179,18 +178,20 @@ python3 tools/build-packages.py
 ```
 
 This generates both release archives in `dist/` (containing only `manifest.json`, `_locales/`, `icons/`, and `src/` — `docs/`, `.agent/`, `.github/`, `tests/`, and `tools/` are excluded):
-- **Firefox (AMO)**: `dist/groupir-v1.4.2-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
-- **Chrome (Chrome Web Store)**: `dist/groupir-v1.4.2-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
+- **Firefox (AMO)**: `dist/groupir-v1.5.0-firefox.zip` (and `.xpi`) — with `browser_specific_settings` and `background.scripts`.
+- **Chrome (Chrome Web Store)**: `dist/groupir-v1.5.0-chrome.zip` — with `background.service_worker` (`src/background/service-worker.js`) and no Gecko-only keys.
 
 ### Run Automated Tests & Security Audit
 ```bash
 python3 tests/run_tests.py
+node --test tests/unit.test.mjs
 ```
 
 ---
 
 ## Changelog
 
+- **`v1.5.0`**: **360° Forensic Hardening, Chrome/AMO Store Readiness & Zero-Dep Unit Test Suite** — renamed to *"Groupir - Quality of Life for Gemini"* (Chrome Web Store brand compliance) with `16×16`/`32×32` icons and `minimum_chrome_version: "102"`; fixed **Command Palette**, **Fork Chat**, **Send to Antigravity**, **Drag-to-Trash**, **Jump to Turn** (`--rgi-surface-elevated`), and **Prompt Library** (`UI_ICONS.edit`); fixed `permissions.onAdded` intent routing (Gist Sync vs Auto-Refresh); isolated `GIST_TOKEN` strictly in background (`RGI_GIST_STATUS`) and hardened Chrome MV3 `usage-refresh.js` (`sender.url` + merged `storage.session`); added cross-tab `navigator.locks` + post-RTT re-read, full tombstones & `storage.onChanged` for Prompts/Tags/GitHub Links, Folders↔Trash split-brain reconciliation, `u/0 → default` + Gemini Gems (`/gem/<id>/<convId>`) support, 7800 B surrogate-safe sync chunking, complete Backup & *Clear local*; eliminated streaming `MutationObserver` storms & `/usage` background-tab full bootstrap; added responsive Firefox Android layout (`@media` dock/modales/touch actions + honest local-only Firefox Sync notice), WCAG contrasts, centralized modal `Escape`/focus-trap, Quill `<p>` editor injection, multi-language `/usage` + GitHub Import, KaTeX/nested-list Markdown fixes, hardened Python companion tools, expanded EN/FR i18n, and added `tests/unit.test.mjs` (`12/12` `node --test` checks) + CSS/icon/250-line CI guards.
 - **`v1.4.2`**: 360° audit polish — preserved device-local `enableGithubAutoRefresh` and `zenMode` across Sync merges (`src/sync/pack.js`, `src/sync/merge.js`), trimmed `src/gemini/deleter-stealth.js` under 250 lines (`0` files > 249 lines codebase-wide), and relaxed SPA route polling from `800 ms` to `1500 ms` for lighter battery usage on Firefox Android.
 - **`v1.4.1`**: Fixed Trash permanent purge & bulk delete on Gemini's new `gds-sidenav-list` DOM — resolved `querySelector` tree-order trap in `findActionsMenuButton()` (`src/gemini/conversations.js`) that matched the outer `[data-test-id="actions-menu-button"]` wrapper instead of the inner `<button class="mat-mdc-menu-trigger" aria-haspopup="menu">`.
 - **`v1.4.0`**: **Fork / Continue in a fresh chat** (`Alt + Shift + F`, `⑂` dock button — summarizes context, opens a fresh chat in the same folder, carries over the linked GitHub repo, and pre-fills the prompt), **Wide Mode (Standard / Wide / Full width) + Zen Mode** (`Alt + Shift + Z`), and **fixed Trash permanent purge on Gemini's new `gds-sidenav-list` DOM** (`button.mat-mdc-menu-trigger[aria-haspopup="menu"]`, instant stealth row box, clean `.click()` trigger, and `.cdk-overlay-container` / `:popover-open` menu scanning).
@@ -439,7 +440,7 @@ Groupir/
     │   ├── gist-card.js              # GitHub Gist Sync (PC <-> Android) card UI & actions
     │   ├── backup-card.js            # JSON export/import & danger zone actions
     │   └── options.js                # Options page bootstrapper & feedback banner
-    └── popup/                        # Firefox toolbar popup
+    └── popup/                        # Toolbar popup (Firefox & Chrome)
         ├── popup.html
         ├── popup.css                 # Popup shell, header, status card & settings layout
         ├── popup-controls.css        # Switches, selects, mini buttons & GitHub inputs

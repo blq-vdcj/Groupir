@@ -28,7 +28,7 @@ def test_manifest_and_versions() -> list[str]:
 
     if manifest.get("manifest_version") != 3:
         errs.append("manifest_version must be 3")
-    if manifest.get("name") != "Groupir - Gemini Quality of Life":
+    if manifest.get("name") != "Groupir - Quality of Life for Gemini":
         errs.append(f"unexpected extension name: {manifest.get('name')}")
     if manifest.get("browser_specific_settings", {}).get("gecko", {}).get("id") != "regroupini@blq.dev":
         errs.append("gecko.id must remain regroupini@blq.dev")
@@ -140,7 +140,7 @@ def test_refs_and_security() -> list[str]:
         if re.search(r"\bfetch\s*\(", txt) and not rel.startswith("src/background/"):
             errs.append(f"unexpected fetch() in {rel}")
         if ("GITHUB_TOKEN" in txt or "GIST_TOKEN" in txt) and not rel.startswith(
-            ("src/shared/schema", "src/popup/github-panel", "src/popup/gist-panel", "src/options/gist-card", "src/sync/gist-engine", "src/background/")
+            ("src/shared/schema", "src/sync/storage-io", "src/popup/github-panel", "src/popup/gist-panel", "src/options/gist-card", "src/background/")
         ):
             errs.append(f"unexpected token reference in {rel}")
         if "window.open(" in txt and "noopener" not in txt:
@@ -259,12 +259,72 @@ def test_companion_tools() -> list[str]:
                 ch_m = json.loads(zf.read("manifest.json").decode("utf-8"))
                 if "browser_specific_settings" in ch_m:
                     errs.append("chrome archive manifest must not contain browser_specific_settings")
+                if ch_m.get("minimum_chrome_version") != "102":
+                    errs.append(f"chrome archive missing minimum_chrome_version=102: {ch_m.get('minimum_chrome_version')}")
                 if ch_m.get("background") != {"service_worker": "src/background/service-worker.js"}:
                     errs.append(f"chrome archive unexpected background: {ch_m.get('background')}")
                 if "src/background/service-worker.js" not in ch_names:
                     errs.append("chrome archive missing src/background/service-worker.js")
+                if "icons/icon-16.png" not in ch_names or "icons/icon-32.png" not in ch_names:
+                    errs.append("chrome archive missing 16px/32px icons")
                 if "_locales/en/messages.json" not in ch_names or "_locales/fr/messages.json" not in ch_names:
                     errs.append("chrome archive missing _locales")
+
+    return errs
+
+
+def test_code_quality_css_and_unit_tests() -> list[str]:
+    errs = []
+    src_root = ROOT / "src"
+
+    # 1. File line-count cap (<= 250 lines for all JS and CSS files in src/)
+    for p in sorted(src_root.rglob("*")):
+        if p.is_file() and p.suffix in (".js", ".css"):
+            line_count = len(p.read_text(encoding="utf-8").splitlines())
+            if line_count > 250:
+                errs.append(f"file exceeds 250-line cap ({line_count} lines): {p.relative_to(ROOT).as_posix()}")
+
+    # 2. Verify every UI_ICONS.<key> reference exists in src/shared/icons.js
+    icons_src = read_text("src/shared/icons.js")
+    m_block = re.search(r"const UI_ICONS = \{([\s\S]*?)\};", icons_src)
+    defined_icons = set(re.findall(r"^\s*([a-zA-Z0-9_]+)\s*:", m_block.group(1), re.MULTILINE)) if m_block else set()
+    for p in sorted(src_root.rglob("*.js")):
+        txt = p.read_text(encoding="utf-8")
+        for key in set(re.findall(r"\bUI_ICONS\.([a-zA-Z0-9_]+)\b", txt)):
+            if key not in defined_icons:
+                errs.append(f"undefined UI_ICONS.{key} in {p.relative_to(ROOT).as_posix()}")
+
+    # 3. Verify every CSS var(--...) is defined in its scope (content / popup / options)
+    css_scopes = [
+        ("content", sorted((src_root / "content" / "styles").glob("*.css"))),
+        ("popup", sorted((src_root / "popup").glob("*.css"))),
+        ("options", sorted((src_root / "options").glob("*.css"))),
+    ]
+    for scope_name, files in css_scopes:
+        defined_vars = set()
+        used_vars = []
+        for f in files:
+            txt = f.read_text(encoding="utf-8")
+            defined_vars.update(re.findall(r"(--[a-zA-Z0-9_-]+)\s*:", txt))
+            for var_name in re.findall(r"var\(\s*(--[a-zA-Z0-9_-]+)\s*\)", txt):
+                used_vars.append((var_name, f.relative_to(ROOT).as_posix()))
+        # Allow JS-set dynamic CSS custom properties if any (none currently without fallback)
+        for var_name, rel in used_vars:
+            if var_name not in defined_vars:
+                errs.append(f"undefined CSS variable {var_name} in {rel} ({scope_name} scope)")
+
+    # 4. Run node --check on all JS files and node --test on tests/unit.test.mjs
+    node_bin = subprocess.run(["which", "node"], capture_output=True, text=True).stdout.strip()
+    if node_bin:
+        for p in sorted(src_root.rglob("*.js")):
+            chk = subprocess.run([node_bin, "--check", str(p)], capture_output=True, text=True)
+            if chk.returncode != 0:
+                errs.append(f"JS syntax error in {p.relative_to(ROOT).as_posix()}: {chk.stderr.strip()}")
+        unit_test = ROOT / "tests" / "unit.test.mjs"
+        if unit_test.is_file():
+            ut = subprocess.run([node_bin, "--test", str(unit_test)], capture_output=True, text=True)
+            if ut.returncode != 0:
+                errs.append(f"node --test failed:\n{ut.stdout}\n{ut.stderr}")
 
     return errs
 
@@ -275,6 +335,7 @@ def main() -> int:
         ("manifest_and_versions", test_manifest_and_versions),
         ("refs_and_security", test_refs_and_security),
         ("companion_tools", test_companion_tools),
+        ("code_quality_css_and_unit_tests", test_code_quality_css_and_unit_tests),
     ]:
         errs = fn()
         status = "PASS" if not errs else f"FAIL ({len(errs)})"

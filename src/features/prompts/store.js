@@ -73,11 +73,13 @@
   class PromptsStore {
     constructor() {
       this.items = STARTER_PROMPTS.map((p) => ({ ...p }));
+      this._listening = false;
     }
 
     async load() {
       const api = root.extApi;
       if (!api?.storage?.local) return;
+      this.listenToChanges();
       try {
         const res = await api.storage.local.get(STORAGE_KEY);
         if (Array.isArray(res?.[STORAGE_KEY])) {
@@ -86,6 +88,18 @@
       } catch (err) {
         log('warn', 'Failed to load prompts store:', err);
       }
+    }
+
+    listenToChanges() {
+      if (this._listening) return;
+      const api = root.extApi;
+      if (!api?.storage?.onChanged) return;
+      this._listening = true;
+      api.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== 'local' || !Object.prototype.hasOwnProperty.call(changes, STORAGE_KEY)) return;
+        const val = changes[STORAGE_KEY].newValue;
+        this.items = Array.isArray(val) ? sanitizePromptsList(val) : STARTER_PROMPTS.map((p) => ({ ...p }));
+      });
     }
 
     async save() {
@@ -117,13 +131,18 @@
       } else if (this.items.length < MAX_PROMPTS) {
         this.items.unshift(clean);
       }
+      root.sync?.mutateExtraTombstones?.(root.extApi, (t) => { delete t.prompts[targetId]; });
       return clean;
     }
 
     remove(id) {
       const before = this.items.length;
       this.items = this.items.filter((p) => p.id !== id);
-      return this.items.length !== before;
+      if (this.items.length !== before) {
+        root.sync?.mutateExtraTombstones?.(root.extApi, (t, now) => { t.prompts[id] = now; });
+        return true;
+      }
+      return false;
     }
   }
 

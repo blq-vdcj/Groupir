@@ -4,14 +4,14 @@
   const root = (globalThis.Groupir = globalThis.Groupir || {});
   const { canonicalKey, isSafeKey, createSafeMap } = root.dom;
   const { sanitizeFolderAccount, sanitizeTrashAccount } = root.schema;
-  const { utf8ByteLength } = root.sync;
+  const { utf8ByteLength, sanitizeGithubAccountsSlim, sanitizeExtrasTombstones } = root.sync;
 
   const BACKUP_FORMAT = 'groupir-backup';
   const ACCEPTED_BACKUP_FORMATS = new Set([BACKUP_FORMAT, 'regroupini-backup', 'grouphere-backup']);
   const BACKUP_SCHEMA_VERSION = 1;
   const MAX_BACKUP_BYTES = 5 * 1024 * 1024; // 5 MB safety cap
 
-  function buildBackupObject(snap, { includeTrash = true, extensionVersion = '1.4.2' } = {}) {
+  function buildBackupObject(snap, { includeTrash = true, extensionVersion = '1.5.0' } = {}) {
     const foldersOut = {};
     for (const [accKey, acc] of Object.entries(snap.foldersAccounts || {})) {
       if (!isSafeKey(accKey)) continue;
@@ -43,6 +43,9 @@
         settings: root.settings.sanitize(snap.settings),
         folders: { accounts: foldersOut },
         trash: { accounts: trashOut },
+        prompts: Array.isArray(snap.prompts) ? snap.prompts : [],
+        tags: snap.tags && typeof snap.tags === 'object' ? snap.tags : {},
+        githubLinks: { accounts: sanitizeGithubAccountsSlim(snap.githubAccounts) },
       },
     };
   }
@@ -79,7 +82,8 @@
     let trashChatCount = 0;
 
     const rawFAcc = data.folders?.accounts && typeof data.folders.accounts === 'object' ? data.folders.accounts : {};
-    for (const [accKey, acc] of Object.entries(rawFAcc)) {
+    for (const [rawKey, acc] of Object.entries(rawFAcc)) {
+      const accKey = rawKey === 'u/0' ? 'default' : rawKey;
       if (!isSafeKey(accKey) || !acc || typeof acc !== 'object') continue;
       let itemsMap = acc.items;
       if (Array.isArray(acc.items)) {
@@ -97,13 +101,19 @@
     }
 
     const rawTAcc = data.trash?.accounts && typeof data.trash.accounts === 'object' ? data.trash.accounts : {};
-    for (const [accKey, acc] of Object.entries(rawTAcc)) {
+    for (const [rawKey, acc] of Object.entries(rawTAcc)) {
+      const accKey = rawKey === 'u/0' ? 'default' : rawKey;
       if (!isSafeKey(accKey) || !acc || typeof acc !== 'object') continue;
       const clean = sanitizeTrashAccount(acc, accKey);
       trashAccounts[accKey] = clean;
       trashFolderCount += clean.folders.length;
       trashChatCount += clean.conversations.length;
     }
+
+    const exportedMs = typeof parsed.exportedAt === 'string' ? Date.parse(parsed.exportedAt) : NaN;
+    const prompts = Array.isArray(data.prompts) ? data.prompts : null;
+    const tags = data.tags && typeof data.tags === 'object' ? data.tags : createSafeMap();
+    const githubAccounts = sanitizeGithubAccountsSlim(data.githubLinks?.accounts);
 
     return {
       ok: true,
@@ -118,9 +128,13 @@
       },
       snapshot: {
         settings: data.settings ? root.settings.sanitize(data.settings) : null,
-        settingsTs: Date.now(),
+        settingsTs: Number.isFinite(exportedMs) ? exportedMs : 0,
         foldersAccounts,
         trashAccounts,
+        prompts,
+        tags,
+        githubAccounts,
+        extrasTombstones: sanitizeExtrasTombstones(null),
       },
     };
   }

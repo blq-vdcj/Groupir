@@ -2,7 +2,7 @@
   'use strict';
 
   const root = (globalThis.Groupir = globalThis.Groupir || {});
-  const { normalizeText } = root.dom;
+  const { normalizeText, canonicalKey } = root.dom;
   const sel = root.selectors;
 
   function buildPaletteItems() {
@@ -148,10 +148,11 @@
           subtitle: `${path} · ${count} chat${count === 1 ? '' : 's'}`,
           run: () => {
             if (folder.collapsed) {
-              foldersApi.store.toggleCollapsed?.(folder.id);
+              folder.collapsed = false;
+              foldersApi.store.save?.({ sync: false });
               foldersApi.renderSection?.();
             }
-            foldersApi.openFolderEditorModal?.(folder.id);
+            foldersApi.openFolderEditorModal?.(folder);
           },
         });
       }
@@ -167,7 +168,7 @@
           kind: 'chat',
           title: item.title || 'Untitled conversation',
           subtitle: `Filed in ${folderPath}${tagSuffix}`,
-          run: () => foldersApi.openConversation?.(item.id || item.key, item.title),
+          run: () => foldersApi.openFiledConversation?.(item),
         });
       }
     }
@@ -186,18 +187,19 @@
     }
 
     // 5. Live Recent Conversations (deduplicated against filed chats)
-    const seenIds = new Set(items.filter((i) => i.kind === 'chat').map((i) => i.id.slice(6)));
-    const recents = sel.getConversationRows?.({ includeHiddenByFolders: false }) || [];
+    const seenKeys = new Set(items.filter((i) => i.kind === 'chat').map((i) => i.id.slice(6)));
+    const recents = sel.getConversations?.({ includeHiddenByFolders: false }) || [];
     for (const conv of recents) {
-      if (!conv.id || seenIds.has(conv.id)) continue;
-      seenIds.add(conv.id);
+      const convKey = canonicalKey(conv.id || conv.rawId);
+      if (!conv.id || (convKey && seenKeys.has(convKey))) continue;
+      if (convKey) seenKeys.add(convKey);
       const chatTags = tagsApi?.getTagsForChat?.(conv.id) || [];
       const tagSuffix = chatTags.length ? ` · ${chatTags.map((t) => `#${t}`).join(' ')}` : '';
       items.push({
         id: `recent:${conv.id}`,
         kind: 'chat',
         title: conv.title || 'Untitled conversation',
-        subtitle: `${conv.pinned ? 'Recent · Pinned' : 'Recent'}${tagSuffix}`,
+        subtitle: `${conv.isPinned ? 'Recent · Pinned' : 'Recent'}${tagSuffix}`,
         run: () => {
           if (conv.linkEl && conv.linkEl.isConnected) {
             conv.linkEl.click();

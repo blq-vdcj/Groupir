@@ -79,7 +79,8 @@
 
     async _onSaveRepo() {
       const repoUrl = this.repoInput.value.trim();
-      if (!GITHUB_URL_RE.test(repoUrl)) {
+      const match = repoUrl.match(GITHUB_URL_RE);
+      if (!match || match[1] === '.' || match[1] === '..' || match[2] === '.' || match[2] === '..') {
         this.repoHint.textContent = 'Enter a valid URL (https://github.com/owner/repo).';
         return;
       }
@@ -161,7 +162,9 @@
           return;
         }
 
-        // MUST be called synchronously in the user input handler (before any await) for Firefox
+        // Record intent fire-and-forget before synchronous permissions.request()
+        const permStore = api?.storage?.session || api?.storage?.local;
+        permStore?.set?.({ rgi_pending_gh_perm: { target: 'auto_refresh', at: Date.now() } })?.catch?.(() => {});
         let reqPromise;
         try {
           reqPromise = api.permissions.request({ origins: [GITHUB_ORIGIN] });
@@ -172,18 +175,24 @@
           return;
         }
 
-        Promise.resolve(reqPromise).then(async (granted) => {
-          if (!granted) {
+        Promise.resolve(reqPromise)
+          .then(async (granted) => {
+            if (!granted) {
+              this.optAuto.checked = false;
+              this.tokenBox.hidden = true;
+              this.autoHint.textContent = 'Permission for api.github.com was not granted';
+              return;
+            }
+            const next = await settingsApi.save({ enableGithubAutoRefresh: true });
+            this.tokenBox.hidden = false;
+            this.autoHint.textContent = 'Active · checks on tab focus & every 45s (ETag)';
+            await this.tabBridge.syncSettingsToTab(next);
+          })
+          .catch(() => {
             this.optAuto.checked = false;
             this.tokenBox.hidden = true;
-            this.autoHint.textContent = 'Permission for api.github.com was not granted';
-            return;
-          }
-          const next = await settingsApi.save({ enableGithubAutoRefresh: true });
-          this.tokenBox.hidden = false;
-          this.autoHint.textContent = 'Active · checks on tab focus & every 45s (ETag)';
-          await this.tabBridge.syncSettingsToTab(next);
-        });
+            this.autoHint.textContent = 'Permission request failed';
+          });
         return;
       }
 

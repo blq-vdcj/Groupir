@@ -10,6 +10,7 @@
     constructor() {
       this.mounted = false;
       this.popoverEl = null;
+      this.previousFocus = null;
       this.highlightTimer = null;
       this._onKeyDown = this._onKeyDown.bind(this);
       this._onDocClick = this._onDocClick.bind(this);
@@ -28,10 +29,19 @@
     }
 
     close() {
-      if (this.popoverEl && this.popoverEl.isConnected) {
+      const wasOpen = this.isOpen();
+      if (wasOpen) {
         this.popoverEl.remove();
       }
       this.popoverEl = null;
+      if (wasOpen && this.previousFocus && this.previousFocus.isConnected && typeof this.previousFocus.focus === 'function') {
+        try {
+          this.previousFocus.focus({ preventScroll: true });
+        } catch {
+          // Ignore focus restore error
+        }
+      }
+      this.previousFocus = null;
     }
 
     onRouteChange() {
@@ -67,6 +77,7 @@
       }
 
       this.close();
+      this.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
       const list = el('div', { className: 'rgi-outline-list rgi-scroll-list' });
       turns.forEach((turn, idx) => {
@@ -95,6 +106,7 @@
         'section',
         {
           className: 'rgi-panel rgi-outline-popover',
+          dataset: { rgiOwned: 'true' },
           attrs: { role: 'dialog', 'aria-label': 'Jump to Turn' },
         },
         [
@@ -116,6 +128,8 @@
       );
 
       document.body.appendChild(this.popoverEl);
+      const firstRow = list.querySelector('.rgi-outline-row');
+      if (firstRow) firstRow.focus({ preventScroll: true });
     }
 
     _onDocClick(event) {
@@ -130,6 +144,7 @@
       if (!event.isTrusted) return;
       if (event.key === 'Escape' && this.isOpen()) {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.close();
         return;
       }

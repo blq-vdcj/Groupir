@@ -9,7 +9,26 @@
     sanitizeTrashAccount,
     sanitizeAccountsMap,
   } = root.schema;
-  const { SYNC_META_KEY, SYNC_CHUNK_PREFIX, PROMPTS_KEY, TAGS_KEY, utf8ByteLength } = root.sync;
+  const {
+    SYNC_META_KEY,
+    SYNC_CHUNK_PREFIX,
+    PROMPTS_KEY,
+    TAGS_KEY,
+    EXTRAS_TOMBSTONES_KEY,
+    sanitizeExtrasTombstones,
+    utf8ByteLength,
+  } = root.sync;
+
+  let lockChain = Promise.resolve();
+
+  function withSyncLock(fn) {
+    if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
+      return navigator.locks.request('groupir-sync', fn);
+    }
+    const next = lockChain.then(fn, fn);
+    lockChain = next.catch(() => {});
+    return next;
+  }
 
   async function readLocalMeta(api) {
     if (!api?.storage?.local) return {};
@@ -40,6 +59,7 @@
         settingsTs: 0,
         foldersAccounts: createSafeMap(),
         trashAccounts: createSafeMap(),
+        extrasTombstones: sanitizeExtrasTombstones(null),
       };
     }
 
@@ -49,6 +69,7 @@
       STORAGE_KEYS.GITHUB_LINKS,
       PROMPTS_KEY,
       TAGS_KEY,
+      EXTRAS_TOMBSTONES_KEY,
       root.settings.SETTINGS_META_KEY,
     ]);
 
@@ -63,6 +84,7 @@
         res?.[STORAGE_KEYS.GITHUB_LINKS]?.accounts && typeof res[STORAGE_KEYS.GITHUB_LINKS].accounts === 'object'
           ? res[STORAGE_KEYS.GITHUB_LINKS].accounts
           : createSafeMap(),
+      extrasTombstones: sanitizeExtrasTombstones(res?.[EXTRAS_TOMBSTONES_KEY]),
     };
   }
 
@@ -74,14 +96,17 @@
       [STORAGE_KEYS.FOLDERS]: { accounts: snap.foldersAccounts || createSafeMap() },
       [STORAGE_KEYS.TRASH]: { accounts: snap.trashAccounts || createSafeMap() },
     };
-    if (Array.isArray(snap.prompts) && snap.prompts.length > 0) {
+    if (Array.isArray(snap.prompts)) {
       payload[PROMPTS_KEY] = snap.prompts;
     }
-    if (snap.tags && typeof snap.tags === 'object' && Object.keys(snap.tags).length > 0) {
+    if (snap.tags && typeof snap.tags === 'object') {
       payload[TAGS_KEY] = snap.tags;
     }
-    if (snap.githubAccounts && typeof snap.githubAccounts === 'object' && Object.keys(snap.githubAccounts).length > 0) {
+    if (snap.githubAccounts && typeof snap.githubAccounts === 'object') {
       payload[STORAGE_KEYS.GITHUB_LINKS] = { accounts: snap.githubAccounts };
+    }
+    if (snap.extrasTombstones && typeof snap.extrasTombstones === 'object') {
+      payload[EXTRAS_TOMBSTONES_KEY] = sanitizeExtrasTombstones(snap.extrasTombstones);
     }
     await api.storage.local.set(payload);
   }
@@ -119,7 +144,18 @@
       STORAGE_KEYS.FOLDERS,
       STORAGE_KEYS.TRASH,
       STORAGE_KEYS.PENDING_CHAT,
+      STORAGE_KEYS.PROMPTS,
+      STORAGE_KEYS.TAGS,
+      STORAGE_KEYS.EXTRAS_TOMBSTONES,
+      STORAGE_KEYS.GITHUB_LINKS,
+      STORAGE_KEYS.GITHUB_TOKEN,
+      STORAGE_KEYS.GIST_TOKEN,
+      STORAGE_KEYS.GIST_META,
+      STORAGE_KEYS.USAGE_LIMITS,
+      STORAGE_KEYS.SYNC_LOCAL_META,
+      root.settings.SETTINGS_META_KEY,
     ]);
+    await root.settings.save({ enableSync: false, enableGistSync: false }, { fromSync: true });
   }
 
   async function clearRemoteSyncData(api) {
@@ -131,6 +167,7 @@
   }
 
   root.sync = Object.assign(root.sync || {}, {
+    withSyncLock,
     readLocalMeta,
     writeLocalMeta,
     readLocalSnapshot,

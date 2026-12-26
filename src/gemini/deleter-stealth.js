@@ -130,7 +130,6 @@
         return { ok: false, reason: 'Options menu button ("…") not found for this conversation.' };
       }
 
-      actionsBtn.focus?.({ preventScroll: true });
       actionsBtn.click();
 
       let deleteItem = await waitFor(() => sel.findDeleteMenuItem(), {
@@ -199,9 +198,12 @@
         const removed = await waitFor(
           () => {
             if (sel.getOpenGeminiDialogs().length > 0) return false;
-            return !rowEl.isConnected;
+            return (
+              !rowEl.isConnected ||
+              !sel.findConversationById(live.id, { includeHiddenByFolders: true, includeTrashed: true })
+            );
           },
-          { timeoutMs: 4000, intervalMs: 40, shouldAbort }
+          { timeoutMs: 4000, intervalMs: 50, shouldAbort }
         );
 
         if (!removed && !shouldAbort()) {

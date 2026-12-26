@@ -77,12 +77,51 @@
       const convCount = st.conversations.length;
       if (folderCount === 0 && convCount === 0) return;
 
+      const foldersApi = root.features?.folders;
+      const foldersStore = foldersApi?.store;
+      let foldersMutated = false;
+
       for (const f of this.store.getFoldersTopDown()) {
-        await this.restoreFolder(f.id, true);
+        const folderObj = this.store.takeFolder(f.id);
+        if (folderObj && foldersStore?.restoreFolder) {
+          if (foldersStore.restoreFolder(folderObj)) foldersMutated = true;
+        }
       }
+
+      const restoredConvs = [];
       for (const c of st.conversations.slice()) {
-        await this.restoreConversation(c.key, true);
+        const convObj = this.store.takeConversation(c.key);
+        if (!convObj) continue;
+        restoredConvs.push(convObj);
+        if (convObj.originalFolderId && foldersStore?.getFolderById?.(convObj.originalFolderId)) {
+          foldersStore.assignConversations([convObj], convObj.originalFolderId);
+          foldersMutated = true;
+        }
       }
+
+      if (foldersMutated && foldersStore?.save) {
+        await foldersStore.save();
+      }
+      await this.store.save();
+
+      if (restoredConvs.length > 0) {
+        const keySet = new Set(restoredConvs.map((c) => canonicalKey(c.key || c.id)));
+        const allLive = sel.getConversations({
+          excludePinned: false,
+          includeHiddenByFolders: true,
+          includeTrashed: true,
+        });
+        for (const live of allLive) {
+          if (keySet.has(canonicalKey(live.id)) && live.rowEl) {
+            live.rowEl.classList.remove('rgi-row-in-trash-hidden');
+          }
+        }
+      }
+
+      this.syncUI();
+      foldersApi?.scheduleSync?.();
+      root.features?.bulkDelete?.scheduleSync?.();
+      if (this.modal.isOpen()) this.modal.render();
 
       const parts = [];
       if (folderCount > 0) parts.push(`${folderCount} folder${folderCount > 1 ? 's' : ''}`);
